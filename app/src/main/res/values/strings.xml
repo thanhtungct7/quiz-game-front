@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Duo Quiz</string>
+    <string name="app_name">Duo Quiz (Opt)</string>
     <!-- What the launcher's widget picker calls the streak card, and the one line under it. -->
     <string name="streak_widget_label">Chuỗi ngày học</string>
     <string name="streak_widget_description">Nhắc bạn giữ chuỗi ngày và mở nhanh bài học</string>
