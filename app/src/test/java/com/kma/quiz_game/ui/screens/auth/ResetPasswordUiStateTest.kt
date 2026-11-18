@@ -5,11 +5,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The submit rules mirror the backend's ResetPasswordRequest (token >= 32 chars, password 8-128).
- * Getting them wrong here costs a round trip and a 422 the user cannot act on.
+ * Các luật cho phép nộp phản chiếu ResetPasswordRequest của backend (token >= 32 ký tự, mật khẩu
+ * 8-128). Làm sai ở đây thì tốn một lượt đi về và một lỗi 422 mà người dùng chẳng làm gì được.
  */
 class ResetPasswordUiStateTest {
-    private val validToken = "t".repeat(43) // what secrets.token_urlsafe(32) produces
+    private val validToken = "t".repeat(43) // thứ mà secrets.token_urlsafe(32) sinh ra
 
     private fun state(
         token: String = validToken,
@@ -55,12 +55,6 @@ class ResetPasswordUiStateTest {
     @Test
     fun `a token too short for the backend cannot be submitted`() {
         assertFalse(state(token = "abc").canSubmit)
-    }
-
-    @Test
-    fun `a missing token asks the user to paste one`() {
-        assertTrue(state(token = "").needsToken)
-        assertFalse(state().needsToken)
     }
 
     @Test

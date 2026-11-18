@@ -28,10 +28,15 @@ import com.kma.quiz_game.ui.components.PasswordField
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * Sets a new password from the one-time token in the reset email.
+ * Đặt mật khẩu mới bằng token dùng một lần trong email đặt lại.
  *
- * [token] arrives from the `quizgame://reset-password?token=...` deep link, or is empty when the
- * user opened the screen by hand -- then the field for it is shown instead.
+ * [token] tới từ deep link `quizgame://reset-password?token=...`, hoặc rỗng khi người dùng tự mở
+ * màn hình.
+ *
+ * Đằng nào thì cái mã cũng được hiện ra, và sửa được. Ẩn nó đi khi cái link đã cung cấp một mã thì
+ * đọc ra như thiết kế gọn gàng hơn mà hoá ra lại ngược: một người học có mã đã bị thay thế -- xin
+ * email thứ hai là thu hồi cái thứ nhất -- chẳng có cách nào thấy được màn hình đang sắp nộp mã
+ * nào, và cũng không có cách nào thay nó mà không phải làm lại từ đầu.
  */
 @Composable
 fun ResetPasswordScreen(
@@ -48,8 +53,8 @@ fun ResetPasswordScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    // The backend revoked every session as part of the reset, so there is nothing to do here
-    // but send the user back to sign in with the password they just chose.
+    // Backend đã thu hồi mọi session như một phần của việc đặt lại, nên ở đây chẳng còn gì làm
+    // ngoài việc đưa người dùng về đăng nhập bằng mật khẩu họ vừa chọn.
     LaunchedEffect(uiState.isReset) {
         if (uiState.isReset) onResetComplete()
     }
@@ -71,17 +76,24 @@ fun ResetPasswordScreen(
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (uiState.needsToken) {
-            OutlinedTextField(
-                value = uiState.token,
-                onValueChange = viewModel::onTokenChange,
-                label = { Text("Mã đặt lại") },
-                supportingText = { Text("Dán mã trong email đặt lại mật khẩu") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+        OutlinedTextField(
+            value = uiState.token,
+            onValueChange = viewModel::onTokenChange,
+            label = { Text("Mã đặt lại") },
+            supportingText = {
+                Text(
+                    if (uiState.fromLink) {
+                        "Đã điền sẵn từ liên kết trong email. Nếu bạn vừa yêu cầu mã mới, " +
+                            "hãy dán mã trong email mới nhất vào đây."
+                    } else {
+                        "Dán mã trong email đặt lại mật khẩu"
+                    }
+                )
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
 
         PasswordField(
             value = uiState.password,
@@ -115,7 +127,8 @@ fun ResetPasswordScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        // A used or expired token is the common failure here, and the only way out is a new one.
+        // Token đã dùng hoặc đã hết hạn là thất bại phổ biến ở đây, và đường ra duy nhất là một
+        // cái mới.
         TextButton(onClick = onRequestNewLink) {
             Text("Mã hết hạn? Yêu cầu liên kết mới")
         }
