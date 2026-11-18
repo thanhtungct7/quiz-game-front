@@ -8,7 +8,7 @@ class PushRouteTest {
 
     @Test
     fun `the routes the backend sends are recognised`() {
-        // The strings in duo-game-back/app/services/notification/messages.py.
+        // Các chuỗi trong duo-game-back/app/services/notification/messages.py.
         assertEquals(PushRoute.LEARN, PushRoute.fromWire("learn"))
         assertEquals(PushRoute.LEADERBOARD, PushRoute.fromWire("leaderboard"))
         assertEquals(PushRoute.QUESTS, PushRoute.fromWire("quests"))

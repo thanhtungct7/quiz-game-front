@@ -58,11 +58,12 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * How the match ended, and everything it paid.
+ * Match đã kết thúc ra sao, và nó đã trả những gì.
  *
- * The order is deliberate and matches how a match is actually settled: what happened (outcome and
- * health), then how it was scored, then what it moved -- rating, experience, gold, chest, season,
- * streak, energy. Rating first among the rewards because it is the only one an opponent also felt.
+ * Thứ tự là có chủ ý và khớp với cách một match thực sự được kết toán: điều gì đã xảy ra (kết cục
+ * và máu), rồi nó được tính điểm thế nào, rồi nó đã dịch được những gì -- rating, kinh nghiệm,
+ * vàng, hòm, mùa giải, chuỗi ngày, năng lượng. Rating đứng đầu trong các phần thưởng vì nó là thứ
+ * duy nhất mà một đối thủ cũng cảm nhận được.
  */
 @Composable
 fun DuoResultScreen(
@@ -76,7 +77,7 @@ fun DuoResultScreen(
 
     val finished = result
     if (finished == null) {
-        // Nothing to show (a cold start on this route) -- send the player back to the lobby.
+        // Không có gì để hiện (một lần khởi động lạnh vào thẳng route này) -- đưa người chơi về phòng chờ.
         DuoButton(text = "Về sảnh", onClick = onBackToLobby, modifier = modifier.padding(24.dp))
         return
     }
@@ -136,7 +137,7 @@ fun DuoResultScreen(
                 finished.streak?.let { streak ->
                     StreakReward(dayStreak = streak.dayStreak, extended = streak.extended)
                 }
-                // Energy is spent by the match, so what is left is what the lobby will offer next.
+                // Năng lượng bị match tiêu đi, nên phần còn lại là phần mà phòng chờ sẽ mời ở lần tới.
                 finished.energyLeft?.let { left -> RewardRow("Lượt còn lại", "$left", Orange400) }
             }
 
@@ -182,16 +183,16 @@ fun DuoResultScreen(
                 variant = DuoButtonVariant.Outline,
             )
         }
-        // Over the content, so the moment is seen before the learner scrolls to the card.
+        // Phủ lên phần nội dung, để khoảnh khắc đó được thấy trước khi người học cuộn xuống tới card.
         QuestToast(quests = finished.questsCompleted, modifier = Modifier.align(Alignment.TopCenter))
     }
 }
 
 /**
- * Health left on both sides.
+ * Lượng máu còn lại ở cả hai phía.
  *
- * First among the boards because health is what the match was decided on: a knockout ends it
- * outright, and every tie breaks on health before it ever looks at points.
+ * Đứng đầu trong các bảng vì máu chính là thứ match được phân định theo: một cú hạ đối thủ là kết
+ * thúc thẳng, và mọi trường hợp bằng điểm đều được phân định bằng máu trước khi nó nhìn tới điểm.
  */
 @Composable
 private fun HealthBoard(finished: MatchFinishedDto) {
@@ -238,8 +239,8 @@ private fun ScoreBoard(finished: MatchFinishedDto) {
         ScoreRow("Điểm", "${finished.yourScore}", "${finished.opponentScore}")
         Spacer(Modifier.height(8.dp))
         ScoreRow(
-            // How much of the deck each side actually cleared. A player only clears a question by
-            // getting it right, so this is the race as it finished.
+            // Mỗi phía thực sự giải xong bao nhiêu phần bộ câu hỏi. Một người chơi chỉ giải xong
+            // một câu khi trả lời đúng, nên đây là cuộc đua ở trạng thái lúc nó kết thúc.
             label = "Đã xong",
             mine = "${finished.yourCorrect}/${finished.deckSize}",
             theirs = "${finished.opponentCorrect}/${finished.deckSize}",
@@ -261,7 +262,7 @@ private fun ScoreRow(label: String, mine: String, theirs: String) {
     }
 }
 
-/** Elo is zero-sum at K=32, so the number here is exactly what the opponent lost or gained. */
+/** Elo là tổng không ở K=32, nên con số ở đây đúng bằng những gì đối thủ mất hay được. */
 @Composable
 private fun RatingPanel(finished: MatchFinishedDto) {
     val animatedRating by animateIntAsState(targetValue = finished.rating.after, label = "rating")
@@ -298,7 +299,7 @@ private fun RatingPanel(finished: MatchFinishedDto) {
     }
 }
 
-/** A knockout is a different kind of win and deserves its own word. */
+/** Một cú hạ đối thủ là một kiểu thắng khác và xứng đáng có một từ riêng. */
 private fun MatchFinishedDto.title(): String = when {
     result == MatchOutcome.WIN && endReason == DuoMatchEndReason.KNOCKOUT -> "Hạ gục!"
     result == MatchOutcome.LOSE && endReason == DuoMatchEndReason.KNOCKOUT -> "Bị hạ gục"
@@ -314,17 +315,17 @@ private fun MatchOutcome.color() = when (this) {
 }
 
 /**
- * How the match ended, in a sentence.
+ * Match đã kết thúc ra sao, trong một câu.
  *
- * COMPLETED belongs to the lock-step engine and can only appear on an old row in history; nothing
- * finishes that way now.
+ * COMPLETED thuộc về engine lock-step và chỉ có thể xuất hiện ở một dòng cũ trong lịch sử; giờ
+ * chẳng còn gì kết thúc theo lối đó.
  */
 private fun DuoMatchEndReason.note(): String? = when (this) {
     DuoMatchEndReason.COMPLETED -> null
     DuoMatchEndReason.OPPONENT_LEFT -> "Đối thủ đã bỏ trận."
     DuoMatchEndReason.OPPONENT_TIMEOUT -> "Đối thủ mất kết nối quá lâu."
     DuoMatchEndReason.CANCELLED -> "Trận bị huỷ."
-    // The blow itself was already shown in the arena as it landed.
+    // Bản thân cú đánh thì đã được hiện ra trong đấu trường ngay lúc nó giáng xuống.
     DuoMatchEndReason.KNOCKOUT -> "Một bên đã hết máu — trận kết thúc ngay tại đòn đó."
     DuoMatchEndReason.DECK_CLEARED -> "Có người trả lời đúng hết cả bộ câu hỏi trước."
     DuoMatchEndReason.TIME_UP -> "Hết giờ — ai còn nhiều máu hơn thì thắng."

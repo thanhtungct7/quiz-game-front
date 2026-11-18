@@ -18,25 +18,26 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The battle arena: everything on screen that moves at sixty frames a second.
+ * Đấu trường battle: mọi thứ trên màn hình chuyển động ở sáu mươi frame mỗi giây.
  *
- * Deliberately *not* the whole battle screen. The question, the option buttons, the health bars and
- * the skill bar are Compose, drawn on top of this surface -- they are text and controls, and
- * rebuilding them here would cost accessibility, text shaping and theming for nothing. What lives
- * here is what Compose is bad at: a wind-up ring that has to be smooth, a fighter that squashes
- * when it is hit, and damage numbers that float and fade.
+ * Cố ý *không phải* cả màn hình battle. Câu hỏi, các nút option, các thanh máu và thanh skill là
+ * Compose, vẽ chồng lên cái mặt này -- chúng là chữ và điều khiển, mà dựng lại chúng ở đây sẽ trả
+ * giá bằng khả năng tiếp cận, phép dàn chữ và theme để chẳng được gì. Thứ sống ở đây là thứ
+ * Compose làm dở: một vòng lấy đà buộc phải mượt, một đấu sĩ bẹp xuống khi bị đánh, và những con số
+ * sát thương bay lên rồi tan đi.
  *
- * Two fighters, a left and a right, and one renderer for both modes. In a lesson battle the right
- * one is a monster; in a duo match it is a second knight, drawn from the same sprite page flipped
- * to face the first and tinted so the two never read as one. Everything under that -- the lunges,
- * the flinches, the floaters, the shake -- was already symmetric and is shared as it stands.
+ * Hai đấu sĩ, một bên trái và một bên phải, và một bộ render cho cả hai chế độ. Trong một battle
+ * bài học thì bên phải là một monster; trong một match duo thì đó là một hiệp sĩ thứ hai, vẽ từ
+ * cùng trang sprite, lật lại để đối mặt người thứ nhất và nhuộm màu để hai bên không bao giờ đọc
+ * ra thành một. Mọi thứ bên dưới đó -- những cú lao, những cái giật mình, những con số bay, cú rung
+ * -- vốn đã đối xứng rồi và được dùng chung y nguyên.
  *
- * The backdrop is drawn here rather than by Compose behind this surface, and that is not a
- * preference. A GL surface is a separate layer the window punches a hole for; anything Compose
- * painted behind it would be composited *over* it, not under. So the stage belongs to the arena.
+ * Phông nền được vẽ ở đây chứ không do Compose vẽ phía sau cái mặt này, và đó không phải một sở
+ * thích. Một mặt GL là một lớp riêng mà window đục một lỗ cho nó; bất cứ thứ gì Compose tô phía
+ * sau nó sẽ bị ghép *chồng lên* nó, không phải ở dưới. Nên cái sân khấu thuộc về đấu trường.
  *
- * Sprites come from [BattleSprites], which answers null when its pages are missing -- in which case
- * every draw here falls back to the shapes this screen shipped with, and the fight goes on.
+ * Sprite đến từ [BattleSprites], thứ trả về null khi các trang hình của nó bị thiếu -- khi đó mọi
+ * lệnh vẽ ở đây lùi về những hình khối mà màn hình này ra mắt cùng, và trận đấu cứ tiếp tục.
  */
 class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
 
@@ -49,23 +50,23 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     private val floaters = ArrayList<Floater>()
     private val tint = Color()
 
-    /** Seconds left of each fighter's flinch, and of the screen shake a blow causes. */
+    /** Số giây còn lại của cái giật mình ở mỗi đấu sĩ, và của cú rung màn hình mà một cú đánh gây ra. */
     private var rightFlinch = 0f
     private var leftFlinch = 0f
     private var shake = 0f
-    /** Seconds left of the stagger a wrong answer causes, per side. */
+    /** Số giây còn lại của cú loạng choạng mà một câu trả lời sai gây ra, theo từng phía. */
     private var leftStagger = 0f
     private var rightStagger = 0f
-    /** Runs forever; drives the idle bob so a still fight is not a still picture. */
+    /** Chạy mãi mãi; dẫn nhịp nhún đứng im để một trận đấu tĩnh không phải một bức ảnh tĩnh. */
     private var clock = 0f
 
-    /** What each knight is doing, and how far into doing it he is. */
+    /** Mỗi hiệp sĩ đang làm gì, và đã làm tới đâu. */
     private var leftClip = HeroClip.IDLE
     private var leftElapsed = 0f
     private var rightClip = HeroClip.IDLE
     private var rightElapsed = 0f
 
-    /** The blow currently flying, if any, plus whatever landed while one was already in flight. */
+    /** Cú đánh đang bay nếu có, cộng với bất cứ thứ gì giáng xuống trong lúc đã có một cú đang bay. */
     private var leftLunge: Lunge? = null
     private var rightLunge: Lunge? = null
     private val pendingLeft = ArrayDeque<Lunge>()
@@ -74,7 +75,7 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     override fun create() {
         shapes = ShapeRenderer()
         batch = SpriteBatch()
-        // The font bundled inside gdx.jar: damage numbers are the one thing here that is text.
+        // Font đóng kèm trong gdx.jar: các con số sát thương là thứ duy nhất ở đây là chữ.
         font = BitmapFont()
         camera = OrthographicCamera()
         sprites = BattleSprites.load()
@@ -83,8 +84,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
 
     override fun resize(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
-        // A fixed world height keeps the fighters the same size on every device; the width follows
-        // the aspect ratio, so a tall phone gets a taller arena rather than a stretched one.
+        // Một chiều cao thế giới cố định giữ các đấu sĩ cùng cỡ trên mọi máy; chiều rộng thì đi
+        // theo tỷ lệ khung hình, nên một máy cao sẽ có một đấu trường cao hơn chứ không bị kéo giãn.
         val worldWidth = WORLD_HEIGHT * (width.toFloat() / height.toFloat())
         camera.setToOrtho(false, worldWidth, WORLD_HEIGHT)
         camera.update()
@@ -106,20 +107,21 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
 
         val worldWidth = camera.viewportWidth
         val ground = WORLD_HEIGHT * GROUND_Y
-        // A knight has his own idle animation; only a monster needs the bob to look alive.
+        // Một hiệp sĩ có hoạt ảnh đứng im riêng của mình; chỉ monster mới cần nhịp nhún để trông
+        // như còn sống.
         val bob = if (state.rightIsHero) 0f else MathUtils.sin(clock * IDLE_SPEED) * IDLE_BOB
 
         val right = rightSize(state)
         val leftA = leftArt(state)
         val rightA = rightArt(state)
         val left = heroSize(leftA)
-        // A monster always closes in; only a player's school decides otherwise.
+        // Monster thì luôn áp sát; chỉ môn phái của người chơi mới quyết định khác đi.
         val rightCloses = !state.rightIsHero || !rightA.isRanged
         val rightHomeX = worldWidth * RIGHT_X
         val leftHomeX = worldWidth * LEFT_X
 
-        // Stop short of the target rather than on top of it: two sprites overlapping reads as a
-        // drawing glitch, not a strike.
+        // Dừng lại trước mục tiêu chứ không dừng chồng lên nó: hai sprite đè nhau thì đọc ra như
+        // một lỗi vẽ, không phải một cú đánh.
         var leftX = leftHomeX
         var leftY = ground
         leftLunge?.let {
@@ -201,9 +203,9 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         batch.end()
     }
 
-    // --- simulation ---------------------------------------------------------
+    // --- mô phỏng -----------------------------------------------------------
 
-    /** Age the transient effects, then take in anything that happened since the last frame. */
+    /** Làm già các hiệu ứng tức thời, rồi nhận vào bất cứ gì đã xảy ra từ frame trước. */
     private fun advance(delta: Float, state: ArenaState) {
         clock += delta
         leftElapsed += delta
@@ -214,8 +216,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         leftStagger = max(0f, leftStagger - delta)
         rightStagger = max(0f, rightStagger - delta)
 
-        // Clip timings belong to the pack, so a clip that has run out is asked of that fighter's
-        // own artwork rather than of a table shared by all three schools.
+        // Thời lượng các clip thuộc về pack, nên một clip đã hết thì được hỏi ở chính hình vẽ của
+        // đấu sĩ đó chứ không hỏi ở một cái bảng dùng chung cho cả ba môn phái.
         val leftPlaying = leftArt(state).clip(leftClip)
         val rightPlaying = rightArt(state).clip(rightClip)
         if (!leftPlaying.looping && leftElapsed >= leftPlaying.seconds) playLeft(HeroClip.IDLE)
@@ -264,15 +266,15 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
             }
         }
 
-        // The swing starts when the blow leaves, not when it lands: the clip has to be most of the
-        // way through by the time the sword reaches the other fighter.
+        // Cú vung bắt đầu lúc đòn đánh rời đi, không phải lúc nó giáng xuống: clip phải đi được gần
+        // hết đường vào thời điểm thanh kiếm tới được đấu sĩ kia.
         if (leftLunge == null && pendingLeft.isNotEmpty()) playLeft(HeroClip.ATTACK)
         if (state.rightIsHero && rightLunge == null && pendingRight.isNotEmpty()) {
             playRight(HeroClip.ATTACK)
         }
 
-        // Everything that used to fire the instant an event arrived (flinch, floater, shake) now
-        // fires when the lunge it belongs to actually reaches the touch mark.
+        // Mọi thứ trước đây bắn ra ngay khi một event tới (giật mình, số bay, rung) thì giờ bắn ra
+        // lúc cú lao mà nó thuộc về thực sự tới được vạch chạm.
         val rightLabelY = WORLD_HEIGHT * GROUND_Y +
             if (state.rightIsHero) heroSize(rightArt(state)).height else MONSTER_LABEL_LIFT
         leftLunge = stepLunge(leftLunge, pendingLeft, delta) { lunge ->
@@ -319,13 +321,13 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     private fun enqueue(queue: ArrayDeque<Lunge>, lunge: Lunge) {
-        // Bounded the same way ArenaBridge.emit is: a paused renderer must not build an unbounded
-        // backlog of blows to play catch-up on when it resumes.
+        // Chặn trần theo đúng cách ArenaBridge.emit làm: một bộ render đang tạm nghỉ không được
+        // tích lại một hàng tồn không chặn trần những cú đánh để rồi đuổi bù khi nó chạy lại.
         while (queue.size >= MAX_PENDING_LUNGES) queue.removeFirst()
         queue.addLast(lunge)
     }
 
-    /** Steps one lunge forward a frame and fires [onImpact] the instant it crosses the touch mark. */
+    /** Đẩy một cú lao đi trước một frame và bắn [onImpact] ngay khi nó vượt qua vạch chạm. */
     private fun stepLunge(
         current: Lunge?,
         queue: ArrayDeque<Lunge>,
@@ -342,10 +344,10 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * How far a lunge has travelled, 0..1, across its three legs.
+     * Một cú lao đã đi được bao xa, 0..1, qua ba chặng của nó.
      *
-     * The advance is quick and decisive (ease-out); the return is unhurried (ease-in-out) -- a
-     * strike has to leave faster than it comes back, or it reads as walking both ways.
+     * Đoạn tiến thì nhanh và dứt khoát (ease-out); đoạn về thì ung dung (ease-in-out) -- một cú
+     * đánh buộc phải đi ra nhanh hơn lúc nó về, không thì nó đọc ra như đi bộ cả hai lượt.
      */
     private fun lungeReach(elapsed: Float): Float = when {
         elapsed < LUNGE_ADVANCE -> {
@@ -360,17 +362,17 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     private fun addFloater(text: String, x: Float, y: Float, color: Color, scale: Float) {
-        // Spread side by side rather than stacking, so two numbers in the same instant stay
-        // readable instead of drawing on top of one another.
+        // Dàn cạnh nhau chứ không xếp chồng, để hai con số trong cùng một khoảnh khắc vẫn đọc được
+        // thay vì vẽ đè lên nhau.
         val offset = (floaters.size % FLOATER_SPREAD) * FLOATER_SPACING
         floaters.add(Floater(text, x + offset - FLOATER_SPACING, y, color, scale))
     }
 
     /**
-     * Nudges the camera for a beat after a blow.
+     * Hẩy camera đi một nhịp sau một cú đánh.
      *
-     * Applied to the camera rather than to each shape, so nothing can drift out of alignment with
-     * anything else, and one line puts it back.
+     * Áp lên camera chứ không lên từng hình khối, nên không thứ gì có thể trôi lệch khỏi thứ khác,
+     * và một dòng là đưa nó về lại.
      */
     private fun applyShake() {
         val worldWidth = camera.viewportWidth
@@ -386,18 +388,18 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         camera.update()
     }
 
-    // --- drawing ------------------------------------------------------------
+    // --- vẽ -----------------------------------------------------------------
 
     /**
-     * SpriteBatch turns blending off when it ends, so every shape pass has to turn it back on --
-     * and the function has to be set at least once, because the GL default multiplies alpha away.
+     * SpriteBatch tắt blending khi nó kết thúc, nên mọi lượt vẽ hình khối đều phải bật lại nó --
+     * và cái hàm blend phải được đặt ít nhất một lần, vì mặc định của GL thì nhân alpha đi mất.
      */
     private fun blend() {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
     }
 
-    /** The artwork each side fights in. A monster on the right leaves [rightArt] unread. */
+    /** Hình vẽ mà mỗi phía đánh nhau trong đó. Một monster bên phải thì để [rightArt] không được đọc. */
     private fun leftArt(state: ArenaState): HeroArt =
         BattleArt.heroFor(state.leftClassCode, state.leftSkinCode)
 
@@ -405,12 +407,12 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         BattleArt.heroFor(state.rightClassCode, state.rightSkinCode)
 
     /**
-     * How much room a fighter takes. The frame is far wider than they are; [halfWidth] is the
-     * person.
+     * Một đấu sĩ chiếm bao nhiêu chỗ. Cái khung rộng hơn người họ rất nhiều; [halfWidth] mới là
+     * con người.
      *
-     * Scaled off the body rather than the frame, so three packs drawn at three resolutions put
-     * three fighters of the same height on the stage. Scaling off the frame would make whoever
-     * came from the pack with the most empty space around them the smallest fighter.
+     * Phóng theo thân người chứ không theo khung, nên ba pack vẽ ở ba độ phân giải sẽ đặt ba đấu
+     * sĩ cùng chiều cao lên sân khấu. Phóng theo khung sẽ làm người đến từ cái pack có nhiều
+     * khoảng trống quanh mình nhất thành đấu sĩ nhỏ nhất.
      */
     private fun heroSize(art: HeroArt): FighterSize {
         val height = HERO_BODY_WORLD * art.frameHeight / art.bodyHeight
@@ -421,7 +423,7 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     private fun rightSize(state: ArenaState): FighterSize =
         if (state.rightIsHero) heroSize(rightArt(state)) else monsterSize(state)
 
-    /** How wide and tall this fight's monster stands, sprite or silhouette. */
+    /** Monster của trận đấu này đứng rộng và cao bao nhiêu, dù là sprite hay cái bóng. */
     private fun monsterSize(state: ArenaState): FighterSize {
         val scale = MONSTER_SCALE * if (state.isBoss) BOSS_SCALE else 1f
         val art = BattleArt.monster(state.artCode)
@@ -431,8 +433,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * The stage, covering the viewport the way a wallpaper covers a wall: scaled to whichever edge
-     * needs it more and centred, so a wide phone crops the hills instead of stretching them.
+     * Sân khấu, phủ kín viewport theo cách một tấm hình nền phủ một bức tường: phóng theo cạnh nào
+     * cần hơn rồi canh giữa, nên một máy rộng sẽ cắt bớt mấy quả đồi thay vì kéo giãn chúng.
      */
     private fun drawBackdrop(worldWidth: Float) {
         val backdrop = sprites?.backdrop ?: return
@@ -449,8 +451,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     private fun drawGround(worldWidth: Float, ground: Float) {
-        // Only what the backdrop cannot do: a soft darkening under the fighters that ties them to
-        // the floor the painting already drew.
+        // Chỉ làm thứ mà phông nền không làm được: một vùng tối mềm dưới chân các đấu sĩ, buộc họ
+        // vào cái sàn mà bức tranh vốn đã vẽ ra.
         shapes.rect(
             0f,
             0f,
@@ -475,8 +477,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
 
     private fun drawMonster(state: ArenaState, size: FighterSize, x: Float, y: Float) {
         val hurt = rightFlinch / FLINCH_SECONDS
-        // Squash on the horizontal and stretch on the vertical by the same amount, so a hit reads
-        // as impact rather than as the monster changing size.
+        // Bẹp theo chiều ngang và giãn theo chiều dọc cùng một lượng, để một cú trúng đọc ra là
+        // lực đập chứ không phải monster đang đổi kích cỡ.
         val squash = 1f + hurt * SQUASH
         val width = size.width * squash
         val height = size.height / squash
@@ -492,15 +494,15 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
             return
         }
 
-        // A hit whitens the sprite rather than recolouring it: the tile already carries the
-        // creature's colour, and tinting it towards yellow would turn a wolf into a different wolf.
+        // Một cú trúng làm trắng sprite ra chứ không tô lại màu nó: cái ô hình vốn đã mang màu của
+        // con vật, và nhuộm nó về phía vàng sẽ biến một con sói thành một con sói khác.
         tint.set(Color.WHITE).lerp(COLOR_HIT, hurt * HIT_TINT)
         batch.color = tint
         batch.draw(region, x - width / 2f, y, width, height)
         batch.setColor(Color.WHITE)
     }
 
-    /** What a monster looks like when its `art_code` arrived after the sprite page was packed. */
+    /** Một monster trông thế nào khi `art_code` của nó tới sau lúc trang sprite đã được đóng gói. */
     private fun drawSilhouette(
         artCode: String,
         x: Float,
@@ -520,12 +522,13 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * One shot in flight, or null when the attacker is melee, idle, or the shot already landed.
+     * Một phát bắn đang bay, hoặc null khi kẻ tấn công đánh cận chiến, đang đứng im, hoặc phát bắn
+     * đã giáng xuống rồi.
      *
-     * Crosses in [LUNGE_ADVANCE] -- the same window a lunge takes to reach the touch mark -- and
-     * disappears the instant it arrives, which is the instant `stepLunge` fires the impact. So the
-     * arrow visibly hits on the frame the damage number appears, without either one knowing about
-     * the other.
+     * Bay qua trong [LUNGE_ADVANCE] -- đúng cái khoảng mà một cú lao cần để tới vạch chạm -- và
+     * biến mất ngay khi nó tới, mà đó chính là khoảnh khắc `stepLunge` bắn ra cú đập. Nên mũi tên
+     * trúng đích ngay trước mắt ở đúng cái frame con số sát thương hiện ra, mà chẳng bên nào biết
+     * gì về bên kia.
      */
     private fun shotFor(
         lunge: Lunge?,
@@ -548,11 +551,11 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         )
     }
 
-    /** The archer's arrow. Falls back to a dart of colour when the sprite is missing. */
+    /** Mũi tên của cung thủ. Lùi về một cái lao bằng màu khi thiếu sprite. */
     private fun drawArrow(shot: Shot?) {
         if (shot == null || shot.style != AttackStyle.ARROW) return
-        // Flipped rather than rotated: the sprite is drawn flat and the two fighters only ever
-        // shoot along the ground line at each other.
+        // Lật chứ không quay: sprite được vẽ nằm ngang và hai đấu sĩ thì chỉ bao giờ bắn vào nhau
+        // dọc theo vạch mặt đất.
         val sprite = sprites?.arrow(mirrored = !shot.toRight) ?: return
         val width = ARROW_WIDTH
         val height = width * sprite.regionHeight / sprite.regionWidth
@@ -561,11 +564,12 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * The mage's bolt, drawn rather than cut from a sheet.
+     * Quả cầu phép của pháp sư, vẽ ra chứ không cắt từ một trang hình.
      *
-     * The wizard pack animates its spells inside the attack frames and ships no projectile of its
-     * own, and a circle of light is a thing this renderer can already draw honestly. It grows as
-     * it travels, so a bolt reads as gathering rather than sliding.
+     * Pack wizard dựng hoạt ảnh phép thuật ngay trong các frame tấn công và không ra kèm đòn phóng
+     * nào của riêng nó, mà một vòng tròn ánh sáng thì là thứ bộ render này vốn đã vẽ ra được một
+     * cách trung thực. Nó lớn lên trong lúc bay, nên một quả cầu đọc ra là đang hội tụ chứ không
+     * phải đang trượt đi.
      */
     private fun drawSpell(shot: Shot?) {
         if (shot == null || shot.style != AttackStyle.SPELL) return
@@ -577,10 +581,10 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * One knight, facing either way.
+     * Một hiệp sĩ, mặt hướng về bên nào cũng được.
      *
-     * The mirrored one is tinted rather than recoloured: the same armour in a different light
-     * still reads as a second person, where two identical knights read as a drawing bug.
+     * Người được lật thì nhuộm sắc chứ không tô lại màu: cùng bộ giáp dưới một thứ ánh sáng khác
+     * thì vẫn đọc ra là một người thứ hai, còn hai hiệp sĩ y như nhau thì đọc ra là một lỗi vẽ.
      */
     private fun drawKnight(
         x: Float,
@@ -591,7 +595,8 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         art: HeroArt,
     ) {
         val size = heroSize(art)
-        // The frame's own feet, in case a re-pack ever leaves headroom under them.
+        // Chính đôi chân của cái frame, phòng khi một lần đóng gói lại có bao giờ chừa khoảng trống
+        // bên dưới chúng.
         val sink = size.height * (1f - art.feet.toFloat() / art.frameHeight)
         val centre = if (mirrored) art.bodyCentreMirrored else art.bodyCentre
         val left = x - size.width * centre
@@ -613,9 +618,9 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
             return
         }
 
-        // The knight has his own hurt frames, so the tint only has to carry the wrong answer -- a
-        // beat of grey, which the clip has nothing to say about -- and, for the rival, the wash
-        // that tells the two of them apart.
+        // Hiệp sĩ có các frame chịu đòn riêng của mình, nên phần nhuộm màu chỉ còn phải cõng câu
+        // trả lời sai -- một nhịp xám, thứ mà clip chẳng có gì để nói -- và, với người đối thủ, cái
+        // lớp màu phân biệt hai người với nhau.
         val miss = (if (mirrored) rightStagger else leftStagger) / STAGGER_SECONDS
         tint.set(if (mirrored) COLOR_RIVAL_WASH else Color.WHITE).lerp(COLOR_STAGGER, miss * STAGGER_TINT)
         batch.color = tint
@@ -624,12 +629,12 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     }
 
     /**
-     * The wind-up, as a bar arcing over the monster.
+     * Lần lấy đà, dưới dạng một thanh vòng cung phía trên monster.
      *
-     * This is the one thing on screen that must be smooth, and the reason the arena is GL at all:
-     * it is interpolated from a deadline on every frame, so it climbs continuously even though the
-     * server only speaks ten times a second. A duo match has no wind-up -- neither fighter attacks
-     * on a clock -- and leaves `castIntervalMs` at zero, which draws nothing.
+     * Đây là thứ duy nhất trên màn hình buộc phải mượt, và là lý do đấu trường mới là GL: nó được
+     * nội suy từ một hạn chót ở mỗi frame, nên nó leo lên liên tục dù server chỉ nói mười lần mỗi
+     * giây. Một match duo thì không có lần lấy đà nào -- không đấu sĩ nào tấn công theo đồng hồ --
+     * và để `castIntervalMs` ở không, thứ vẽ ra chẳng gì cả.
      */
     private fun drawCastBar(
         state: ArenaState,
@@ -657,7 +662,7 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         shapes.rect(x - width / 2f, top, width * fraction, height)
     }
 
-    /** A combo is worth seeing on the fighter who earned it. */
+    /** Một combo đáng được thấy ngay trên người đấu sĩ đã kiếm ra nó. */
     private fun drawComboGlow(combo: Int, x: Float, ground: Float) {
         if (combo < COMBO_GLOW_FROM) return
         val pulse = 1f + MathUtils.sin(clock * COMBO_PULSE_SPEED) * COMBO_PULSE
@@ -698,17 +703,18 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         var age: Float = 0f,
     )
 
-    /** How much room one fighter takes, in world units. [halfWidth] is what a blow stops short of. */
+    /** Một đấu sĩ chiếm bao nhiêu chỗ, theo đơn vị thế giới. [halfWidth] là mốc mà một cú đánh dừng
+     * lại trước đó. */
     private class FighterSize(val width: Float, val height: Float, val halfWidth: Float)
 
     /**
-     * A blow in flight: lunge in, touch, lunge back.
+     * Một cú đánh đang bay: lao vào, chạm, lao về.
      *
-     * The damage is already settled server-side; this only holds enough to know what number to
-     * draw and how hard to shake at the touch. [impacted] is a one-way latch, so a stretched frame
-     * can never fire the touch twice.
+     * Sát thương thì đã được phân định xong phía server; chỗ này chỉ giữ đủ để biết vẽ con số nào
+     * và rung mạnh bao nhiêu lúc chạm. [impacted] là một cái chốt một chiều, nên một frame bị kéo
+     * dài không bao giờ có thể bắn ra cú chạm hai lần.
      */
-    /** A projectile mid-flight: where it is, which way it points and how far along it is. */
+    /** Một đòn phóng đang giữa đường bay: nó ở đâu, chỉ về hướng nào và đã đi được bao xa. */
     private class Shot(
         val x: Float,
         val y: Float,
@@ -726,29 +732,32 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     )
 
     private companion object {
-        /** World units. Everything else is expressed against this, so the arena scales as one. */
+        /** Đơn vị thế giới. Mọi thứ khác đều được diễn tả dựa theo cái này, nên đấu trường phóng to
+         * thu nhỏ như một khối. */
         const val WORLD_HEIGHT = 270f
         const val MAX_DELTA = 0.05f
 
-        /** The line both fighters stand on, as a fraction of the world height. */
+        /** Vạch mà cả hai đấu sĩ đứng trên, tính theo tỷ lệ chiều cao thế giới. */
         const val GROUND_Y = 0.13f
         const val LEFT_X = 0.26f
         const val RIGHT_X = 0.72f
 
         /**
-         * How tall a fighter stands, in world units -- the person, not the frame around them.
+         * Một đấu sĩ đứng cao bao nhiêu, theo đơn vị thế giới -- con người, không phải cái khung
+         * quanh họ.
          *
-         * Was a frame height (165) back when one pack served everyone; a frame is now a different
-         * shape per school, so the constant that has to stay fixed is the body. 132 is what the
-         * knight measured at the old number, so the stage did not change size when this did.
+         * Vốn là một chiều cao khung (165) từ thời một pack phục vụ tất cả; giờ một cái khung có
+         * hình dáng khác nhau theo từng môn phái, nên hằng số buộc phải giữ cố định là thân người.
+         * 132 là con số mà hiệp sĩ đo được ở mức cũ, nên sân khấu không đổi kích cỡ khi con số này đổi.
          */
         const val HERO_BODY_WORLD = 132f
         /**
-         * Every creature, scaled together.
+         * Mọi con vật, phóng cùng một mức.
          *
-         * The per-monster heights in [BattleArt] set them against each other -- a dragon against a
-         * slime -- and this sets all of them against the band they stand in. Tuned so the tallest
-         * boss plus its wind-up bar still clears the top of the stage.
+         * Các chiều cao theo từng monster trong [BattleArt] đặt chúng cạnh nhau mà so -- một con
+         * rồng cạnh một con slime -- còn cái này đặt tất cả chúng so với cái dải mà chúng đứng
+         * trong đó. Tinh chỉnh sao cho con boss cao nhất cộng thanh lấy đà của nó vẫn chưa chạm
+         * nóc sân khấu.
          */
         const val MONSTER_SCALE = 1.25f
         const val FALLBACK_HEIGHT = 92f
@@ -780,19 +789,19 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         const val MONSTER_LABEL_LIFT = 120f
 
         /**
-         * A blow flying in: advance, hold at the touch, return. Comfortably under the server's
-         * 600ms post-answer lockout, so two lunges never overlap.
+         * Một cú đánh bay tới: tiến vào, giữ ở lúc chạm, lao về. Thoải mái nằm dưới mốc khoá 600ms
+         * sau câu trả lời của server, nên hai cú lao không bao giờ gối lên nhau.
          */
         const val LUNGE_ADVANCE = 0.18f
         const val LUNGE_HOLD = 0.10f
         const val LUNGE_RETURN = 0.24f
         const val LUNGE_TOTAL = LUNGE_ADVANCE + LUNGE_HOLD + LUNGE_RETURN
         /**
-         * Where a shot leaves and arrives, as a fraction of the fighter's body -- chest height.
+         * Một phát bắn rời đi và tới đích ở đâu, tính theo tỷ lệ thân người đấu sĩ -- ngang ngực.
          *
-         * Measured against [HERO_BODY_WORLD] rather than the frame, because a frame is a different
-         * shape per school: the mage's box is a third taller than the archer's for the same size
-         * fighter, and taking the fraction of *that* would send his bolt past his own head.
+         * Đo theo [HERO_BODY_WORLD] chứ không theo cái khung, vì một cái khung có hình dáng khác
+         * nhau theo từng môn phái: hộp của pháp sư cao hơn hộp của cung thủ một phần ba với cùng
+         * cỡ đấu sĩ, và lấy tỷ lệ của *cái đó* sẽ phóng quả cầu của anh ta qua khỏi đầu mình.
          */
         const val SHOT_HEIGHT = 0.55f
         const val ARROW_WIDTH = 34f
@@ -817,9 +826,9 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         val COLOR_SHADOW: Color = Color(0f, 0f, 0f, 0.34f)
         val COLOR_EYE: Color = Color(0.97f, 0.97f, 0.94f, 1f)
         val COLOR_PLAYER: Color = Color(0.35f, 0.62f, 0.9f, 1f)
-        /** The duo opponent, when there is no sprite page to draw him from. */
+        /** Đối thủ duo, khi không có trang sprite nào để vẽ anh ta ra. */
         val COLOR_RIVAL: Color = Color(0.86f, 0.42f, 0.38f, 1f)
-        /** And when there is: the same knight under a warmer light, never a different knight. */
+        /** Và khi có: vẫn hiệp sĩ đó dưới một thứ ánh sáng ấm hơn, không bao giờ là một hiệp sĩ khác. */
         val COLOR_RIVAL_WASH: Color = Color(1f, 0.72f, 0.66f, 1f)
         val COLOR_COMBO: Color = Color(1f, 0.78f, 0.28f, 0.3f)
         val COLOR_HIT: Color = Color(1f, 0.95f, 0.75f, 1f)
@@ -827,7 +836,7 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         val COLOR_TAKEN: Color = Color(0.93f, 0.32f, 0.29f, 1f)
         val COLOR_SKILL: Color = Color(0.55f, 0.85f, 0.98f, 1f)
 
-        /** The mage's bolt: a bright core inside a softer halo, drawn rather than cut. */
+        /** Quả cầu của pháp sư: một lõi sáng nằm trong một vầng mềm hơn, vẽ ra chứ không cắt. */
         val COLOR_SPELL: Color = Color(0.85f, 0.80f, 1f, 1f)
         val COLOR_SPELL_HALO: Color = Color(0.55f, 0.35f, 0.95f, 0.45f)
         val COLOR_CAST_FRAME: Color = Color(0.05f, 0.04f, 0.07f, 0.85f)
@@ -836,7 +845,7 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         val COLOR_CAST_ENRAGED: Color = Color(0.95f, 0.25f, 0.25f, 0.95f)
         val COLOR_STAGGER: Color = Color(0.55f, 0.55f, 0.58f, 1f)
 
-        /** A code the sprite page has never heard of still draws something, rather than nothing. */
+        /** Một code mà trang sprite chưa từng nghe tới thì vẫn vẽ ra một thứ gì đó, chứ không vẽ gì cả. */
         fun fallbackPalette(artCode: String): Color = when {
             artCode.contains("SLIME") -> Color(0.42f, 0.82f, 0.45f, 1f)
             artCode.contains("GOBLIN") -> Color(0.55f, 0.7f, 0.3f, 1f)

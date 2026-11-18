@@ -35,15 +35,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The battle reducer is the only place in the feature with logic that can be quietly wrong --
- * phase transitions, which frame owns which number, a skill's reveal outliving its question -- and
- * it is a pure function, so it is tested here with no socket, no server and no Android framework.
+ * Reducer của battle là chỗ duy nhất trong tính năng này có logic có thể sai một cách âm thầm --
+ * các chuyển pha, frame nào sở hữu con số nào, phần hé lộ của một skill sống lâu hơn câu hỏi của nó
+ * -- và nó là một hàm thuần khiết, nên được test ở đây mà không cần socket, không cần server và
+ * không cần framework Android.
  *
- * The realtime rewrite made one rule sharper than it was: exactly one frame owns each number.
- * `state.tick` owns the bars, `answer.result` owns mana, combo and the monster's health, and
- * `monster.swing` owns the player's. Several tests below exist only to hold that line, because the
- * failure it prevents -- a stale frame undoing a blow that already landed -- is invisible until a
- * fight goes wrong.
+ * Lần viết lại theo thời gian thực đã làm một cái luật trở nên rõ hơn trước: đúng một frame sở hữu
+ * mỗi con số. `state.tick` sở hữu các thanh, `answer.result` sở hữu mana, combo và máu của monster,
+ * còn `monster.swing` sở hữu máu của người chơi. Vài test bên dưới tồn tại chỉ để giữ cái vạch đó,
+ * vì cái thất bại mà nó ngăn chặn -- một frame cũ xoá bỏ một cú đánh đã giáng xuống -- thì vô hình
+ * cho tới khi một trận đấu hỏng bét.
  */
 class BattleReducerTest {
 
@@ -166,7 +167,7 @@ class BattleReducerTest {
         MonsterSwingDto(damage = damage, enraged = false, yourHp = hp, swingIndex = index, castEndsAt = 11_400),
     )
 
-    /** Walks a session up to a question being on screen, the way a real fight does. */
+    /** Dắt một session đi tới chỗ có một câu hỏi trên màn hình, theo đúng cách một trận đấu thật làm. */
     private fun fighting(): BattleSession {
         var state = BattleSession()
         state = reduce(state, BattleEvent.SocketOpen)
@@ -185,19 +186,19 @@ class BattleReducerTest {
         assertEquals(60, state.monsterHp)
         assertEquals(60, state.monsterMaxHp)
         assertEquals(100, state.hp)
-        // Not a length. The pool goes round again rather than ending the fight.
+        // Không phải một độ dài. Bộ câu hỏi quay lại từ đầu chứ không kết thúc trận đấu.
         assertEquals(3, state.questionsInPool)
         assertEquals(0, state.poolPass)
     }
 
     @Test
     fun `a snapshot yields the clock offset, and the offset converts a deadline`() {
-        // The server said 1000 at an instant this device read as 900, so it runs 100ms behind.
+        // Server nói 1000 ở một thời điểm mà máy này đọc ra 900, nên nó chạy chậm 100ms.
         val state = reduce(BattleSession(), tick(t = 1_000, receivedAt = 900, castEndsAt = 6_200))
 
         assertEquals(100L, state.serverOffsetMs)
         assertEquals(1_200L, state.serverNowMs(1_100))
-        // 6200 on the server's clock, from a local reading of 1100, is five seconds out.
+        // 6200 trên đồng hồ của server, suy từ một số đọc cục bộ 1100, là lệch năm giây.
         assertEquals(5_000L, state.castRemainingMs(1_100))
     }
 
@@ -205,8 +206,8 @@ class BattleReducerTest {
     fun `the wind-up fills smoothly between two snapshots`() {
         val state = reduce(BattleSession(), started()).let { reduce(it, tick(castEndsAt = 6_200)) }
 
-        // Half an interval out from the deadline is a half-full bar, computed at any instant the
-        // caller likes -- which is what lets the arena draw it at sixty frames a second.
+        // Cách hạn chót nửa nhịp thì là một cái thanh đầy một nửa, tính được ở bất cứ thời điểm nào
+        // phía gọi muốn -- mà đó là thứ cho phép đấu trường vẽ nó ở sáu mươi frame mỗi giây.
         assertEquals(0f, state.castFraction(6_200 - 5_200 - 100), 0.01f)
         assertEquals(0.5f, state.castFraction(6_200 - 2_600 - 100), 0.01f)
         assertEquals(1f, state.castFraction(6_200 - 100), 0.01f)
@@ -231,7 +232,7 @@ class BattleReducerTest {
         assertEquals(100, state.hp)
         assertEquals(1, state.combo)
         assertNotNull(state.answerResult?.blow)
-        // The question closed the moment the result landed, so a second tap cannot land.
+        // Câu hỏi đã đóng ngay khi kết quả về tới, nên một cú bấm thứ hai không giáng được.
         assertFalse(state.hasQuestion)
     }
 
@@ -243,7 +244,7 @@ class BattleReducerTest {
         assertEquals(60, state.monsterHp)
         assertEquals(0, state.combo)
         assertNull(state.answerResult?.blow)
-        // A longer lockout is the whole punishment: the monster keeps winding up through it.
+        // Một thời gian khoá dài hơn chính là toàn bộ hình phạt: monster vẫn lấy đà xuyên qua nó.
         assertEquals(2_500L, state.lockoutEndsAt)
         assertTrue(state.inLockout(2_000))
         assertFalse(state.inLockout(2_500))
@@ -255,10 +256,10 @@ class BattleReducerTest {
         val state = reduce(answered, swing(damage = 8, hp = 92))
 
         assertEquals(92, state.hp)
-        // Re-armed from the swing itself, so the ring restarts without waiting for a snapshot.
+        // Nạp lại từ chính cú vung, nên cái vòng khởi động lại mà không phải chờ một snapshot.
         assertEquals(11_400L, state.castEndsAt)
         assertEquals(1, state.lastSwing?.swingIndex)
-        // A blow taken does not break the chain -- being hit is not the player's mistake.
+        // Một cú chịu đòn thì không làm đứt chuỗi -- bị đánh không phải lỗi của người chơi.
         assertEquals(1, state.combo)
     }
 
@@ -299,7 +300,7 @@ class BattleReducerTest {
         )
         var state = reduce(fighting(), cast)
         assertEquals(listOf("c"), state.removedOptionIds)
-        // A clock-stealing skill moves the deadline, and the ring must follow at once.
+        // Một skill ăn cắp đồng hồ sẽ dịch hạn chót, và cái vòng phải đi theo ngay.
         assertEquals(9_000L, state.castEndsAt)
         assertEquals("REVEAL", state.lastSkill?.skillCode)
 
@@ -346,8 +347,8 @@ class BattleReducerTest {
         val finished = reduce(fighting(), BattleEvent.Finished(finishedDto()))
         val state = reduce(finished, tick(hp = 5, monsterHp = 12))
 
-        // The bars may still settle, but the phase must not walk backwards into FIGHTING -- the
-        // screen has already navigated to the result by then.
+        // Các thanh thì vẫn có thể lắng lại, nhưng pha thì không được lùi về FIGHTING -- vào lúc
+        // đó màn hình đã điều hướng sang phần kết quả rồi.
         assertEquals(BattlePhase.FINISHED, state.phase)
     }
 

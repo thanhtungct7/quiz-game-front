@@ -4,38 +4,38 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * What the arena draws, as one immutable value.
+ * Những gì đấu trường vẽ ra, gói thành một giá trị bất biến duy nhất.
  *
- * Sides rather than roles. The stage holds a left fighter and a right fighter, and what stands on
- * the right depends on the mode: a monster in a lesson battle, a second knight in a duo match. The
- * renderer knows only that distinction ([rightIsHero]); everything else -- who is winning, whose
- * turn it might be -- belongs to the screen above it.
+ * Nghĩ theo phía chứ không theo vai. Sân khấu có một đấu sĩ bên trái và một đấu sĩ bên phải, còn
+ * thứ đứng bên phải thì tuỳ chế độ: một monster trong một battle bài học, một hiệp sĩ thứ hai
+ * trong một match duo. Bộ render chỉ biết đúng sự phân biệt đó ([rightIsHero]); mọi thứ khác -- ai
+ * đang thắng, có thể đang tới lượt ai -- đều thuộc về màn hình phía trên nó.
  *
- * Deadlines rather than progress: [castEndsAt] is an instant on the server's clock and
- * [serverOffsetMs] converts a local `elapsedRealtime` reading to it, so the GL thread works out how
- * full the wind-up is on every frame instead of stepping ten times a second with the snapshots.
- * A duo match has no wind-up at all -- neither side attacks on a clock -- so it leaves those unset
- * and no bar is drawn.
+ * Lưu hạn chót chứ không lưu tiến độ: [castEndsAt] là một mốc trên đồng hồ của server và
+ * [serverOffsetMs] chuyển một số đọc `elapsedRealtime` cục bộ sang thang đó, nên luồng GL tự tính
+ * lần lấy đà đã đầy tới đâu ở mỗi frame thay vì giật từng bước mười lần mỗi giây theo các snapshot.
+ * Một match duo thì chẳng có lần lấy đà nào cả -- không bên nào tấn công theo đồng hồ -- nên nó để
+ * trống những trường đó và không có thanh nào được vẽ.
  */
 data class ArenaState(
-    /** The monster on the right. Ignored when [rightIsHero]. */
+    /** Monster ở bên phải. Bỏ qua khi [rightIsHero]. */
     val artCode: String = "",
     val isBoss: Boolean = false,
     /**
-     * Which school each side fights as, and the skin they wear, straight off the server's player
-     * card. The right-hand pair is read only when [rightIsHero]: a monster has art of its own.
+     * Mỗi phía đánh nhau với tư cách môn phái nào, và mặc skin nào, lấy thẳng từ card người chơi
+     * của server. Cặp bên phải chỉ được đọc khi [rightIsHero]: một monster có hình vẽ riêng.
      *
-     * Empty means "not known yet", which draws the default school rather than nothing -- a fight
-     * that starts a frame before the profile arrives must still have someone standing in it.
+     * Rỗng nghĩa là "chưa biết", và nó vẽ ra môn phái mặc định chứ không vẽ gì cả -- một trận đấu
+     * bắt đầu sớm hơn profile một frame thì vẫn phải có ai đó đứng trong đó.
      */
     val leftClassCode: String = "",
     val leftSkinCode: String = "",
     val rightClassCode: String = "",
     val rightSkinCode: String = "",
     /**
-     * True in a duo match: the right-hand fighter is a second player, drawn from their own
-     * school's page, flipped to face the left one and tinted so the two never read as one -- two
-     * players of the same school would otherwise be the same picture twice.
+     * True trong một match duo: đấu sĩ bên phải là một người chơi thứ hai, vẽ từ trang hình của
+     * môn phái họ, lật lại để đối mặt người bên trái và nhuộm màu để hai bên không bao giờ đọc ra
+     * thành một -- không thì hai người chơi cùng môn phái sẽ là cùng một bức hình hai lần.
      */
     val rightIsHero: Boolean = false,
     val castEndsAt: Long = 0,
@@ -46,7 +46,7 @@ data class ArenaState(
     val rightCombo: Int = 0,
     val finished: Boolean = false,
 ) {
-    /** How full the wind-up is, 0..1, at this local instant. Zero when nothing is winding up. */
+    /** Lần lấy đà đã đầy tới đâu, 0..1, ở thời điểm cục bộ này. Bằng không khi chẳng có gì đang lấy đà. */
     fun castFraction(localNowMs: Long): Float {
         if (castIntervalMs <= 0 || castEndsAt <= 0) return 0f
         val remaining = (castEndsAt - (localNowMs + serverOffsetMs)).coerceAtLeast(0L)
@@ -54,37 +54,37 @@ data class ArenaState(
     }
 }
 
-/** Something that happened once and should be seen once: a hit, a blow taken, a cast. */
+/** Một thứ đã xảy ra một lần và nên được thấy một lần: một cú trúng, một cú chịu đòn, một lần niệm. */
 sealed interface ArenaEvent {
-    /** The left fighter's blow landed on the right one. */
+    /** Cú đánh của đấu sĩ bên trái đã giáng lên người bên phải. */
     data class LeftHit(val damage: Int, val critical: Boolean = false) : ArenaEvent
 
     /**
-     * The right fighter's blow landed on the left one.
+     * Cú đánh của đấu sĩ bên phải đã giáng lên người bên trái.
      *
-     * [heavy] shakes the camera twice as hard: an enraged monster in PvE, a critical in duo.
+     * [heavy] làm camera rung mạnh gấp đôi: một monster đang nổi điên ở PvE, một cú chí mạng ở duo.
      */
     data class RightHit(val damage: Int, val heavy: Boolean = false) : ArenaEvent
 
     data class SkillCast(val effect: String, val onLeft: Boolean = true) : ArenaEvent
 
-    /** A wrong answer: no blow lands, just a beat of stagger on whoever gave it. */
+    /** Một câu trả lời sai: không cú đánh nào giáng xuống, chỉ một nhịp loạng choạng cho người đã trả lời. */
     data class Miss(val onLeft: Boolean = true) : ArenaEvent
 
-    /** Someone hit zero. Everything in flight is dropped. */
+    /** Có ai đó về không. Mọi thứ đang bay đều bị bỏ. */
     data object Down : ArenaEvent
 }
 
 /**
- * The only thing the UI thread and the GL thread share.
+ * Thứ duy nhất mà luồng UI và luồng GL dùng chung.
  *
- * State is a single reference the writer replaces whole and the reader reads whole, so a frame can
- * never be drawn from half of one snapshot and half of the next. Events go through a queue because
- * they must not be missed: a hit that lands between two frames still has to flash.
+ * State là một tham chiếu duy nhất mà bên ghi thay cả khối và bên đọc đọc cả khối, nên một frame
+ * không bao giờ có thể được vẽ từ nửa snapshot này và nửa snapshot kế tiếp. Các sự kiện thì đi qua
+ * một hàng đợi vì chúng không được bỏ sót: một cú trúng xảy ra giữa hai frame thì vẫn phải nháy lên.
  *
- * Nothing here touches Compose, a ViewModel or a coroutine. The GL thread is not the main thread,
- * and reaching back into either from it is the classic way to make a renderer crash on a device
- * that never crashed in a preview.
+ * Không thứ gì ở đây chạm tới Compose, một ViewModel hay một coroutine. Luồng GL không phải main
+ * thread, và với tay từ đó về bất cứ bên nào trong hai bên đó chính là cách kinh điển để làm một
+ * bộ render sập trên một chiếc máy mà trong bản xem trước chưa từng sập.
  */
 class ArenaBridge {
     private val current = AtomicReference(ArenaState())
@@ -95,8 +95,8 @@ class ArenaBridge {
     }
 
     fun emit(event: ArenaEvent) {
-        // Bounded by hand: a renderer that is paused (the screen is off, the app is backgrounded)
-        // stops draining, and an unbounded queue would grow for as long as the fight runs.
+        // Tự tay chặn trần: một bộ render đang tạm nghỉ (màn hình tắt, app ở nền) thì thôi hút
+        // hàng đợi, và một hàng đợi không chặn trần sẽ phình ra suốt thời gian trận đấu còn chạy.
         while (events.size >= MAX_PENDING_EVENTS) events.poll()
         events.add(event)
     }

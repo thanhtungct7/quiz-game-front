@@ -24,12 +24,12 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The CEFR band a player's level has reached, derived on the server from the level so the two can
- * never disagree.
+ * Bậc CEFR mà level của một người chơi đã tới, suy ra trên server từ level nên hai thứ không bao
+ * giờ có thể bất đồng.
  *
- * Like [com.kma.quiz_game.ui.components.game.TierBadge], the band arrives as a raw string, so an
- * unknown value has to render as *something*: it falls through to the A1 styling with the
- * server's own word, which is wrong but readable, rather than crashing or vanishing.
+ * Như [com.kma.quiz_game.ui.components.game.TierBadge], bậc về dưới dạng chuỗi thô, nên một giá
+ * trị lạ vẫn phải vẽ ra *một thứ gì đó*: nó rơi xuống kiểu dáng A1 và dùng chính cái chữ của
+ * server, vừa sai nhưng vẫn đọc được, thay vì làm sập hoặc biến mất.
  */
 @Composable
 fun CefrBadge(
@@ -66,7 +66,7 @@ fun CefrBadge(
 
 data class CefrStyle(val band: String, val label: String, val color: Color)
 
-/** The six bands of `app/services/game/cefr.py`, named the way a learner would describe them. */
+/** Sáu bậc của `app/services/game/cefr.py`, gọi theo cách một người học sẽ mô tả chúng. */
 fun cefrStyle(cefr: String): CefrStyle = when (cefr.uppercase()) {
     "A1" -> CefrStyle("A1", "Nhập môn", Neutral300)
     "A2" -> CefrStyle("A2", "Sơ cấp", Green500)

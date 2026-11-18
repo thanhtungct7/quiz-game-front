@@ -23,15 +23,15 @@ import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The header strip above the learn path: who the player is, in four figures.
+ * Dải header phía trên lộ trình học: người chơi là ai, gói trong bốn con số.
  *
- * Every value here comes from the server. It used to draw a Spanish flag and a locally-counted
- * points total, which meant the one strip on screen at all times was the one thing in the app not
- * telling the truth about the account.
+ * Mọi giá trị ở đây đều đến từ server. Trước đây nó vẽ một lá cờ Tây Ban Nha và một tổng điểm
+ * đếm cục bộ, nghĩa là cái dải duy nhất lúc nào cũng có trên màn hình lại là thứ duy nhất trong
+ * app không nói thật về tài khoản.
  *
- * [level] and [cefr] come from the aggregated profile, [energy] from the game profile. A null
- * [level] or [energy] means that profile has not loaded yet, and its chips are simply left out
- * rather than shown as a placeholder that will visibly change a moment later.
+ * [level] và [cefr] đến từ profile tổng hợp, [energy] đến từ game profile. [level] hay [energy]
+ * null nghĩa là profile đó chưa tải xong, và các chip của nó đơn giản là bị bỏ ra chứ không hiện
+ * một chỗ giữ tạm sẽ thấy rõ là đổi ngay sau đó một lát.
  */
 @Composable
 fun UserProgressBar(
@@ -52,11 +52,11 @@ fun UserProgressBar(
             CefrBadge(cefr = cefr, compact = true)
         }
         if (level != null) {
-            // Green rather than blue: blue is energy, here and on the duo lobby.
+            // Xanh lá chứ không phải xanh dương: xanh dương là năng lượng, ở đây và ở phòng chờ duo.
             LabelledStat(symbol = "Lv", value = "$level", tint = Green600)
         }
-        // A zero streak is not worth a chip: it is the state of every account that has not
-        // studied today, and drawing it makes the strip busier without saying anything.
+        // Một chuỗi ngày bằng không thì chẳng đáng một cái chip: đó là trạng thái của mọi tài
+        // khoản chưa học hôm nay, và vẽ nó ra chỉ làm cái dải rậm hơn mà không nói lên điều gì.
         if (dayStreak > 0) {
             LabelledStat(symbol = "🔥", value = "$dayStreak", tint = Orange400)
         }
@@ -81,7 +81,7 @@ private fun LabelledStat(symbol: String, value: String, tint: Color) {
     }
 }
 
-/** Current over maximum: queueing a duo match spends one, finishing a lesson refills. */
+/** Hiện tại trên cực đại: xếp hàng một match duo thì tiêu một điểm, xong một lesson thì đầy lại. */
 @Composable
 private fun EnergyChip(energy: EnergyDto) {
     LabelledStat(symbol = "⚡", value = "${energy.current}/${energy.maximum}", tint = Sky500)

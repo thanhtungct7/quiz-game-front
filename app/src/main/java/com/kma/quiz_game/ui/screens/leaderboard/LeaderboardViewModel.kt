@@ -17,11 +17,11 @@ import kotlinx.coroutines.launch
 data class LeaderboardUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    /** Which board is on screen. The season one resets; the all-time one never does. */
+    /** Bảng nào đang trên màn hình. Bảng mùa giải thì reset; bảng mọi thời đại thì không bao giờ. */
     val scope: String = LeaderboardScope.CURRENT,
     val seasonCode: String? = null,
     val entries: List<DuoLeaderboardEntryDto> = emptyList(),
-    /** Null until the player has finished at least one match -- the board only lists those. */
+    /** Null cho tới khi người chơi hoàn thành ít nhất một match -- bảng chỉ liệt kê những người đó. */
     val myRank: Int? = null,
     val myUserId: String? = null,
     val errorMessage: String? = null,
@@ -29,7 +29,7 @@ data class LeaderboardUiState(
     val podium: List<DuoLeaderboardEntryDto> get() = entries.take(PODIUM_SIZE)
     val rest: List<DuoLeaderboardEntryDto> get() = entries.drop(PODIUM_SIZE)
 
-    /** True when the player is ranked but fell outside the page, so their row must be pinned. */
+    /** True khi người chơi có xếp hạng nhưng rơi ra ngoài trang, nên hàng của họ phải được ghim lại. */
     val needsPinnedSelfRow: Boolean
         get() = myRank != null && entries.none { it.userId == myUserId }
 
@@ -56,8 +56,8 @@ class LeaderboardViewModel(
     fun refresh() = load(isRefresh = true)
 
     /**
-     * Switching board is a fresh load, not a filter: the two are ranked separately on the server,
-     * and a player's position in one says nothing about their position in the other.
+     * Đổi bảng là một lần tải mới, không phải một phép lọc: hai bảng được xếp hạng riêng trên
+     * server, và vị trí của một người chơi ở bảng này chẳng nói gì về vị trí của họ ở bảng kia.
      */
     fun selectScope(scope: String) {
         if (scope == _uiState.value.scope) return

@@ -38,16 +38,16 @@ import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The reward blocks a finished fight pays out, shared by both result screens.
+ * Các khối phần thưởng mà một trận đấu đã xong trả ra, dùng chung cho cả hai màn hình kết quả.
  *
- * A duo match and a lesson battle settle through the same game layer -- the same experience curve,
- * the same gold ledger, the same chest roll, the same daily streak -- so they must *look* the
- * same too. Two screens drawing "+45 kinh nghiệm" in two different shapes would suggest two
- * different economies to a player who only ever sees one at a time.
+ * Một match duo và một battle trong bài học kết toán qua cùng một tầng game -- cùng đường cong
+ * kinh nghiệm, cùng sổ vàng, cùng phép quay hòm, cùng chuỗi ngày -- nên chúng cũng phải *trông*
+ * giống nhau. Hai màn hình vẽ "+45 kinh nghiệm" thành hai hình dáng khác nhau sẽ gợi ra hai nền
+ * kinh tế khác nhau cho một người chơi mà mỗi lần chỉ thấy được một cái.
  *
- * Every block takes primitives rather than a DTO: the two modes carry the same numbers in
- * differently-named payloads, and passing them apart here is cheaper than a shared wire type that
- * neither protocol actually has.
+ * Mọi khối đều nhận vào các giá trị nguyên thuỷ chứ không nhận một DTO: hai chế độ mang theo cùng
+ * những con số nhưng trong các payload tên khác nhau, và truyền chúng rời ra ở đây thì rẻ hơn là
+ * một kiểu dữ liệu đường truyền dùng chung mà thật ra chẳng giao thức nào có.
  */
 @Composable
 fun RewardCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -68,8 +68,8 @@ fun RewardRow(label: String, value: String, color: Color = Neutral700) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // The label takes what is left, so a long one (a quest's title) wraps instead of
-        // squeezing the value.
+        // Nhãn lấy phần còn lại, nên một nhãn dài (tiêu đề của một nhiệm vụ) sẽ xuống dòng thay vì
+        // bóp lại giá trị.
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -86,14 +86,14 @@ fun RewardRow(label: String, value: String, color: Color = Neutral700) {
 }
 
 /**
- * Experience, with the level bar underneath it.
+ * Kinh nghiệm, với thanh level ở bên dưới.
  *
- * The bar is what makes a payout mean something: "+45" is a number, "+45, and the bar is nearly
- * full" is a reason to play the next match. A level-up is called out separately because it is the
- * moment a skill tier opens.
+ * Chính cái thanh mới là thứ làm cho một lần trả thưởng có ý nghĩa: "+45" là một con số, còn "+45,
+ * và cái thanh thì gần đầy" là một lý do để chơi match kế tiếp. Lên level được gọi tên riêng vì đó
+ * là khoảnh khắc một bậc skill mở ra.
  *
- * Quitting a match is the one payout that goes negative, and it is floored at the current level --
- * so the bar can stall, but it never walks a level back.
+ * Bỏ dở một match là lần trả thưởng duy nhất có thể âm, và nó bị chặn sàn ở level hiện tại -- nên
+ * cái thanh có thể đứng im, nhưng không bao giờ tụt lùi một level.
  */
 @Composable
 fun ExpReward(
@@ -153,10 +153,11 @@ fun GoldReward(delta: Int) {
 }
 
 /**
- * The chest, drawn only when one dropped.
+ * Cái hòm, chỉ vẽ ra khi có một cái rơi.
  *
- * The rarity is the whole content of the reward -- equipment moves the same three numbers a class
- * moves, and a skin moves none -- so it is the border colour rather than a word buried in a row.
+ * Độ hiếm chính là toàn bộ nội dung của phần thưởng -- trang bị dịch đúng ba con số mà một class
+ * dịch, còn một skin thì chẳng dịch gì -- nên nó là màu đường viền chứ không phải một chữ vùi
+ * trong một hàng chữ.
  */
 @Composable
 fun LootReward(name: String, rarity: String) {
@@ -198,11 +199,11 @@ fun StreakReward(dayStreak: Int, extended: Boolean) {
 }
 
 /**
- * The season ladder, which moves separately from the all-time rating and can promote.
+ * Bảng xếp hạng mùa giải, thứ nhích riêng so với rating mọi thời đại và có thể thăng bậc.
  *
- * A soft reset at the start of a season carries only 70% of the previous rating over, so a player
- * whose number went down without losing needs to see that this is the *season* row, not their
- * rating.
+ * Một lần soft reset ở đầu mùa chỉ mang 70% rating của mùa trước sang, nên một người chơi thấy con
+ * số của mình tụt mà không thua trận nào cần được thấy rằng đây là hàng *mùa giải*, không phải
+ * rating của họ.
  */
 @Composable
 fun SeasonReward(

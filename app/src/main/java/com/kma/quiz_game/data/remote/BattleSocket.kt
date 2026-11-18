@@ -26,28 +26,28 @@ import okhttp3.WebSocketListener
 private const val TAG = "BattleSocket"
 
 /**
- * Reconnect backoff, capped rather than exhausted.
+ * Backoff khi kết nối lại, có chặn trên chứ không cạn kiệt.
  *
- * A dropped socket ends a lesson battle at once -- the server holds no seat and grants no grace
- * window -- so these retries are only about getting the player back to a *new* fight. They used to
- * stop after three attempts, which is seven seconds: a server that took longer than that to come
- * back left this socket dead for the rest of the session with nothing to revive it, and the battle
- * screen sat on its spinner forever. The ladder now flattens out at [MAX_RETRY_DELAY_MS] and keeps
- * going; [close] is what ends it, and logout is what calls that.
+ * Socket rớt là kết thúc ngay một battle trong bài học -- server không giữ chỗ và không cho khoảng
+ * thời gian ân hạn nào -- nên mấy lần thử lại này chỉ để đưa người chơi về được một trận *mới*.
+ * Trước đây chúng dừng sau ba lần thử, tức là bảy giây: một server lâu hơn thế mới quay lại sẽ để
+ * socket này chết suốt phần còn lại của session mà không có gì hồi sinh nó, và màn hình battle thì
+ * ngồi với vòng xoay mãi mãi. Giờ cái thang đó phẳng ra ở [MAX_RETRY_DELAY_MS] và cứ thế tiếp tục;
+ * [close] mới là thứ kết thúc nó, và đăng xuất là thứ gọi hàm đó.
  */
 private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000)
 
-/** Where the ladder above flattens out, and stays. */
+/** Nơi cái thang ở trên phẳng ra, và nằm ở đó. */
 private const val MAX_RETRY_DELAY_MS = 15_000L
 
 /**
- * The lesson-battle socket, wrapping [okhttp3.WebSocket].
+ * Socket của battle trong bài học, bọc quanh [okhttp3.WebSocket].
  *
- * The handshake cannot carry an `Authorization` header, so the access token rides in the query
- * string exactly as the backend expects: `.../api/v1/battles/ws?token=<access-token>`.
+ * Phần handshake không mang được header `Authorization`, nên access token đi trong query string
+ * đúng như backend mong đợi: `.../api/v1/battles/ws?token=<access-token>`.
  *
- * @param tokenProvider must return a *fresh* access token; it is called again before each
- *   reconnect, since the 30-minute access token can expire while a socket is open.
+ * @param tokenProvider phải trả về access token *còn mới*; nó được gọi lại trước mỗi lần kết nối
+ *   lại, vì access token 30 phút có thể hết hạn trong lúc một socket đang mở.
  */
 class BattleSocket(
     private val client: OkHttpClient,
@@ -55,8 +55,8 @@ class BattleSocket(
     private val tokenProvider: suspend () -> String?,
     baseUrl: String = BuildConfig.API_BASE_URL,
 ) {
-    /** `API_BASE_URL` already ends in `/api/v1/`. OkHttp upgrades an http(s) URL to a WebSocket
-     * itself, so no separate ws:// BuildConfig field is needed. */
+    /** `API_BASE_URL` đã kết thúc bằng `/api/v1/`. OkHttp tự nâng cấp một URL http(s) lên
+     * WebSocket, nên không cần thêm trường BuildConfig ws:// riêng. */
     private val endpoint = baseUrl.trimEnd('/') + "/battles/ws"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -66,24 +66,24 @@ class BattleSocket(
     private var socket: WebSocket? = null
     private var connectJob: Job? = null
 
-    /** Set while a caller-initiated [close] is in flight, so the listener does not reconnect. */
+    /** Bật trong lúc một lệnh [close] do phía gọi chủ động vẫn đang diễn ra, để listener không kết nối lại. */
     @Volatile
     private var closedByUs = false
 
     /**
-     * True only while [openWithRetries] is sleeping between two attempts.
+     * Chỉ true khi [openWithRetries] đang ngủ giữa hai lần thử.
      *
-     * That is the one state a fresh [connect] can usefully interrupt: a caller asking for the
-     * socket is a better reason to try now than to sit out the rest of a fifteen-second backoff.
-     * An attempt already in flight is left alone, so entering the battle screen -- which connects
-     * and then starts, back to back -- cannot cancel its own handshake.
+     * Đó là trạng thái duy nhất mà một lệnh [connect] mới có thể cắt ngang một cách hữu ích: có
+     * người gọi xin socket là lý do thử ngay tốt hơn là ngồi hết phần còn lại của backoff mười
+     * lăm giây. Một lần thử đang diễn ra thì được để yên, nên việc vào màn hình battle -- nơi kết
+     * nối rồi bắt đầu, liền nhau -- không thể tự huỷ handshake của chính nó.
      */
     @Volatile
     private var waitingToRetry = false
 
     val isConnected: Boolean get() = socket != null
 
-    /** Opens the socket if it is not already open. Safe to call repeatedly. */
+    /** Mở socket nếu nó chưa mở. Gọi nhiều lần vẫn an toàn. */
     fun connect() {
         if (socket != null) return
         closedByUs = false
@@ -92,7 +92,7 @@ class BattleSocket(
         connectJob = scope.launch { openWithRetries() }
     }
 
-    /** Closes for good: no reconnect, and listeners see [BattleEvent.SocketClosed] with
+    /** Đóng hẳn: không kết nối lại, và listener thấy [BattleEvent.SocketClosed] với
      * willRetry=false. */
     fun close() {
         closedByUs = true
@@ -103,8 +103,8 @@ class BattleSocket(
         socket = null
     }
 
-    /** Sends one envelope. No-op with a warning when the socket is down -- callers are UI taps, and
-     * there is nothing useful to do with a failure beyond not crashing. */
+    /** Gửi một envelope. Không làm gì ngoài một cảnh báo khi socket đã chết -- phía gọi là những
+     * cú bấm trên UI, và với một thất bại thì chẳng có gì hay hơn là đừng sập. */
     fun send(type: String, data: JsonObject = JsonObject(emptyMap())) {
         val target = socket
         if (target == null) {
@@ -126,7 +126,7 @@ class BattleSocket(
         try {
             while (true) {
                 val token = tokenProvider()
-                // No token means logged out, which no amount of retrying fixes.
+                // Không có token nghĩa là đã đăng xuất, mà thử lại bao nhiêu lần cũng không sửa được.
                 if (token == null) {
                     Log.w(TAG, "No access token available; not connecting")
                     _events.emit(BattleEvent.SocketClosed(willRetry = false))
@@ -150,10 +150,9 @@ class BattleSocket(
     }
 
     /**
-     * Opens one socket and suspends until it dies.
+     * Mở một socket rồi suspend cho tới khi nó chết.
      *
-     * @return true when the socket closed because we asked it to, false when it dropped on its own
-     *   and the caller should retry.
+     * @return true khi socket đóng vì chính ta yêu cầu, false khi nó tự rớt và phía gọi nên thử lại.
      */
     private suspend fun open(token: String): Boolean {
         val request = Request.Builder().url("$endpoint?token=$token").build()
@@ -175,10 +174,11 @@ class BattleSocket(
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        // Stamped here, at the earliest point the frame exists on this device, so
-                        // the clock offset a snapshot yields is not polluted by however long the
-                        // reducer or the UI took to get to it. `elapsedRealtime` rather than the
-                        // wall clock: a fight must not skip when the device syncs its time.
+                        // Đóng dấu thời gian ở đây, tại điểm sớm nhất mà frame tồn tại trên máy
+                        // này, để độ lệch đồng hồ suy ra từ một snapshot không bị nhiễu bởi việc
+                        // reducer hay UI mất bao lâu mới tới được nó. Dùng `elapsedRealtime` chứ
+                        // không phải đồng hồ hệ thống: một trận đấu không được nhảy khi máy đồng
+                        // bộ lại giờ.
                         val now = SystemClock.elapsedRealtime()
                         json.decodeBattleEvent(text, now)?.let { _events.tryEmit(it) }
                     }
@@ -189,8 +189,8 @@ class BattleSocket(
 
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                         Log.i(TAG, "Socket closed ($code) $reason")
-                        // 1008 is the server rejecting the token -- retrying with the same one
-                        // would just loop, so treat it as final.
+                        // 1008 là server từ chối token -- thử lại với đúng token đó thì chỉ lặp
+                        // vòng, nên coi đây là dứt điểm.
                         finish(closedByUs || code == 1008)
                     }
 

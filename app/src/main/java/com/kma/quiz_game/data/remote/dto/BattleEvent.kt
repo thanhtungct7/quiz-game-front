@@ -7,30 +7,30 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Every PvE frame, in both directions, is the envelope `{"type": "<name>", "data": {...}}`.
+ * Mọi frame PvE, theo cả hai chiều, đều là envelope `{"type": "<name>", "data": {...}}`.
  *
- * Decoding reads `type` first and then picks the payload serializer by hand, exactly as
- * [decodeDuoEvent] does: the discriminator lives outside `data`, and a `when` over plain strings is
- * far easier to follow when a payload turns out not to match the server.
+ * Khi giải mã thì đọc `type` trước rồi chọn tay bộ serializer cho payload, đúng như
+ * [decodeDuoEvent] làm: cái discriminator nằm ngoài `data`, và một `when` trên chuỗi thuần thì dễ
+ * theo dõi hơn nhiều khi một payload hoá ra không khớp với server.
  */
 sealed interface BattleEvent {
 
-    /** Socket-level, synthesised by [com.kma.quiz_game.data.remote.BattleSocket]. */
+    /** Ở tầng socket, do [com.kma.quiz_game.data.remote.BattleSocket] tự tổng hợp ra. */
     data object SocketOpen : BattleEvent
 
-    /** [willRetry] false means the socket is gone for good and the UI must say so. */
+    /** [willRetry] false nghĩa là socket mất hẳn và UI phải nói ra điều đó. */
     data class SocketClosed(val willRetry: Boolean) : BattleEvent
 
     data class Connected(val data: BattleConnectedDto) : BattleEvent
     data class Started(val data: BattleStartedDto) : BattleEvent
 
     /**
-     * A snapshot, plus the device clock reading of when it landed.
+     * Một snapshot, cộng với số đọc của đồng hồ máy vào lúc nó về tới.
      *
-     * The pair is the whole clock-synchronisation mechanism. `data.t` is the server's clock at the
-     * moment it built the frame, so `data.t - receivedAtMs` is this device's offset from the
-     * server -- recomputed ten times a second, and needing no ping, no handshake and no trust in
-     * the device's wall clock.
+     * Cặp này chính là toàn bộ cơ chế đồng bộ đồng hồ. `data.t` là đồng hồ của server ở thời điểm
+     * nó dựng frame, nên `data.t - receivedAtMs` là độ lệch của máy này so với server -- tính lại
+     * mười lần mỗi giây, mà không cần ping, không cần handshake và không cần tin vào đồng hồ hệ
+     * thống của máy.
      */
     data class StateTick(val data: BattleStateTickDto, val receivedAtMs: Long) : BattleEvent
 
@@ -43,7 +43,7 @@ sealed interface BattleEvent {
     data class Failed(val data: BattleErrorDto) : BattleEvent
 }
 
-/** Frame names the client may send. */
+/** Tên các frame mà client được phép gửi. */
 object BattleClientEvent {
     const val BATTLE_START = "battle.start"
     const val ANSWER_SUBMIT = "answer.submit"
@@ -55,10 +55,11 @@ object BattleClientEvent {
 private const val TAG = "BattleEvent"
 
 /**
- * Turns one raw text frame into a [BattleEvent], or null for anything unrecognised or malformed.
+ * Biến một frame văn bản thô thành một [BattleEvent], hoặc null với bất cứ thứ gì không nhận ra
+ * hoặc hỏng dạng.
  *
- * A bad frame is logged and dropped rather than thrown: the server does the same with our malformed
- * input, and tearing down a live battle over one unparseable frame would be worse than missing it.
+ * Một frame xấu thì ghi log rồi bỏ chứ không throw: server cũng làm đúng thế với dữ liệu hỏng dạng
+ * của ta, và dẹp một battle đang diễn ra chỉ vì một frame không parse được thì còn tệ hơn là bỏ nó.
  */
 fun Json.decodeBattleEvent(raw: String, receivedAtMs: Long = 0L): BattleEvent? {
     val envelope = runCatching { parseToJsonElement(raw).jsonObject }.getOrElse {

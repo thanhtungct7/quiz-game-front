@@ -9,23 +9,23 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * The REST half of PvE -- the catalog, the map and history. Fighting happens over
- * [com.kma.quiz_game.data.remote.BattleSocket] instead. Every endpoint needs a bearer token.
+ * Nửa REST của phần PvE -- danh mục, bản đồ và lịch sử. Còn việc đánh nhau thì diễn ra qua
+ * [com.kma.quiz_game.data.remote.BattleSocket]. Mọi endpoint đều cần bearer token.
  */
 interface BattleApi {
-    /** Every active monster, for drawing art the map and the battle screen share. */
+    /** Mọi monster đang hoạt động, để vẽ phần tranh mà bản đồ và màn hình battle dùng chung. */
     @GET("battles/monsters")
     suspend fun listMonsters(): List<MonsterCatalogDto>
 
-    /** Who guards one lesson, and whether you have cleared it. 404 for a bank or missing lesson. */
+    /** Ai canh một lesson, và bạn đã vượt qua nó chưa. 404 với bank hoặc lesson không có. */
     @GET("battles/lessons/{lessonId}")
     suspend fun previewLesson(@Path("lessonId") lessonId: String): MonsterPreviewDto
 
-    /** Every gate of a course in one request -- the learn map asks for hundreds at once. */
+    /** Mọi cửa ải của một khoá học trong một request -- bản đồ học xin hàng trăm cái một lúc. */
     @GET("battles/courses/{courseId}/monsters")
     suspend fun courseMonsters(@Path("courseId") courseId: String): CourseMonstersDto
 
-    /** Your own battles, newest first. */
+    /** Các trận của chính bạn, mới nhất trước. */
     @GET("battles/history")
     suspend fun listBattles(
         @Query("limit") limit: Int? = null,

@@ -95,10 +95,10 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * Talking through one scenario with the AI.
+ * Nói chuyện qua một tình huống với AI.
  *
- * Mistakes are not corrected here, on purpose: stopping the conversation for every slip is what
- * makes learners afraid to speak. The corrections come all together on the feedback screen.
+ * Lỗi không được sửa ở đây, và đó là cố ý: dừng cuộc hội thoại lại ở mỗi lần hớ chính là thứ làm
+ * người học sợ nói. Phần sửa lỗi thì tới tất cả cùng một lượt ở màn hình nhận xét.
  */
 @Composable
 fun ConversationChatScreen(
@@ -129,20 +129,30 @@ fun ConversationChatScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
+    // Xuống nền là im và thả micro ngay. ON_STOP chứ không phải lúc dispose: màn hình vẫn còn
+    // sống khi người học nhận một cuộc gọi hay bật app khác, mà một giọng AI đọc tiếp từ dưới nền
+    // -- hay tệ hơn, một cái micro còn mở -- thì không phải thứ họ xin.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopVoice() }
 
-    // The microphone is asked for the first time it is needed, with the reason given first.
+    // Micro được xin ở lần đầu nó cần tới, với lý do được nói trước.
     var showMicRationale by remember { mutableStateOf(false) }
     var showMicBlocked by remember { mutableStateOf(false) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         when {
             granted -> viewModel.startListening()
-            // Refused for good: the system will not ask again, only settings can change it.
+            // Bị từ chối dứt điểm: hệ thống sẽ không hỏi lại, chỉ cài đặt mới đổi được.
             activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO) ->
                 showMicBlocked = true
             else -> viewModel.onMicPermissionDenied()
         }
     }
+
+    // Một cái nút, bốn đường đi: đang nghe thì dừng và gửi; đã có quyền thì nghe luôn; đã từ chối
+    // một lần thì để hệ thống hỏi lại (nó còn chịu hỏi); còn lần đầu thì nói lý do trước đã.
+    //
+    // Nói lý do trước khi hỏi quyền là chủ ý: hộp thoại của hệ thống chỉ nói "cho phép ghi âm?",
+    // mà người học đang ở giữa một cuộc hội thoại thì không có gì cho họ biết vì sao -- và một lần
+    // từ chối vì không hiểu sẽ khoá luôn phần nói, vì hệ thống không hỏi lần thứ ba.
     val onMicClick: () -> Unit = {
         when {
             state.voice.isListening -> viewModel.stopListening()
@@ -160,7 +170,7 @@ fun ConversationChatScreen(
         onFinished(finished)
     }
 
-    // Keep the newest line in view as lines arrive and while the AI is "typing".
+    // Giữ câu mới nhất trong tầm nhìn khi các câu tới và trong lúc AI đang "gõ".
     LaunchedEffect(state.lines.size, state.isSending, state.needsRetry, state.voice.isListening) {
         val count = listState.layoutInfo.totalItemsCount
         if (count > 0) listState.animateScrollToItem(count - 1)
@@ -186,7 +196,7 @@ fun ConversationChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // The Scaffold around the nav host already pads for the navigation bar.
+            // Cái Scaffold quanh nav host vốn đã chừa đệm cho thanh điều hướng.
             .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
     ) {
         ConversationTopBar(
@@ -295,6 +305,8 @@ fun ConversationChatScreen(
         HintSheet(hints = hints, onPick = viewModel::pickHint, onDismiss = viewModel::dismissHints)
     }
 
+    // Lời giải thích của app, trước hộp thoại của hệ thống. Nó cũng nói thẳng rằng câu nói sẽ
+    // được chuyển thành chữ rồi gửi đi -- người học nên biết tiếng của mình đi tới đâu.
     if (showMicRationale) {
         BaseMascotDialog(
             mascotRes = R.drawable.mascot,
@@ -311,6 +323,8 @@ fun ConversationChatScreen(
         )
     }
 
+    // Đã bị từ chối dứt điểm: hệ thống sẽ không hỏi nữa, nên cái duy nhất còn làm được là chỉ
+    // đường sang Cài đặt -- và nhắc rằng gõ tay thì vẫn chat được như thường.
     if (showMicBlocked) {
         AlertDialog(
             onDismissRequest = { showMicBlocked = false },
@@ -444,6 +458,9 @@ private fun ChatBubble(
                 }
             }
         }
+        // Chỉ bong bóng của AI mới có nút loa, và chỉ khi máy đọc được tiếng Anh. Nghe lại một
+        // câu là cách chính để luyện phát âm ở màn hình này, nên nó là một nút riêng chứ không
+        // phải một thao tác ẩn sau việc nhấn giữ.
         if (!isUser && canSpeak) {
             IconButton(onClick = onSpeak) {
                 Icon(
@@ -457,7 +474,7 @@ private fun ChatBubble(
     }
 }
 
-/** The learner's line while it is still being spoken, before it is sent. */
+/** Câu của người học trong lúc còn đang được nói, trước khi nó được gửi. */
 @Composable
 private fun ListeningBubble(text: String, onCancel: () -> Unit) {
     Row(
@@ -561,7 +578,8 @@ private fun InputBar(
                 maxLines = 4,
                 modifier = Modifier.weight(1f),
             )
-            // One button, like a messaging app: the mic while nothing is typed, send once something is.
+            // Một cái nút duy nhất, như một app tin nhắn: là micro khi chưa gõ gì, thành nút gửi
+            // khi đã có gì đó.
             if (showMic || isListening) {
                 MicButton(isListening = isListening, level = level, enabled = canListen, onClick = onMic)
             } else {
@@ -573,11 +591,19 @@ private fun InputBar(
     }
 }
 
+/**
+ * Nút micro, và cái vòng phập phồng theo giọng nói khi đang nghe.
+ *
+ * Cái vòng không phải để trang trí: nhận dạng giọng nói mất một hai giây mới ra chữ đầu tiên, và
+ * trong quãng đó một cái nút nằm im không nói được là máy có đang nghe thấy mình hay không. Nó
+ * phản ứng theo độ to nên trả lời đúng câu hỏi đó -- và nói luôn khi micro bị chắn tay hoặc người
+ * học nói quá nhỏ.
+ */
 @Composable
 private fun MicButton(isListening: Boolean, level: Float, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(48.dp), Alignment.Center) {
         if (isListening) {
-            // Grows with the learner's voice, so it is plain the phone is hearing them.
+            // Lớn lên theo giọng của người học, để thấy rõ là điện thoại đang nghe họ.
             Box(
                 modifier = Modifier
                     .size(40.dp)

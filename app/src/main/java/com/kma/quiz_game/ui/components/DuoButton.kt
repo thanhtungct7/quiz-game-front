@@ -44,12 +44,12 @@ enum class DuoButtonSize { Default, Small, Large, Pill }
 private data class DuoButtonColors(val background: Color, val shadow: Color, val content: Color, val border: Color? = null)
 
 /**
- * The four solid variants keep their brand colour in both themes: a green "TIẾP TỤC" is the app's
- * signature, and a dark background does not make it a different button.
+ * Bốn biến thể nền đặc giữ màu thương hiệu của chúng ở cả hai theme: một nút "TIẾP TỤC" màu xanh
+ * là dấu ấn của app, và một phông nền tối không làm nó thành một cái nút khác.
  *
- * The three that were drawn *on white* read from the theme instead. `Color.White` as a button face
- * was the one place the fixed palette was simply wrong -- in dark mode an Outline button was a
- * white slab with grey text on it.
+ * Ba biến thể vốn được vẽ *trên nền trắng* thì đọc màu từ theme. `Color.White` làm mặt một cái nút
+ * là chỗ duy nhất mà bảng màu cố định đơn giản là sai -- ở chế độ tối, một nút Outline là một
+ * phiến trắng với chữ xám trên đó.
  */
 @Composable
 private fun colorsFor(variant: DuoButtonVariant): DuoButtonColors {
@@ -83,9 +83,9 @@ private fun heightFor(size: DuoButtonSize): Dp = when (size) {
 }
 
 /**
- * Recreates duolingo-clone's signature "3D pressed" button (border-2 border-b-4, which
- * collapses to border-b-0 on press): a darker shadow layer sits under a lighter top layer;
- * pressing offsets the top layer down onto the shadow.
+ * Dựng lại cái nút "3D nhấn xuống" đặc trưng của duolingo-clone (border-2 border-b-4, thứ sập
+ * xuống thành border-b-0 khi nhấn): một lớp bóng tối màu nằm dưới một lớp mặt sáng hơn; nhấn vào
+ * thì lớp mặt dịch xuống chồng lên lớp bóng.
  */
 @Composable
 fun DuoButton(
@@ -108,8 +108,8 @@ fun DuoButton(
     val widthModifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier
 
     Box(modifier = modifier.then(widthModifier).height(height + shadowDepth)) {
-        // Bottom "shadow" layer, fills the whole container; the top layer covers all but a
-        // shadowDepth-tall strip of it, giving the illusion of a thick bottom border.
+        // Lớp "bóng" ở dưới, phủ kín cả container; lớp mặt trên che hết trừ một dải cao
+        // shadowDepth của nó, tạo ra ảo giác về một đường viền dưới dày.
         Box(
             modifier = Modifier
                 .fillMaxWidth()

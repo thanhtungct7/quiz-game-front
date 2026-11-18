@@ -12,8 +12,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 
-/** Builds the Retrofit/OkHttp stack. The backend's JSON is snake_case; matching it via a single
- * app-wide [JsonNamingStrategy.SnakeCase] avoids hand-annotating every DTO field. */
+/** Dựng stack Retrofit/OkHttp. JSON của backend là snake_case; khớp với nó bằng một
+ * [JsonNamingStrategy.SnakeCase] dùng chung toàn app giúp khỏi phải chú thích tay từng trường DTO. */
 object NetworkModule {
     @OptIn(ExperimentalSerializationApi::class)
     val json = Json {
@@ -37,10 +37,10 @@ object NetworkModule {
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
-    /** No AuthInterceptor -- used only to build [AuthApi], so a refresh call never recurses. */
+    /** Không có AuthInterceptor -- chỉ dùng để dựng [AuthApi], nên lời gọi refresh không đệ quy. */
     fun buildAuthRetrofit(): Retrofit = retrofit(baseClientBuilder().build())
 
-    /** Carries the AuthInterceptor -- used for every endpoint other than AuthApi. */
+    /** Mang AuthInterceptor -- dùng cho mọi endpoint ngoài AuthApi. */
     fun buildAuthenticatedRetrofit(tokenStore: TokenStore, authApiProvider: () -> AuthApi): Retrofit {
         val client = baseClientBuilder()
             .addInterceptor(AuthInterceptor(tokenStore, authApiProvider))
@@ -49,15 +49,16 @@ object NetworkModule {
     }
 
     /**
-     * [authenticated] with room for an AI call to finish.
+     * Chính là [authenticated] nhưng nới chỗ cho một lời gọi AI chạy xong.
      *
-     * The server gives the AI provider 30 seconds and retries once, so a reply can legitimately take
-     * a minute; the 15-second read timeout would give up on a conversation turn the server is still
-     * going to answer -- and store.
+     * Server cho nhà cung cấp AI 30 giây và thử lại một lần, nên một câu trả lời có thể mất tới cả
+     * phút một cách hợp lý; read timeout 15 giây sẽ bỏ cuộc với một lượt hội thoại mà server vẫn
+     * sắp trả lời -- và sắp lưu lại.
      *
-     * Derived from the authenticated client rather than built anew so the two share one
-     * [AuthInterceptor]: its lock is what keeps concurrent 401s to a single token refresh, and a
-     * second interceptor would race the first with a refresh token that has already rotated.
+     * Dẫn xuất từ client đã xác thực chứ không dựng mới, để hai bên dùng chung một
+     * [AuthInterceptor]: cái lock của nó mới là thứ giữ cho nhiều lỗi 401 đồng thời chỉ dẫn tới
+     * một lần refresh token, và một interceptor thứ hai sẽ tranh chấp với cái thứ nhất bằng một
+     * refresh token đã bị thay rồi.
      */
     fun buildAiRetrofit(authenticated: Retrofit): Retrofit {
         val client = (authenticated.callFactory() as OkHttpClient).newBuilder()
@@ -69,14 +70,14 @@ object NetworkModule {
     private const val AI_READ_TIMEOUT_SECONDS = 75L
 
     /**
-     * A separate client for the duo match socket.
+     * Một client riêng cho socket của match duo.
      *
-     * The 15-second read timeout above would kill a socket that is merely idle -- waiting in the
-     * matchmaking queue can legitimately take up to 300 seconds -- so reads never time out here,
-     * and OkHttp's own pings detect a genuinely dead connection instead.
+     * Read timeout 15 giây ở trên sẽ giết một socket chỉ đơn thuần đang rảnh -- chờ trong hàng đợi
+     * ghép cặp có thể mất tới 300 giây một cách hợp lý -- nên ở đây việc đọc không bao giờ hết
+     * giờ, và chính các gói ping của OkHttp mới là thứ phát hiện một kết nối đã chết thật.
      *
-     * It also carries no AuthInterceptor: a WebSocket handshake authenticates through the `token`
-     * query parameter, not an `Authorization` header.
+     * Nó cũng không mang AuthInterceptor: một cú handshake WebSocket xác thực qua query parameter
+     * `token`, không phải header `Authorization`.
      */
     fun buildWebSocketClient(): OkHttpClient = baseClientBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)

@@ -15,16 +15,16 @@ data class DuoHistoryUiState(
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
     val matches: List<DuoMatchSummaryDto> = emptyList(),
-    /** False once a page comes back short, which is the only end-of-list signal the API gives. */
+    /** False khi một trang về mà thiếu, và đó là tín hiệu hết danh sách duy nhất mà API cho. */
     val hasMore: Boolean = true,
     val errorMessage: String? = null,
 )
 
 /**
- * Paged match history.
+ * Lịch sử match có phân trang.
  *
- * Paging is a plain offset counter rather than Paging 3: the list is short, read-only, and reached
- * from a single screen -- a library would be more moving parts than the feature has.
+ * Phân trang bằng một bộ đếm offset thuần chứ không dùng Paging 3: danh sách thì ngắn, chỉ đọc, và
+ * được tới từ đúng một màn hình -- một thư viện sẽ là nhiều bộ phận động hơn cả cái tính năng này có.
  */
 class DuoHistoryViewModel(private val duoRepository: DuoRepository) : ViewModel() {
 

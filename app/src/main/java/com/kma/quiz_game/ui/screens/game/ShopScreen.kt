@@ -42,19 +42,20 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.ShapeXl
 
 /**
- * Sub-tab 2 of the character hub: the only place gold is spent on something other than a skill.
+ * Tab con thứ 2 của character hub: chỗ duy nhất vàng được tiêu vào thứ gì khác ngoài một skill.
  *
- * Everything here is a skin, and that is a deliberate rule rather than a starting catalog -- a
- * priced item carries no EXP or Gold buff server-side, so no amount of grinding can buy a better
- * match. Equipment stays chest-only, which also means nothing on this shelf can be had free from
- * a chest later. See `duo-game-back/android.md` §3B.2.
+ * Mọi thứ ở đây đều là skin, và đó là một luật có chủ ý chứ không phải một danh mục khởi đầu -- một
+ * vật phẩm có giá thì không mang buff EXP hay Vàng nào phía server, nên cày bao nhiêu cũng không
+ * mua được một match tốt hơn. Trang bị thì vẫn chỉ ra từ hòm, mà điều đó cũng có nghĩa là không
+ * thứ gì trên cái kệ này có thể được cho không từ một cái hòm về sau. Xem
+ * `duo-game-back/android.md` §3B.2.
  */
 @Composable
 fun ShopScreen(modifier: Modifier = Modifier) {
     val viewModel: ShopViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
 
-    // Re-read on every visit: gold earned since the last look decides what is affordable here.
+    // Đọc lại ở mỗi lần vào: số vàng kiếm được từ lần nhìn trước quyết định ở đây mua nổi những gì.
     LaunchedEffect(Unit) { viewModel.load() }
 
     Column(
@@ -181,9 +182,9 @@ private fun ShopRow(
                 fontWeight = FontWeight.Bold,
             )
 
-            // An explicit width, because `fullWidth = false` only drops the button's own
-            // fillMaxWidth -- its inner layers still fill whatever they are offered, so an
-            // unbounded one would measure to the whole row and starve the weighted text column.
+            // Một chiều rộng tường minh, vì `fullWidth = false` chỉ bỏ cái fillMaxWidth của chính
+            // cái nút -- các lớp bên trong nó vẫn phủ kín bất cứ thứ gì được đưa cho, nên một cái
+            // nút không chặn trần sẽ đo ra bằng cả hàng và bỏ đói cột chữ có trọng số.
             ShopItemAction.BUY -> DuoButton(
                 text = if (isBuying) "Đang mua" else "Mua",
                 onClick = onBuy,

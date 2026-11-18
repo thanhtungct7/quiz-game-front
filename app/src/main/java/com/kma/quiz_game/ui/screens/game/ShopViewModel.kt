@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What the buy button on one row is allowed to say. */
+/** Cái nút mua trên một hàng được phép nói những gì. */
 enum class ShopItemAction { BUY, OWNED, TOO_EXPENSIVE }
 
 data class ShopUiState(
@@ -33,12 +33,12 @@ data class ShopUiState(
 }
 
 /**
- * The cosmetics on sale, and the one button that spends gold outside the skill tree.
+ * Các món trang trí đang bán, và cái nút duy nhất tiêu vàng ở ngoài cây skill.
  *
- * Everything on the shelf is a zero-bonus skin, so there is no "is this worth it" maths to do
- * here: a row is owned, affordable, or not, and the server decides which by returning the shelf
- * and the balance together. A purchase therefore replaces the whole state from the response
- * rather than patching the bought row and guessing the new balance.
+ * Mọi thứ trên kệ đều là skin có bonus bằng không, nên ở đây chẳng có phép toán "cái này có đáng
+ * không" nào phải làm: một hàng thì hoặc đã sở hữu, hoặc mua nổi, hoặc không, và server quyết định
+ * là cái nào bằng cách trả về kệ hàng và số dư cùng nhau. Vì thế một lần mua thay cả state bằng
+ * phản hồi thay vì vá riêng cái hàng vừa mua rồi đoán số dư mới.
  */
 class ShopViewModel(private val gameRepository: GameRepository) : ViewModel() {
 
@@ -46,9 +46,9 @@ class ShopViewModel(private val gameRepository: GameRepository) : ViewModel() {
     val uiState: StateFlow<ShopUiState> = _uiState.asStateFlow()
 
     /**
-     * Loaded by the screen on entering composition rather than here in `init`: the balance this
-     * shelf prices against moves every time a lesson or a match pays out, and this view model
-     * outlives the tab swap that would otherwise have reloaded it.
+     * Do màn hình tải lúc vào composition chứ không ở đây trong `init`: số dư mà kệ hàng này định
+     * giá theo thì dịch mỗi lần một lesson hay một match trả thưởng, và view model này sống lâu hơn
+     * cú đổi tab vốn sẽ tải lại nó.
      */
     fun load() {
         viewModelScope.launch {

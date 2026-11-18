@@ -3,15 +3,16 @@ package com.kma.quiz_game.ui.components.duo
 import com.kma.quiz_game.data.remote.dto.DuoErrorCode
 
 /**
- * Player-facing text for the socket's error codes.
+ * Phần chữ hướng tới người chơi cho các mã lỗi của socket.
  *
- * The server sends stable codes precisely so the client can branch on them; this is the one place
- * that turns them into words. `QUESTION_CLOSED` rarely reaches here -- the reducer swallows it,
- * since tapping a question that has already closed is normal play, not an error worth showing.
+ * Server gửi các mã ổn định chính là để client rẽ nhánh theo chúng; đây là chỗ duy nhất biến chúng
+ * thành lời. `QUESTION_CLOSED` ít khi tới được đây -- reducer nuốt nó, vì bấm vào một câu hỏi đã
+ * đóng là chuyện chơi bình thường, không phải một lỗi đáng hiện ra.
  *
- * The in-match nudges (`STUNNED`, `NOT_ENOUGH_MANA`, ...) are worded as short statements rather
- * than apologies: they are flashed on the skill that was tapped, not raised in a dialog, and they
- * happen many times a match. See [com.kma.quiz_game.data.remote.dto.DuoErrorCode.isInMatchNudge].
+ * Các lời nhắc trong match (`STUNNED`, `NOT_ENOUGH_MANA`, ...) được viết thành những câu ngắn gọn
+ * chứ không phải lời xin lỗi: chúng được nháy lên ngay trên skill vừa được bấm, không phải dựng
+ * thành một hộp thoại, và chúng xảy ra rất nhiều lần trong một match. Xem
+ * [com.kma.quiz_game.data.remote.dto.DuoErrorCode.isInMatchNudge].
  */
 fun DuoErrorCode.toUserMessage(): String = when (this) {
     DuoErrorCode.INVALID_PAYLOAD -> "Dữ liệu gửi lên không hợp lệ."

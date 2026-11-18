@@ -15,12 +15,12 @@ import com.kma.quiz_game.data.local.entities.CachedUnitEntity
         CachedUnitEntity::class,
         CachedLessonEntity::class,
     ],
-    // 1 -> 2: course/unit/lesson/challenge/challenge_progress tables dropped when content moved
-    // to the backend API. 2 -> 3: cached_* tables added so the learn path renders from disk on
-    // launch instead of being refetched every time. No real migration needed (pre-release,
-    // dev-only data) -- dropping the cache just costs one refetch on the next launch. 3 -> 4: the
-    // local-only user_progress table (hearts/points/pro) dropped along with the hearts system; the
-    // destructive fallback clears it, and the course cache refetches once.
+    // 1 -> 2: bỏ các bảng course/unit/lesson/challenge/challenge_progress khi nội dung chuyển
+    // sang API của backend. 2 -> 3: thêm các bảng cached_* để lộ trình học vẽ được từ đĩa lúc mở
+    // app thay vì phải tải lại mỗi lần. Không cần migration thật (chưa phát hành, dữ liệu chỉ để
+    // dev) -- bỏ cache chỉ tốn thêm một lần tải ở lần mở app kế tiếp. 3 -> 4: bỏ bảng
+    // user_progress chỉ tồn tại ở local (hearts/points/pro) cùng với hệ thống hearts; nhánh dự
+    // phòng destructive xoá nó đi, và cache khoá học tải lại một lần.
     version = 4,
     exportSchema = false,
 )

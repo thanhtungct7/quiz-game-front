@@ -31,22 +31,22 @@ import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.ShapeXl
 
-/** One word of an ORDER challenge: a stable id (what gets submitted) and the word itself. */
+/** Một từ của challenge ORDER: một id ổn định (thứ được nộp lên) và chính cái từ đó. */
 data class WordTile(val id: String, val text: String)
 
 /**
- * The word-ordering ("ghép câu") answer surface.
+ * Mặt trả lời của dạng xếp từ ("ghép câu").
  *
- * Two areas: the sentence being built on top, the bank of unused words below. Tapping a bank word
- * appends it to the sentence; tapping a word in the sentence sends it back.
+ * Hai vùng: câu đang được dựng ở trên, và kho các từ chưa dùng ở dưới. Bấm một từ trong kho là
+ * thêm nó vào cuối câu; bấm một từ trong câu là gửi nó về lại kho.
  *
- * A word that has been used is not dropped from the bank -- it is left in place as an empty slot.
- * Removing it would reflow every word after it, under a thumb already travelling towards the next
- * one, and would make the bank change shape on every single tap.
+ * Một từ đã dùng thì không bị bỏ khỏi kho -- nó được để nguyên tại chỗ dưới dạng một ô trống. Bỏ
+ * nó đi sẽ làm mọi từ sau nó chảy lại, ngay dưới một ngón tay đang trên đường tới từ kế tiếp, và
+ * sẽ làm cái kho đổi hình ở mỗi một cú bấm.
  *
- * @param placedIds the sentence so far, in order; every id must be one of [tiles].
- * @param status colours the finished sentence once the answer has been checked; while it is
- *   [SentenceStatus.OPEN] the surface is interactive.
+ * @param placedIds câu dựng được tới giờ, theo thứ tự; mọi id đều phải là một trong [tiles].
+ * @param status tô màu câu đã dựng xong khi câu trả lời đã được kiểm; khi còn là
+ *   [SentenceStatus.OPEN] thì cái mặt này còn tương tác được.
  */
 @Composable
 fun SentenceBuilder(
@@ -103,8 +103,8 @@ fun SentenceBuilder(
         ) {
             tiles.forEach { tile ->
                 val used = tile.id in placedIds
-                // The used word keeps its slot -- invisible, but still measured -- so the bank
-                // never reflows mid-answer.
+                // Từ đã dùng thì giữ ô của nó -- vô hình, nhưng vẫn được đo -- nên cái kho không
+                // bao giờ chảy lại giữa lúc đang trả lời.
                 Box {
                     WordChip(
                         text = tile.text,
@@ -128,7 +128,7 @@ fun SentenceBuilder(
     }
 }
 
-/** How the built sentence should read: still being answered, or already graded. */
+/** Câu đã dựng nên đọc ra thế nào: vẫn đang được trả lời, hay đã được chấm. */
 enum class SentenceStatus { OPEN, CORRECT, WRONG }
 
 private fun borderFor(status: SentenceStatus): Color = when (status) {

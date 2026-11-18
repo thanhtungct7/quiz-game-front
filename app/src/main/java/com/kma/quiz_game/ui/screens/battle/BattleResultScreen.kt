@@ -48,11 +48,11 @@ import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * How the battle ended, and what it was worth.
+ * Battle đã kết thúc ra sao, và nó đáng giá những gì.
  *
- * Two things are here that a duo result never shows, because they are the point of the feature:
- * where the lesson now stands, and whether this was the first clear -- the run that pays full
- * price, once and forever.
+ * Có hai thứ ở đây mà một kết quả duo không bao giờ hiện, vì chúng chính là cốt lõi của tính năng:
+ * lesson giờ đứng ở đâu, và đây có phải lần vượt qua đầu tiên hay không -- lần chơi được trả giá
+ * đầy đủ, một lần và mãi mãi.
  */
 @Composable
 fun BattleResultScreen(
@@ -72,7 +72,7 @@ fun BattleResultScreen(
 
     val finished = result
     if (finished == null) {
-        // Nothing to show (a cold start on this route) -- send the player back to the path.
+        // Không có gì để hiện (một lần khởi động lạnh vào thẳng route này) -- đưa người chơi về lộ trình.
         DuoButton(text = "Về lộ trình", onClick = onBackToPath, modifier = modifier.padding(24.dp))
         return
     }
@@ -153,7 +153,7 @@ fun BattleResultScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        // Over the content, so the moment is seen before the learner scrolls to the card.
+        // Phủ lên phần nội dung, để khoảnh khắc đó được thấy trước khi người học cuộn xuống tới card.
         QuestToast(quests = finished.questsCompleted, modifier = Modifier.align(Alignment.TopCenter))
     }
 }
@@ -164,7 +164,7 @@ private fun StatsCard(finished: BattleFinishedDto) {
         RewardRow("Câu đúng", "${finished.correctCount}/${finished.answersGiven}")
         RewardRow("Chuỗi dài nhất", "x${finished.bestCombo}")
         RewardRow("Thời gian", formatDuration(finished.durationMs))
-        // Zero is the new perfect run: the monster never got a wind-up off.
+        // Số không chính là chuẩn hoàn hảo mới: monster chưa kịp lấy đà lần nào.
         RewardRow("Đòn quái đánh trúng", "${finished.monsterSwings}")
         RewardRow("Máu còn lại", "${finished.yourHpLeft}")
         RewardRow("Máu quái còn lại", "${finished.monsterHpLeft}")
@@ -172,10 +172,10 @@ private fun StatsCard(finished: BattleFinishedDto) {
 }
 
 /**
- * The payout, drawn with the blocks the duo result screen uses.
+ * Phần trả thưởng, vẽ bằng đúng những khối mà màn hình kết quả duo dùng.
  *
- * Both modes settle through the same game layer -- one experience curve, one gold ledger, one
- * chest table, one daily streak -- so a player who plays both must not be shown two economies.
+ * Cả hai chế độ kết toán qua cùng một tầng game -- một đường cong kinh nghiệm, một sổ vàng, một
+ * bảng hòm, một chuỗi ngày -- nên một người chơi cả hai thì không được bị hiện cho hai nền kinh tế.
  */
 @Composable
 private fun BattleRewards(finished: BattleFinishedDto) {
@@ -196,7 +196,8 @@ private fun BattleRewards(finished: BattleFinishedDto) {
     }
 }
 
-/** The whole point of the feature: the fight moved the learn path, not a parallel score. */
+/** Toàn bộ cốt lõi của tính năng: trận đấu đã làm lộ trình học nhích lên, không phải một bảng điểm
+ * song song. */
 @Composable
 private fun LessonCard(finished: BattleFinishedDto) {
     RewardCard {
@@ -243,7 +244,7 @@ private fun LessonProgressStatusDto.label(): String = when (this) {
     LessonProgressStatusDto.NOT_STARTED -> "Chưa bắt đầu"
 }
 
-/** `1:04` -- a fight is a minute or two, so minutes and seconds is the whole range that matters. */
+/** `1:04` -- một trận đấu dài một hai phút, nên phút và giây là trọn cái khoảng đáng quan tâm. */
 private fun formatDuration(millis: Long): String {
     val totalSeconds = (millis / 1000).coerceAtLeast(0)
     return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"

@@ -17,21 +17,21 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * AI conversation practice. Every endpoint needs a bearer token.
+ * Luyện hội thoại với AI. Mọi endpoint đều cần bearer token.
  *
- * Statuses a screen has to tell apart: 503 when the AI is unavailable (no key on the server, or
- * the provider failed), 429 for the daily conversation cap as well as ordinary rate limiting, 409
- * when a conversation is closed or its last line is still waiting for a reply.
+ * Những status mà một màn hình phải phân biệt: 503 khi AI không khả dụng (server không có key,
+ * hoặc nhà cung cấp lỗi), 429 cho cả hạn mức hội thoại hằng ngày lẫn việc giới hạn tần suất thông
+ * thường, 409 khi một cuộc hội thoại đã đóng hoặc câu cuối của nó vẫn đang chờ trả lời.
  */
 interface ConversationApi {
     @GET("conversations/scenarios")
     suspend fun listScenarios(): List<ScenarioDto>
 
-    /** Opens a conversation. The AI's opening line comes back in `messages`; no AI call is made. */
+    /** Mở một cuộc hội thoại. Câu mở đầu của AI về trong `messages`; không gọi AI lần nào. */
     @POST("conversations")
     suspend fun start(@Body body: ConversationStartRequest): ConversationDetailDto
 
-    /** Newest first. [before] is the last row's `started_at`, for the next page. */
+    /** Mới nhất trước. [before] là `started_at` của dòng cuối, để lấy trang kế tiếp. */
     @GET("conversations")
     suspend fun list(
         @Query("limit") limit: Int,
@@ -41,7 +41,7 @@ interface ConversationApi {
     @GET("conversations/{sessionId}")
     suspend fun get(@Path("sessionId") sessionId: String): ConversationDetailDto
 
-    /** One line and the AI's reply. On 503 the line is stored anyway: call [retry] for it. */
+    /** Một câu và lời đáp của AI. Khi 503 thì câu đó vẫn được lưu: gọi [retry] cho nó. */
     @POST("conversations/{sessionId}/messages")
     suspend fun send(
         @Path("sessionId") sessionId: String,
@@ -60,7 +60,7 @@ interface ConversationApi {
         @Path("messageId") messageId: String,
     ): ConversationTranslationDto
 
-    /** Ends the conversation and returns it with its feedback. Safe to repeat: no second AI call. */
+    /** Kết thúc cuộc hội thoại và trả nó về kèm nhận xét. Gọi lại vẫn an toàn: không gọi AI lần hai. */
     @POST("conversations/{sessionId}/finish")
     suspend fun finish(@Path("sessionId") sessionId: String): ConversationDetailDto
 

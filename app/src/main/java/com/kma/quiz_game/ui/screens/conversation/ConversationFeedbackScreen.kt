@@ -47,7 +47,7 @@ import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Orange500
 import com.kma.quiz_game.ui.theme.Rose500
 
-/** What the AI made of one conversation: a score, the mistakes, better ways to say things. */
+/** AI nghĩ gì về một cuộc hội thoại: một điểm số, các lỗi, những cách nói hay hơn. */
 @Composable
 fun ConversationFeedbackScreen(
     sessionId: String,

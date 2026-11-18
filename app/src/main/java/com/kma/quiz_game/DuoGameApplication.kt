@@ -37,22 +37,22 @@ import kotlinx.coroutines.SupervisorJob
 
 class DuoGameApplication : Application() {
 
-    /** Outlives every screen: a rotated FCM token has to reach the server with no UI up at all. */
+    /** Sống lâu hơn mọi màn hình: FCM token khi được cấp lại phải về tới server dù không có UI nào. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: AppDatabase by lazy { AppDatabase.getInstance(this) }
     private val tokenStore: TokenStore by lazy { TokenStore(this) }
 
-    /** Public, unlike [tokenStore]: the activity reads the theme before any screen exists, and the
-     * profile screen writes it. Survives logout on purpose -- see [SettingsStore]. */
+    /** Public, khác với [tokenStore]: activity đọc theme trước khi có màn hình nào tồn tại, còn
+     * màn hình profile thì ghi vào nó. Cố ý sống sót qua lần đăng xuất -- xem [SettingsStore]. */
     val settingsStore: SettingsStore by lazy { SettingsStore(this) }
 
-    /** What the home-screen widget draws, and the only writer of it. Cleared on logout, unlike
-     * [settingsStore]: a streak is the account's, not the install's. */
+    /** Thứ mà widget ngoài màn hình chính vẽ ra, và là nơi duy nhất ghi vào nó. Bị xoá khi đăng
+     * xuất, khác với [settingsStore]: chuỗi ngày thuộc về tài khoản, không thuộc về bản cài. */
     private val widgetStateStore: WidgetStateStore by lazy { WidgetStateStore(this) }
     private val widgetSync: WidgetSync by lazy { WidgetSync(this, widgetStateStore) }
 
-    // Unauthenticated -- carries no AuthInterceptor, so AuthApi.refresh() never recurses.
+    // Không xác thực -- không mang AuthInterceptor, nên AuthApi.refresh() không bao giờ gọi đệ quy.
     private val authRetrofit by lazy { NetworkModule.buildAuthRetrofit() }
     private val authApi: AuthApi by lazy { authRetrofit.create(AuthApi::class.java) }
 
@@ -67,8 +67,8 @@ class DuoGameApplication : Application() {
 
     private val profileApi: ProfileApi by lazy { authenticatedRetrofit.create(ProfileApi::class.java) }
 
-    /** Owns both the account (name, bio, avatar) and the aggregated card the RPG profile and the
-     * public modal draw. See [ProfileRepository] for why the two live together. */
+    /** Nắm cả tài khoản (tên, bio, avatar) và cái card tổng hợp mà profile RPG cùng modal công
+     * khai vẽ ra. Xem [ProfileRepository] để biết vì sao hai thứ này ở cùng một chỗ. */
     val profileRepository: ProfileRepository by lazy {
         ProfileRepository(usersApi, profileApi, widgetSync)
     }
@@ -80,22 +80,22 @@ class DuoGameApplication : Application() {
     private val gameApi: GameApi by lazy { authenticatedRetrofit.create(GameApi::class.java) }
 
     /**
-     * Shared by both game modes, not just duo: a lesson battle and a duo match draw their skill
-     * bar and their class stats from the same three endpoints.
+     * Dùng chung cho cả hai chế độ chơi, không riêng duo: battle trong bài học và match duo đều
+     * lấy thanh skill cùng chỉ số class từ đúng ba endpoint này.
      */
     val gameRepository: GameRepository by lazy { GameRepository(gameApi) }
 
     private val questApi: QuestApi by lazy { authenticatedRetrofit.create(QuestApi::class.java) }
 
-    /** Today's daily quests, shared by the banner on the path and the quest screen. */
+    /** Nhiệm vụ hằng ngày của hôm nay, dùng chung cho banner trên lộ trình và màn hình nhiệm vụ. */
     val questRepository: QuestRepository by lazy {
         QuestRepository(questApi, gameRepository, profileRepository)
     }
 
     private val duoApi: DuoApi by lazy { authenticatedRetrofit.create(DuoApi::class.java) }
 
-    /** Its own OkHttp client: a match socket must be allowed to sit idle far longer than the
-     * 15-second read timeout the REST stack uses. */
+    /** OkHttp client riêng: socket của match phải được phép nằm im lâu hơn nhiều so với read
+     * timeout 15 giây mà stack REST dùng. */
     private val duoSocket: DuoSocket by lazy {
         val freshToken = FreshTokenProvider(usersApi, tokenStore)
         DuoSocket(
@@ -111,8 +111,8 @@ class DuoGameApplication : Application() {
 
     private val battleApi: BattleApi by lazy { authenticatedRetrofit.create(BattleApi::class.java) }
 
-    /** A socket of its own, not duo's: two protocols, two engines on the server, and a battle
-     * that must not be torn down by anything happening in a match. */
+    /** Một socket riêng, không dùng của duo: hai giao thức, hai engine phía server, và một
+     * battle không được phép bị dẹp bởi bất cứ chuyện gì xảy ra trong một match. */
     private val battleSocket: BattleSocket by lazy {
         val freshToken = FreshTokenProvider(usersApi, tokenStore)
         BattleSocket(
@@ -126,7 +126,7 @@ class DuoGameApplication : Application() {
         BattleRepository(battleApi, battleSocket, widgetSync)
     }
 
-    /** Its own Retrofit: an AI reply can outlast the REST stack's 15-second read timeout. */
+    /** Retrofit riêng: một câu trả lời của AI có thể lâu hơn read timeout 15 giây của stack REST. */
     private val conversationApi: ConversationApi by lazy {
         NetworkModule.buildAiRetrofit(authenticatedRetrofit).create(ConversationApi::class.java)
     }
@@ -143,18 +143,17 @@ class DuoGameApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Before any push can arrive: a notification posted to a channel that does not exist yet
-        // is dropped.
+        // Trước khi có push nào kịp tới: một notification gửi vào channel chưa tồn tại sẽ bị
+        // bỏ rơi.
         NotificationChannels.createAll(this)
     }
 
     /**
-     * The push token is handed back first, while the session can still authenticate the call --
-     * otherwise this install keeps receiving the signed-out account's reminders.
+     * Push token được trả lại trước tiên, lúc session còn xác thực được lời gọi đó -- không thì
+     * bản cài này cứ tiếp tục nhận nhắc nhở của tài khoản vừa đăng xuất.
      *
-     * Logging out revokes the refresh token, so the socket has to go before that too -- otherwise
-     * it keeps a connection open on credentials the server has just thrown away, and reconnects
-     * on them.
+     * Đăng xuất sẽ thu hồi refresh token, nên socket cũng phải đi trước việc đó -- không thì nó
+     * giữ một kết nối mở bằng chứng danh mà server vừa ném đi, rồi lại lấy đó mà kết nối lại.
      */
     suspend fun logout() {
         pushRepository.unregister()
@@ -164,9 +163,9 @@ class DuoGameApplication : Application() {
         profileRepository.clear()
         gameRepository.clear()
         questRepository.clear()
-        // Last, and after the session is gone: the widget is the one piece of this account left on
-        // screen once the app is closed, and it must not keep showing the streak of whoever just
-        // signed out.
+        // Cuối cùng, và sau khi session đã mất: widget là mảnh duy nhất của tài khoản này còn
+        // nằm trên màn hình khi app đã đóng, nên nó không được tiếp tục hiện chuỗi ngày của
+        // người vừa đăng xuất.
         widgetSync.onSignedOut()
     }
 }

@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Reads the finished battle off the live session.
+ * Đọc battle đã xong ra từ session đang sống.
  *
- * The repository holds the FINISHED phase until it is acknowledged, so this screen can be entered,
- * rotated and re-entered without the result evaporating underneath it.
+ * Repository giữ pha FINISHED cho tới khi nó được xác nhận, nên màn hình này có thể được vào, quay
+ * máy rồi vào lại mà kết quả không bốc hơi dưới chân nó.
  */
 class BattleResultViewModel(private val battleRepository: BattleRepository) : ViewModel() {
 
@@ -29,6 +29,6 @@ class BattleResultViewModel(private val battleRepository: BattleRepository) : Vi
         .map { it.monster?.artCode.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
 
-    /** Returns the session to idle. Call once the result has actually been seen. */
+    /** Trả session về trạng thái rảnh. Gọi khi kết quả đã thực sự được xem. */
     fun acknowledge() = battleRepository.acknowledgeResult()
 }

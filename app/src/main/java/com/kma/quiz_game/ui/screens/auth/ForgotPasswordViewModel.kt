@@ -13,8 +13,8 @@ data class ForgotPasswordUiState(
     val email: String = "",
     val isSubmitting: Boolean = false,
     /**
-     * True once the request went through -- which says nothing about whether the address has an
-     * account. The backend answers the same way either way, and the screen must too.
+     * True khi yêu cầu đã đi được, mà điều đó chẳng nói gì về việc địa chỉ đó có tài khoản hay
+     * không. Backend đằng nào cũng trả lời y một kiểu, và màn hình cũng phải vậy.
      */
     val isSent: Boolean = false,
     val errorMessage: String? = null,
@@ -48,7 +48,7 @@ class ForgotPasswordViewModel(private val authRepository: AuthRepository) : View
         }
     }
 
-    /** Back to the form, so a mistyped address can be corrected without leaving the screen. */
+    /** Về lại cái form, để một địa chỉ gõ sai được sửa mà không phải rời màn hình. */
     fun editEmail() {
         _uiState.value = _uiState.value.copy(isSent = false, errorMessage = null)
     }

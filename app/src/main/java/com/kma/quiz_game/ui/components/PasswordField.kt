@@ -18,7 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 
-/** A password field with a show/hide toggle, so a typo can be checked without retyping it. */
+/** Một ô mật khẩu có nút hiện/ẩn, để một lỗi gõ được kiểm lại mà không phải gõ lại từ đầu. */
 @Composable
 fun PasswordField(
     value: String,

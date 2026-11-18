@@ -19,7 +19,7 @@ data class LoginUiState(
         get() = !isSubmitting && email.isNotBlank() && password.isNotBlank()
 }
 
-/** A wrong password and an inactive account are both 401 on purpose: the server does not say which. */
+/** Mật khẩu sai và tài khoản bị vô hiệu đều là 401, và đó là cố ý: server không nói là cái nào. */
 private val LOGIN_ERRORS = mapOf(401 to "Email hoặc mật khẩu không đúng.")
 
 private val GOOGLE_LOGIN_ERRORS = mapOf(
@@ -60,11 +60,11 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    /** [idToken] comes from Google Sign-In -- fetching it needs an Activity Context, so that
-     * part happens in the composable; this only handles exchanging it with the backend. */
+    /** [idToken] đến từ Google Sign-In -- lấy nó cần một Activity Context, nên phần đó xảy ra
+     * trong composable; chỗ này chỉ lo việc đem nó đổi với backend. */
     fun loginWithGoogle(idToken: String) {
-        // isSubmitting is already true here -- set by onGoogleSignInStarted() when the button
-        // was tapped, before the account picker even opened.
+        // Ở đây isSubmitting vốn đã true -- do onGoogleSignInStarted() đặt lúc cái nút được bấm,
+        // từ trước khi màn chọn tài khoản kịp mở ra.
         _uiState.value = _uiState.value.copy(isSubmitting = true, errorMessage = null)
         viewModelScope.launch {
             val result = authRepository.loginWithGoogle(idToken)
@@ -79,13 +79,13 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    /** Surfaces a Credential Manager failure (e.g. no Google account on device) without going
-     * through a network call. */
+    /** Đưa ra một thất bại của Credential Manager (ví dụ máy không có tài khoản Google nào) mà
+     * không phải đi qua một lời gọi mạng. */
     fun onGoogleSignInFailed(message: String) {
         _uiState.value = _uiState.value.copy(isSubmitting = false, errorMessage = message)
     }
 
-    /** User dismissed the account picker -- not an error worth showing. */
+    /** Người dùng đóng màn chọn tài khoản -- không phải một lỗi đáng hiện ra. */
     fun onGoogleSignInCancelled() {
         _uiState.value = _uiState.value.copy(isSubmitting = false)
     }

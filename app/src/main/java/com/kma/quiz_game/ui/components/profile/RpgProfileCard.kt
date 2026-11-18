@@ -44,18 +44,18 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * One player, drawn the same way everywhere they appear.
+ * Một người chơi, vẽ y một cách ở mọi nơi họ xuất hiện.
  *
- * The same composable backs the profile tab and the public modal, which is the point: a player
- * who checks their own card and then their opponent's must not have to read two different
- * layouts to compare the same six numbers.
+ * Cùng một composable đứng sau tab profile và modal công khai, mà đó chính là chủ ý: một người
+ * chơi xem card của mình rồi xem card của đối thủ thì không được phải đọc hai layout khác nhau để
+ * so cùng sáu con số.
  *
- * [levelFraction] is the only thing the public card cannot know -- progress through the current
- * level is derived from experience totals, which are private -- so it is a separate parameter
- * rather than a field, and the bar is simply not drawn when it is null.
+ * [levelFraction] là thứ duy nhất mà card công khai không thể biết -- tiến độ trong level hiện tại
+ * được suy ra từ tổng kinh nghiệm, thứ vốn riêng tư -- nên nó là một tham số riêng chứ không phải
+ * một trường, và cái thanh đơn giản là không được vẽ khi nó null.
  *
- * [showAvatar] is off on the profile tab, where the screen already owns a larger avatar with the
- * photo picker attached to it; drawing one here too would be the same face twice.
+ * [showAvatar] tắt ở tab profile, nơi màn hình vốn đã có một avatar lớn hơn với bộ chọn ảnh gắn
+ * vào nó; vẽ thêm một cái ở đây nữa sẽ là cùng một khuôn mặt hai lần.
  */
 @Composable
 fun RpgProfileCard(
@@ -92,7 +92,7 @@ fun RpgProfileCard(
             overflow = TextOverflow.Ellipsis,
         )
 
-        // Reserved for the character module. Nothing is drawn until it exists.
+        // Để dành cho module nhân vật. Không vẽ gì cả cho tới khi nó tồn tại.
         profile.title?.takeIf { it.isNotBlank() }?.let { title ->
             Text(
                 text = title,
@@ -141,11 +141,11 @@ fun RpgProfileCard(
 }
 
 /**
- * The level and how far into it the player is.
+ * Level và người chơi đã đi vào nó được bao xa.
  *
- * The bar animates to a new value rather than snapping, because the one moment it is most likely
- * to change on screen is straight after a match -- and a bar that jumps reads as a glitch where a
- * bar that fills reads as a reward.
+ * Cái thanh chạy hoạt ảnh tới giá trị mới chứ không giật thẳng sang, vì khoảnh khắc nó có khả năng
+ * đổi trên màn hình nhất lại là ngay sau một match -- và một cái thanh nhảy thì đọc ra như một lỗi
+ * hiển thị, còn một cái thanh đầy dần thì đọc ra như một phần thưởng.
  */
 @Composable
 private fun LevelBar(level: Int, fraction: Float?) {
@@ -187,11 +187,11 @@ private fun LevelBar(level: Int, fraction: Float?) {
 data class StatCellData(val label: String, val value: String, val color: Color)
 
 /**
- * A row of figures, evenly spread.
+ * Một hàng các con số, dàn đều.
  *
- * Public so the profile screen can lay out its own rows with the same cells -- the alternative
- * was a second, slightly different stat cell three files away, which is how two screens start
- * disagreeing about what a number looks like.
+ * Để public để màn hình profile tự dàn các hàng của nó bằng đúng những ô này -- phương án kia là
+ * một ô chỉ số thứ hai, hơi khác một chút, nằm cách đó ba file, mà đó đúng là cách hai màn hình
+ * bắt đầu bất đồng về chuyện một con số trông như thế nào.
  */
 @Composable
 fun StatRow(vararg cells: StatCellData, modifier: Modifier = Modifier) {
@@ -222,11 +222,11 @@ private fun StatCell(cell: StatCellData) {
 }
 
 /**
- * The PvP record.
+ * Thành tích PvP.
  *
- * A player who has never finished a match is told so rather than shown a 0% win rate: every
- * number here would be a default, and a default drawn as a measurement is a lie the player has
- * no way to see through.
+ * Một người chơi chưa từng hoàn thành match nào thì được nói thẳng điều đó chứ không bị hiện cho
+ * một tỷ lệ thắng 0%: mọi con số ở đây sẽ là giá trị mặc định, mà một giá trị mặc định vẽ ra như
+ * một phép đo là một lời nói dối mà người chơi không có cách nào nhìn thấu.
  */
 @Composable
 fun PvpStatsBlock(pvp: PvpStatsDto, modifier: Modifier = Modifier) {
@@ -246,7 +246,7 @@ fun PvpStatsBlock(pvp: PvpStatsDto, modifier: Modifier = Modifier) {
     }
 }
 
-/** The study record. Same empty-state rule as [PvpStatsBlock]. */
+/** Thành tích học tập. Cùng cái luật trạng thái rỗng như [PvpStatsBlock]. */
 @Composable
 fun LearningStatsBlock(learning: LearningStatsDto, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {

@@ -75,11 +75,11 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
- * Today's four quests and the three chests their activity points open.
+ * Bốn nhiệm vụ của hôm nay và ba cái hòm mà điểm hoạt động của chúng mở ra.
  *
- * The chest bar sits on top because it is the goal: the quests are the way there. Progress is
- * counted by the server at the end of every battle, match, lesson and AI conversation, so this
- * screen never moves a number itself -- it reloads when it comes into view and after every claim.
+ * Thanh hòm ngồi trên cùng vì nó là mục tiêu: các nhiệm vụ là con đường tới đó. Tiến độ được server
+ * đếm ở cuối mỗi battle, match, lesson và cuộc hội thoại với AI, nên màn hình này không bao giờ tự
+ * dịch một con số nào -- nó tải lại khi vào tầm nhìn và sau mỗi lần nhận thưởng.
  */
 @Composable
 fun DailyQuestsScreen(onBack: () -> Unit) {
@@ -88,7 +88,7 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { viewModel.load() }
 
-    // Ticks the countdown, and fetches the next day's set the moment this one expires.
+    // Tích đồng hồ đếm ngược, và tải bộ nhiệm vụ của ngày kế tiếp ngay khi bộ này hết hạn.
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(state.day?.resetsAt) {
         val resetsAt = state.day?.resetsAt ?: return@LaunchedEffect
@@ -182,7 +182,7 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
         )
     }
 
-    // Only once the day is on screen: before that, the error is the whole page.
+    // Chỉ khi cái ngày đã có trên màn hình: trước đó thì lỗi chính là cả trang.
     if (state.day != null) {
         state.errorMessage?.let { message ->
             AlertDialog(
@@ -216,7 +216,7 @@ private fun QuestTopBar(onBack: () -> Unit, subtitle: String?) {
     }
 }
 
-/** Today's activity points, and the three chests along the way to the maximum. */
+/** Điểm hoạt động của hôm nay, và ba cái hòm nằm trên đường tới mức cực đại. */
 @Composable
 private fun ActivityCard(
     day: DailyQuestsDto,
@@ -256,7 +256,7 @@ private fun ActivityCard(
     }
 }
 
-/** One chest: greyed out until its milestone, then bobbing until it is opened. */
+/** Một cái hòm: xám đi cho tới mốc của nó, rồi nhún nhảy cho tới khi được mở. */
 @Composable
 private fun ChestTile(
     chest: ActivityChestDto,
@@ -336,7 +336,7 @@ private fun ChestTile(
     }
 }
 
-/** The corner mark on a chest that is not ready: a lock before its milestone, a tick after. */
+/** Cái dấu ở góc một cái hòm chưa sẵn sàng: một ổ khoá trước mốc của nó, một dấu tích sau đó. */
 @Composable
 private fun ChestBadge(icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     Box(
@@ -354,8 +354,8 @@ private fun ChestBadge(icon: ImageVector, color: Color, modifier: Modifier = Mod
 private val Greyscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
- * One quest. A finished one whose reward is still waiting is outlined in green so it stands out
- * from the rest; a collected one greys its title, since there is nothing left to do with it.
+ * Một nhiệm vụ. Cái đã xong mà phần thưởng còn đang chờ thì được viền xanh để nó nổi bật khỏi phần
+ * còn lại; cái đã nhận thưởng thì làm xám tiêu đề của nó, vì chẳng còn gì để làm với nó nữa.
  */
 @Composable
 private fun QuestCard(quest: DailyQuestDto, claiming: Boolean, onClaim: () -> Unit) {
@@ -426,9 +426,9 @@ private fun QuestCard(quest: DailyQuestDto, claiming: Boolean, onClaim: () -> Un
                         fontWeight = FontWeight.Bold,
                     )
 
-                    // An explicit width, as in the shop: `fullWidth = false` still lets the
-                    // button fill what the row offers, which left the reward text a sliver of
-                    // one letter per line.
+                    // Một chiều rộng tường minh, như ở shop: `fullWidth = false` vẫn để cái nút
+                    // phủ kín phần mà cái hàng đưa ra, thứ đã làm phần chữ phần thưởng chỉ còn một
+                    // mảnh một chữ cái mỗi dòng.
                     quest.completed -> DuoButton(
                         text = if (claiming) "..." else "Nhận",
                         onClick = onClaim,

@@ -52,12 +52,12 @@ import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * The Bài Thi Sát Hạch: one paper standing between the learner and the next CEFR band.
+ * Bài Thi Sát Hạch: một đề thi đứng giữa người học và bậc CEFR kế tiếp.
  *
- * Deliberately plain: no per-answer colour, no "Nicely done" -- an exam that told you the answer as
- * you went would not be measuring anything, and the whole point of this screen is that its verdict
- * means something. The server does not tell it either: an answer is taken and graded there, and the
- * only thing that comes back is the grade for the whole paper once it is handed in.
+ * Cố ý đơn sơ: không màu sắc cho từng câu trả lời, không "Làm tốt lắm" -- một bài thi mà nói cho
+ * bạn đáp án trong lúc bạn làm thì chẳng đo được điều gì, và toàn bộ cốt lõi của màn hình này là
+ * phán quyết của nó có ý nghĩa. Server cũng không nói: một câu trả lời được nhận và được chấm ở
+ * đó, còn thứ duy nhất về lại là điểm cho cả bài khi đã nộp.
  */
 @Composable
 fun BenchmarkExamScreen(
@@ -75,8 +75,8 @@ fun BenchmarkExamScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    // Walking out mid-exam leaves the paper behind, so Back asks first -- but only while there is a
-    // paper being sat. Once it is handed in, Back is just "leave".
+    // Bỏ đi giữa bài thi là để lại cái đề đó, nên Back hỏi trước -- nhưng chỉ khi còn một bài đang
+    // được làm. Khi đã nộp rồi thì Back chỉ đơn thuần là "rời đi".
     BackHandler(enabled = !uiState.handedIn && !uiState.isLoading && uiState.questions.isNotEmpty()) {
         viewModel.setExitDialogVisible(true)
     }
@@ -105,8 +105,8 @@ fun BenchmarkExamScreen(
         return
     }
 
-    // Handed in, grade not back yet: either still on its way, or the request failed and the paper
-    // is waiting on the server to be handed in again.
+    // Đã nộp, điểm chưa về: hoặc là vẫn đang trên đường, hoặc request đã thất bại và cái đề thì
+    // đang chờ trên server để được nộp lại.
     if (uiState.handedIn) {
         HandingIn(
             isSubmitting = uiState.isSubmitting,
@@ -117,7 +117,7 @@ fun BenchmarkExamScreen(
         return
     }
 
-    // The draw failed outright: there is no paper, so there is nothing to sit.
+    // Việc rút đề thất bại thẳng: không có đề nào, nên chẳng có gì để làm.
     if (uiState.questions.isEmpty()) {
         ExamUnavailable(message = uiState.errorMessage, onRetry = viewModel::draw, onExit = onExit)
         return
@@ -149,8 +149,8 @@ fun BenchmarkExamScreen(
                         SentenceBuilder(
                             tiles = question.options.map { WordTile(id = it.id, text = it.text) },
                             placedIds = uiState.placedOptionIds,
-                            // Always OPEN: the builder's correct/wrong colouring is feedback, and
-                            // an exam gives none until the end.
+                            // Luôn là OPEN: phần tô màu đúng/sai của bộ dựng câu là phản hồi, mà
+                            // một bài thi thì không cho phản hồi nào tới cuối.
                             status = SentenceStatus.OPEN,
                             onPlace = viewModel::placeOption,
                             onRemove = viewModel::removePlacedOption,
@@ -250,7 +250,7 @@ fun BenchmarkExamScreen(
     }
 }
 
-/** The verdict, as graded by the server. A pass arrives with the cap already lifted. */
+/** Phán quyết, đúng như server chấm. Một lần đỗ về tới là mốc trần đã được nhấc lên rồi. */
 @Composable
 private fun BenchmarkResultScreen(
     result: BenchmarkResult,
@@ -295,7 +295,7 @@ private fun BenchmarkResultScreen(
     }
 }
 
-/** Between handing the paper in and hearing the grade. */
+/** Khoảng giữa lúc nộp bài và lúc nghe điểm. */
 @Composable
 private fun HandingIn(
     isSubmitting: Boolean,
@@ -378,7 +378,7 @@ private fun ExamHeader(
                 Text(
                     text = BenchmarkExam.formatClock(seconds),
                     style = MaterialTheme.typography.titleMedium,
-                    // The last minute is the one worth noticing.
+                    // Phút cuối mới là phút đáng để ý.
                     color = if (seconds < 60) Rose500 else MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -392,6 +392,6 @@ private fun ExamHeader(
     }
 }
 
-/** No CORRECT/WRONG here on purpose: during an exam an option is either picked or it is not. */
+/** Cố ý không có CORRECT/WRONG ở đây: trong một bài thi, một option thì hoặc được chọn hoặc không. */
 private fun selectionState(optionId: String, selectedOptionId: String?): ChallengeOptionState =
     if (optionId == selectedOptionId) ChallengeOptionState.SELECTED else ChallengeOptionState.NONE

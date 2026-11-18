@@ -24,17 +24,17 @@ import kotlinx.coroutines.launch
 const val MAX_USERNAME_LENGTH = 50
 const val MAX_BIO_LENGTH = 300
 
-/** The three faces of the profile. Which one is showing is state, not navigation: a tab is not a
- * place a player can be sent back to, and putting it on the back stack would make the system
- * back gesture walk the tabs instead of leaving the screen. */
+/** Ba bộ mặt của profile. Cái nào đang hiện là state, không phải điều hướng: một tab không phải
+ * một nơi mà người chơi có thể bị gửi về, và đặt nó lên back stack sẽ làm cử chỉ back của hệ thống
+ * đi qua các tab thay vì rời màn hình. */
 enum class ProfileTab { OVERVIEW, STATISTICS, WARDROBE }
 
 /**
- * The bar a player tapped to ask where a number came from.
+ * Cái thanh mà một người chơi đã bấm để hỏi một con số từ đâu ra.
  *
- * Mana is resolved and carried alongside the other three, but it is not one of the three bars --
- * the card shows what a fight is won or lost on, and mana is a budget rather than a measure of
- * the build. It still appears as a column inside the breakdown.
+ * Mana cũng được phân định và mang theo cùng ba cái kia, nhưng nó không phải một trong ba cái thanh
+ * -- card hiện ra những gì một trận đấu được thắng hay thua bởi, còn mana là một ngân sách chứ
+ * không phải một thước đo phần build. Nó vẫn xuất hiện như một cột bên trong bản chi tiết.
  */
 enum class CombatStat { HP, ATK, DEFENCE }
 
@@ -46,7 +46,7 @@ data class ProfileUiState(
     val isLoading: Boolean = true,
     val isUploadingAvatar: Boolean = false,
     val errorMessage: String? = null,
-    /** What is stored, kept apart from the draft so the edit screen knows what changed. */
+    /** Những gì đang được lưu, giữ riêng khỏi bản nháp để màn hình chỉnh sửa biết cái gì đã đổi. */
     val username: String = "",
     val bio: String = "",
     val draftUsername: String = "",
@@ -54,54 +54,55 @@ data class ProfileUiState(
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
     /**
-     * The aggregated card: level, CEFR band, PvP record and study totals in one payload.
+     * Card tổng hợp: level, bậc CEFR, thành tích PvP và tổng lượng học trong một payload.
      *
-     * Null while it is still in flight, or when it failed. It is deliberately not required for
-     * the screen to render -- identity loads from a different endpoint, and a player whose card
-     * fails to arrive should still see their own name and be able to edit it.
+     * Null trong lúc nó còn đang trên đường, hoặc khi nó thất bại. Cố ý không bắt buộc phải có để
+     * màn hình vẽ ra được -- danh tính thì tải từ một endpoint khác, và một người chơi mà card
+     * không tới được thì vẫn phải thấy tên mình và chỉnh được nó.
      */
     val card: SelfProfileDto? = null,
 
-    // --- the tabs ---
+    // --- các tab ---
     val selectedTab: ProfileTab = ProfileTab.OVERVIEW,
 
     /**
-     * The itemised build, fetched the first time a bar is tapped.
+     * Phần build chi tiết, tải ở lần đầu một cái thanh bị bấm.
      *
-     * Kept after the modal closes so reopening it is instant; it cannot go stale while the screen
-     * is open, because nothing on this screen changes a build.
+     * Giữ lại sau khi modal đóng để mở lại nó là tức thì; nó không thể cũ đi trong lúc màn hình
+     * còn mở, vì không gì trên màn hình này đổi được một phần build.
      */
     val combat: CombatBreakdownDto? = null,
     val isLoadingCombat: Boolean = false,
-    /** Which bar the open modal is about. Null means the modal is closed. */
+    /** Modal đang mở nói về cái thanh nào. Null nghĩa là modal đã đóng. */
     val breakdownStat: CombatStat? = null,
 
-    /** The whole shelf, fetched when the wardrobe tab is first opened rather than with the card:
-     * it is the heaviest payload here and most sessions never open it. */
+    /** Cả cái giá thành tích, tải khi tab tủ đồ được mở lần đầu chứ không tải cùng card: nó là
+     * payload nặng nhất ở đây và phần lớn các phiên thì không bao giờ mở nó. */
     val achievements: AchievementListDto? = null,
     val isLoadingAchievements: Boolean = false,
 
-    /** Skins and cards live in the same inventory as equipment; the wardrobe shows the half that
-     * is worn rather than fought with. */
+    /** Skin và card sống trong cùng cái túi đồ với trang bị; tủ đồ hiện ra cái nửa được mặc chứ
+     * không phải nửa dùng để đánh nhau. */
     val inventory: InventoryDto? = null,
     val isLoadingInventory: Boolean = false,
 
-    /** The edit sheet. A modal rather than a screen, so a rename does not cost a navigation. */
+    /** Sheet chỉnh sửa. Là một modal chứ không phải một màn hình, nên một lần đổi tên không tốn
+     * một lần điều hướng. */
     val isEditing: Boolean = false,
 
-    /** The palette this install draws in. Read from `SettingsStore`, not from the account: it is
-     * a property of the phone, so it is here rather than in the profile payload. */
+    /** Bảng màu mà bản cài này vẽ theo. Đọc từ `SettingsStore`, không từ tài khoản: nó là thuộc
+     * tính của chiếc điện thoại, nên nó ở đây chứ không ở trong payload profile. */
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     val hasAvatar: Boolean get() = avatarUrl != null
 
-    /** Only an uploaded avatar can be removed -- see [ProfileUiState.hasUploadedAvatar]. */
+    /** Chỉ một avatar tải lên mới xoá được -- xem [ProfileUiState.hasUploadedAvatar]. */
     val canRemoveAvatar: Boolean get() = hasUploadedAvatar && !isUploadingAvatar
 
     /**
-     * Mirrors the backend's own limits: username at most 50, bio at most 300. Blanking a
-     * display name that is already set is rejected here because the backend rejects it too --
-     * catching it in the UI is the difference between a message and a silent no-op.
+     * Phản chiếu đúng các giới hạn của backend: username nhiều nhất 50, bio nhiều nhất 300. Việc
+     * để trống một tên hiển thị vốn đã được đặt thì bị từ chối ở đây vì backend cũng từ chối nó --
+     * bắt nó ở UI là khác biệt giữa một thông báo và một lần không làm gì cả trong im lặng.
      */
     val isDraftValid: Boolean
         get() {
@@ -116,28 +117,28 @@ data class ProfileUiState(
 
     val canSubmit: Boolean get() = !isSaving && isDraftValid && hasChanges
 
-    /** Worn, not fought with: the wardrobe draws these and the equipment screen draws the rest. */
+    /** Được mặc, không dùng để đánh nhau: tủ đồ vẽ những cái này và màn hình trang bị vẽ phần còn lại. */
     val skins: List<ItemDto>
         get() = inventory?.items.orEmpty().filter { it.kind == ItemKind.SKIN }
 
-    /** Collectible cards, shown beside the skins -- they are the other thing a player owns that
-     * does nothing in a fight. */
+    /** Các card sưu tập, hiện cạnh các skin -- chúng là thứ còn lại mà một người chơi sở hữu và
+     * chẳng làm gì trong một trận đấu. */
     val collectibleCards: List<ItemDto>
         get() = inventory?.items.orEmpty().filter { it.kind == ItemKind.CARD }
 
     /**
-     * The badges the overview tab shows.
+     * Các badge mà tab tổng quan hiện ra.
      *
-     * From the card rather than from [achievements], so the three are there on first paint
-     * without waiting for the shelf -- the shelf is only fetched if the wardrobe tab is opened.
+     * Lấy từ card chứ không từ [achievements], để ba cái đó có mặt ngay ở lần vẽ đầu tiên mà không
+     * phải chờ cái giá thành tích -- cái giá chỉ được tải nếu tab tủ đồ được mở.
      */
     val featuredAchievements get() = card?.featuredAchievements.orEmpty()
 }
 
 /**
- * Backed by [ProfileRepository]'s cached profile rather than by its own copy: the profile and
- * the edit screens each get their own instance of this ViewModel, and collecting the shared
- * flow is what keeps them from drifting apart after a save.
+ * Đứng sau nó là profile đang cache của [ProfileRepository] chứ không phải một bản sao của riêng
+ * nó: màn hình profile và các màn hình chỉnh sửa mỗi bên có một instance riêng của ViewModel này,
+ * và việc cùng thu một flow dùng chung chính là thứ giữ chúng khỏi trôi lệch khỏi nhau sau một lần lưu.
  */
 class ProfileViewModel(
     private val profileRepository: ProfileRepository,
@@ -153,15 +154,15 @@ class ProfileViewModel(
                 _uiState.update { it.applyProfile(user) }
             }
         }
-        // A second collector, not a second fetch: the repository refreshes the card after every
-        // rename and avatar change, and this is what carries that through to the screen.
+        // Một collector thứ hai, không phải một lần tải thứ hai: repository làm mới card sau mỗi
+        // lần đổi tên và đổi avatar, và đây là thứ đem điều đó tới được màn hình.
         viewModelScope.launch {
             profileRepository.selfProfile.collect { card ->
                 _uiState.update { it.copy(card = card) }
             }
         }
-        // The switch on this screen is not the only thing that can change this -- the activity
-        // reads the same flow -- so the screen follows the store rather than its own last write.
+        // Cái switch trên màn hình này không phải thứ duy nhất đổi được giá trị đó -- activity đọc
+        // cùng cái flow -- nên màn hình đi theo store chứ không theo lần ghi cuối của chính nó.
         viewModelScope.launch {
             settingsStore.themeMode.collect { mode ->
                 _uiState.update { it.copy(themeMode = mode) }
@@ -170,13 +171,13 @@ class ProfileViewModel(
     }
 
     /**
-     * Called by the screen on entering composition rather than from `init`: this view model
-     * outlives its tab, and what the card draws can be changed from another one -- putting on a
-     * skin in Nhân vật is what lights the character's plinth here.
+     * Do màn hình gọi lúc vào composition chứ không từ `init`: view model này sống lâu hơn cái tab
+     * của nó, và những gì card vẽ có thể bị đổi từ một tab khác -- mặc một skin vào ở Nhân vật
+     * chính là thứ thắp sáng cái bệ của nhân vật ở đây.
      */
     fun load() {
-        // Only a first, uncached load is worth a spinner; a revalidation should leave whatever
-        // is already on screen alone.
+        // Chỉ một lần tải đầu, chưa có cache, mới đáng một vòng xoay; một lần kiểm tra lại thì nên
+        // để yên bất cứ thứ gì vốn đã nằm trên màn hình.
         _uiState.update {
             it.copy(isLoading = profileRepository.profile.value == null, errorMessage = null)
         }
@@ -185,8 +186,8 @@ class ProfileViewModel(
                 _uiState.update { it.copy(isLoading = false, errorMessage = error.toUserMessage()) }
             }
         }
-        // Failing this is not worth an error message: the identity above is what the screen
-        // needs to be usable, and the card is an enrichment that simply stays absent.
+        // Thất bại ở đây không đáng một thông báo lỗi: phần danh tính ở trên mới là thứ màn hình
+        // cần để dùng được, còn card là phần làm giàu thêm và nó đơn giản là vắng mặt.
         viewModelScope.launch { profileRepository.refreshSelfProfile() }
     }
 
@@ -198,7 +199,7 @@ class ProfileViewModel(
         _uiState.update { it.copy(draftBio = value, errorMessage = null, isSaved = false) }
     }
 
-    /** Throws away an abandoned edit so reopening the screen starts from what is stored. */
+    /** Ném đi một lần chỉnh sửa bị bỏ dở, để mở lại màn hình là bắt đầu từ những gì đang được lưu. */
     fun discardDraft() {
         _uiState.update {
             it.copy(
@@ -217,10 +218,10 @@ class ProfileViewModel(
         viewModelScope.launch {
             val username = state.draftUsername.trim()
             profileRepository.updateProfile(
-                // Only send what changed: an omitted field means "leave it alone" to the
-                // backend, which is one less way to clobber the other one.
+                // Chỉ gửi những gì đã đổi: một trường bị bỏ ra nghĩa là "cứ để yên" với backend,
+                // mà đó là một cách ít hơn để đè mất cái trường kia.
                 username = username.takeIf { it != state.username && it.isNotEmpty() },
-                // "" clears the bio; null would be dropped from the body and change nothing.
+                // "" là xoá bio; null thì sẽ bị bỏ khỏi body và chẳng đổi gì cả.
                 bio = state.draftBio.trim().takeIf { it != state.bio },
             )
                 .onSuccess { _uiState.update { it.copy(isSaved = true) } }
@@ -254,7 +255,7 @@ class ProfileViewModel(
         }
     }
 
-    /** Surfaces a failure that happened before any request -- an unreadable picked image. */
+    /** Đưa ra một thất bại xảy ra từ trước mọi request -- một bức ảnh được chọn mà không đọc được. */
     fun onAvatarReadFailed() {
         _uiState.update {
             it.copy(
@@ -265,11 +266,11 @@ class ProfileViewModel(
     }
 
     /**
-     * Switch tabs, and fetch what that tab needs if it has not been fetched yet.
+     * Đổi tab, và tải những gì tab đó cần nếu chúng chưa được tải.
      *
-     * Loading is per-tab and once-only. Fetching all three up front would make the first paint
-     * wait on two payloads most sessions never look at; refetching on every switch would make the
-     * tabs feel slower the longer the screen stays open.
+     * Việc tải là theo từng tab và chỉ một lần. Tải cả ba ngay từ đầu sẽ làm lần vẽ đầu tiên phải
+     * chờ hai payload mà phần lớn các phiên không bao giờ nhìn tới; còn tải lại ở mỗi lần đổi tab
+     * sẽ làm các tab cảm giác chậm dần đi khi màn hình càng mở lâu.
      */
     fun onTabSelected(tab: ProfileTab) {
         if (_uiState.value.selectedTab == tab) return
@@ -278,15 +279,15 @@ class ProfileViewModel(
     }
 
     /**
-     * Stores the chosen palette. The UI is not updated here: the store is the single source, and
-     * the collector in `init` is what carries the change back to both this screen and the activity.
+     * Lưu bảng màu đã chọn. UI không được cập nhật ở đây: store là nguồn duy nhất, và cái collector
+     * trong `init` mới là thứ đem thay đổi đó về lại cả màn hình này lẫn activity.
      */
     fun setThemeMode(mode: ThemeMode) {
         if (_uiState.value.themeMode == mode) return
         viewModelScope.launch { settingsStore.setThemeMode(mode) }
     }
 
-    /** Opens the breakdown for one bar, fetching the lines the first time. */
+    /** Mở bản chi tiết cho một cái thanh, tải các dòng ở lần đầu. */
     fun openBreakdown(stat: CombatStat) {
         _uiState.update { it.copy(breakdownStat = stat) }
         loadCombatBreakdown()
@@ -296,7 +297,7 @@ class ProfileViewModel(
         _uiState.update { it.copy(breakdownStat = null) }
     }
 
-    /** Opens the edit sheet on what is currently stored, discarding any abandoned draft. */
+    /** Mở sheet chỉnh sửa trên những gì đang được lưu, bỏ đi mọi bản nháp dở dang. */
     fun openEditor() {
         _uiState.update {
             it.copy(
@@ -323,17 +324,17 @@ class ProfileViewModel(
                 .onSuccess { breakdown ->
                     _uiState.update { it.copy(combat = breakdown, isLoadingCombat = false) }
                 }
-                // The modal falls back to the totals the card already carries, so a failed
-                // breakdown costs the itemisation rather than the whole sheet.
+                // Modal lùi về các con số tổng mà card vốn đã mang theo, nên một bản chi tiết thất
+                // bại chỉ mất phần chi tiết chứ không mất cả cái sheet.
                 .onFailure { _uiState.update { it.copy(isLoadingCombat = false) } }
         }
     }
 
     /**
-     * The two payloads behind the wardrobe tab, fetched together the first time it is opened.
+     * Hai payload đứng sau tab tủ đồ, tải cùng nhau ở lần đầu nó được mở.
      *
-     * Neither failure is worth an error banner: each section says it is empty, which is what an
-     * account with nothing in it would show anyway.
+     * Chẳng thất bại nào trong hai cái đáng một banner lỗi: mỗi phần tự nói nó đang rỗng, mà đó
+     * cũng là thứ một tài khoản chẳng có gì trong đó sẽ hiện ra.
      */
     private fun loadWardrobe() {
         val state = _uiState.value

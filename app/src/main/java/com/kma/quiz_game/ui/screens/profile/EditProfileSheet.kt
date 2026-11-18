@@ -32,20 +32,20 @@ import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * Name, bio and avatar, edited without leaving the profile.
+ * Tên, bio và avatar, chỉnh mà không phải rời profile.
  *
- * A sheet rather than the screen this replaced. Renaming yourself is a ten-second job, and a
- * pushed route made it cost a screen transition each way -- and, worse, took the card the edit is
- * *about* off screen while you typed.
+ * Là một sheet chứ không phải cái màn hình mà nó thay thế. Tự đổi tên mình là việc mười giây, mà
+ * một route được đẩy lên thì làm việc đó tốn một hiệu ứng chuyển màn hình mỗi chiều -- và, tệ hơn,
+ * đem cái card mà bạn đang chỉnh *về* nó ra khỏi màn hình trong lúc bạn gõ.
  *
- * The avatar is handled differently from the two text fields on purpose: picking a picture uploads
- * it immediately, while the name and bio are a draft that has to be submitted. The upload has
- * nothing to validate and no other field to be consistent with, and making a player choose a photo
- * and then remember to press save is how avatars get lost.
+ * Avatar được xử lý khác hai ô chữ, và đó là cố ý: chọn một bức ảnh là tải nó lên ngay, còn tên và
+ * bio là một bản nháp phải được nộp. Lần tải lên thì chẳng có gì để kiểm và chẳng có trường nào
+ * khác phải nhất quán cùng, mà buộc một người chơi chọn ảnh rồi phải nhớ bấm lưu chính là cách
+ * avatar bị mất.
  *
- * Gender is not here. The account has no such field -- not in `users`, not in the profile schema,
- * not in the wire types -- so the sheet would have nowhere to send it. Adding a picker that quietly
- * dropped the answer would be worse than not asking.
+ * Giới tính không có ở đây. Tài khoản không có trường nào như thế -- không trong `users`, không
+ * trong schema profile, không trong các kiểu dữ liệu đường truyền -- nên cái sheet sẽ chẳng có chỗ
+ * nào để gửi nó. Thêm một bộ chọn rồi âm thầm bỏ rơi câu trả lời thì còn tệ hơn là không hỏi.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,8 +60,8 @@ fun EditProfileSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // The save lands here but is meant to be read on the card behind, so closing is driven by the
-    // result rather than by the button's onClick -- a failed save keeps the sheet and the text.
+    // Lần lưu rơi vào đây nhưng là để được đọc trên cái card phía sau, nên việc đóng được dẫn bởi
+    // kết quả chứ không bởi onClick của cái nút -- một lần lưu thất bại thì giữ lại cả sheet lẫn chữ.
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) onDismiss()
     }
@@ -99,8 +99,8 @@ fun EditProfileSheet(
                 TextButton(onClick = onPickAvatar, enabled = !state.isUploadingAvatar) {
                     Text(if (state.hasAvatar) "Đổi ảnh" else "Thêm ảnh")
                 }
-                // Only an uploaded avatar can be removed: a Google account's picture comes with
-                // the account and is not this app's to delete.
+                // Chỉ một avatar tải lên mới xoá được: ảnh của một tài khoản Google đi kèm với tài
+                // khoản đó và không phải thứ app này được quyền xoá.
                 if (state.hasUploadedAvatar) {
                     TextButton(onClick = onRemoveAvatar, enabled = state.canRemoveAvatar) {
                         Text("Xoá ảnh", color = Rose500)

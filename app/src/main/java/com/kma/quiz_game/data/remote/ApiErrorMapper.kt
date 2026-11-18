@@ -6,22 +6,23 @@ import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** `detail` is a string for errors a route raises, but a list of field errors for a request
- * FastAPI rejected before the route ran (422), so it is read without assuming either. */
+/** `detail` là một chuỗi với lỗi do route tự raise, nhưng lại là danh sách lỗi theo trường với
+ * request bị FastAPI từ chối trước khi route chạy (422), nên đọc nó mà không giả định bên nào. */
 @Serializable
 private data class ErrorDetail(val detail: JsonElement? = null)
 
-/** FastAPI's standard error shape is `{"detail": "..."}` -- surface that message when present,
- * otherwise fall back to a generic status/network message. */
+/** Dạng lỗi chuẩn của FastAPI là `{"detail": "..."}` -- hiện thông điệp đó khi có, còn không thì
+ * lùi về một thông điệp chung theo status/mạng. */
 fun Throwable.toUserMessage(): String = toUserMessage(byStatus = emptyMap())
 
 /**
- * As [toUserMessage], with [byStatus] said instead of the server's own `detail` for those codes.
- * The backend's details are English; a screen knows what a 401 or a 409 means for it.
+ * Như [toUserMessage], nhưng với các mã trong [byStatus] thì nói câu của mình thay cho `detail`
+ * của server. Phần detail của backend là tiếng Anh; còn một màn hình thì biết 401 hay 409 nghĩa
+ * là gì với chính nó.
  */
 fun Throwable.toUserMessage(byStatus: Map<Int, String>): String = when (this) {
-    // Rate limited. Said here rather than passing the server's English detail through, and with
-    // the wait the server asked for when it sent one.
+    // Bị giới hạn tần suất. Nói ở đây thay vì đẩy nguyên phần detail tiếng Anh của server ra, kèm
+    // theo thời gian chờ mà server yêu cầu khi nó có gửi.
     is HttpException if code() == 429 -> {
         val seconds = response()?.headers()?.get("Retry-After")?.toLongOrNull()
         if (seconds != null && seconds > 0) {
@@ -36,7 +37,7 @@ fun Throwable.toUserMessage(byStatus: Map<Int, String>): String = when (this) {
         val detail = body?.let { runCatching { NetworkModule.json.decodeFromString<ErrorDetail>(it) }.getOrNull()?.detail }
         when {
             detail is JsonPrimitive && detail.isString -> detail.content
-            // A list of field errors, in English and meant for developers: nothing in it to show.
+            // Danh sách lỗi theo trường, bằng tiếng Anh và dành cho dev: không có gì trong đó để hiện.
             code() == 422 -> "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại."
             else -> "Yêu cầu thất bại (mã lỗi ${code()})"
         }
@@ -45,9 +46,9 @@ fun Throwable.toUserMessage(byStatus: Map<Int, String>): String = when (this) {
 }
 
 /**
- * Retrofit only raises [HttpException] for methods that return a body; a `Response<Unit>` hands
- * back 4xx as an unsuccessful response instead. Rethrow it so callers see the same failure
- * regardless of which shape the endpoint uses, and [toUserMessage] still finds the `detail`.
+ * Retrofit chỉ raise [HttpException] với những method trả về body; một `Response<Unit>` lại trả
+ * 4xx về dưới dạng response không thành công. Ném lại nó để phía gọi thấy cùng một thất bại bất
+ * kể endpoint dùng dạng nào, và [toUserMessage] vẫn tìm thấy `detail`.
  */
 fun Response<Unit>.throwIfUnsuccessful() {
     if (!isSuccessful) throw HttpException(this)

@@ -6,8 +6,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-// The container and surfaceContainer roles are spelled out on purpose: left to Material's
-// defaults they come out lavender, which is what the bottom bar and the benchmark banner showed.
+// Các vai container và surfaceContainer được ghi rõ ra, và đó là cố ý: để mặc cho giá trị mặc định
+// của Material thì chúng ra màu hoa oải hương, mà đó đúng là thứ thanh dưới và banner benchmark đã hiện.
 private val DarkColorScheme = darkColorScheme(
     primary = Green500,
     onPrimary = SurfaceLight,

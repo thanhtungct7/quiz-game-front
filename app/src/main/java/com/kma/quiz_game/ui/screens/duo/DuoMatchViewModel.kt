@@ -23,37 +23,38 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** How often the round trip is measured. The arena needs no ping; a warning banner does. */
+/** Lượt đi về được đo bao lâu một lần. Đấu trường không cần ping; một banner cảnh báo thì cần. */
 private const val PING_INTERVAL_MS = 5_000L
 
 /**
- * What the duo match screen draws: the live session plus the little that is presentation only.
+ * Những gì màn hình match duo vẽ: session đang sống cộng với chút ít thứ chỉ thuộc về phần trình bày.
  *
- * There is no countdown here any more. The only clock in a match is the deadline it is decided on
- * if nobody falls, it is published as an instant rather than a duration, and the header
- * interpolates it -- so nothing on this side has to tick a round down.
+ * Ở đây không còn đồng hồ đếm ngược nào nữa. Đồng hồ duy nhất trong một match là cái hạn chót mà
+ * nó được phân định theo nếu không ai gục, nó được công bố dưới dạng một mốc thời gian chứ không
+ * phải một khoảng, và phần header thì nội suy nó -- nên ở phía này không có gì phải đếm ngược một
+ * vòng đấu.
  */
 data class DuoMatchUiState(
     val session: DuoSession = DuoSession(),
     val showExitDialog: Boolean = false,
     val showChat: Boolean = false,
-    /** The three equipped skills. Empty until `/game/loadout` answers, or if none are equipped. */
+    /** Ba skill đã trang bị. Rỗng cho tới khi `/game/loadout` trả lời, hoặc nếu chưa trang bị cái nào. */
     val loadout: List<LoadoutSlotDto> = emptyList(),
     /**
-     * When each cast skill may be cast again, on the server's clock.
+     * Mỗi skill đã niệm thì khi nào niệm lại được, theo đồng hồ của server.
      *
-     * Accumulated on the client from `skill.used`, because the server reports a recharge only for
-     * the skill just cast. Purely to grey out a button: the server refuses an early cast whatever
-     * this map says.
+     * Tích lại ở phía client từ `skill.used`, vì server chỉ báo thời gian hồi cho đúng cái skill
+     * vừa niệm. Thuần để làm xám một cái nút: server từ chối một lần niệm quá sớm bất kể cái map
+     * này nói gì.
      */
     val skillReadyAt: Map<String, Long> = emptyMap(),
-    /** The skill whose slot should flash, and a counter so two refusals in a row flash twice. */
+    /** Skill mà ô của nó nên nháy, và một bộ đếm để hai lần từ chối liên tiếp thì nháy hai lần. */
     val rejectedSkillCode: String? = null,
     val rejectedSeq: Int = 0,
-    /** One line under the dock explaining the refusal, cleared on the next question. */
+    /** Một dòng dưới thanh skill giải thích lần từ chối, bị xoá ở câu hỏi kế tiếp. */
     val castNudge: String? = null,
 ) {
-    /** Whether this skill can be cast right now, at this instant on the server's clock. */
+    /** Skill này có niệm được ngay lúc này hay không, tại đúng thời điểm này trên đồng hồ của server. */
     fun canCast(code: String, manaCost: Int, serverNowMs: Long): Boolean =
         session.phase == DuoPhase.FIGHTING &&
             serverNowMs >= session.stunnedUntil &&
@@ -65,16 +66,16 @@ data class DuoMatchUiState(
 }
 
 /**
- * Drives the live match screen off [DuoRepository.session], and the arena off the same flow.
+ * Dẫn màn hình match đang diễn ra từ [DuoRepository.session], và dẫn đấu trường từ cùng cái flow đó.
  *
- * It owns no match state of its own -- the repository does, so this screen can be recreated (or
- * navigated away from and back) mid-match without losing the fight.
+ * Nó không sở hữu state match nào của riêng mình -- repository mới sở hữu, nên màn hình này có thể
+ * bị tạo lại (hoặc bị rời rồi quay lại) giữa match mà không làm mất trận đấu.
  *
- * The one thing it does own is [arena]: the bridge to the GL thread. Every session update is
- * republished to it whole, and the handful of things that happen *once* -- a blow landed, a blow
- * taken, a skill cast -- are diffed out of consecutive sessions and emitted as events, because a
- * snapshot cannot express "this just happened" and a flash that is missed is a flash that never
- * happened.
+ * Thứ duy nhất nó sở hữu là [arena]: cái cầu nối tới luồng GL. Mỗi lần session cập nhật là nó được
+ * công bố lại cả khối sang đó, còn một nhúm thứ chỉ xảy ra *một lần* -- một cú đánh giáng xuống,
+ * một cú chịu đòn, một lần niệm skill -- thì được so hiệu giữa các session liên tiếp rồi phát ra
+ * thành sự kiện, vì một snapshot không diễn tả được "điều này vừa xảy ra" và một lần nháy bị bỏ
+ * sót là một lần nháy chưa bao giờ xảy ra.
  */
 class DuoMatchViewModel(
     private val duoRepository: DuoRepository,
@@ -91,15 +92,15 @@ class DuoMatchViewModel(
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            // Seeded from the live session, never a blank one: the blank's phase is IDLE, and this
-            // screen reads IDLE as "the match is over" and leaves. Entering mid-match would then
-            // bounce straight back to the lobby before the combine had emitted even once.
+            // Gieo mầm từ session đang sống, không bao giờ từ một cái trống: pha của cái trống là
+            // IDLE, mà màn hình này đọc IDLE thành "match đã xong" rồi rời đi. Vào giữa match thì
+            // sẽ bị dội thẳng về phòng chờ trước khi phép combine kịp phát ra dù chỉ một lần.
             DuoMatchUiState(session = duoRepository.session.value),
         )
 
     init {
-        // Only an equipped skill can be cast, so the bar has to be known before the first question.
-        // Cached in the repository, so re-entering the screen mid-match costs nothing.
+        // Chỉ một skill đã trang bị mới niệm được, nên thanh skill phải được biết trước câu hỏi đầu
+        // tiên. Đã cache trong repository, nên vào lại màn hình giữa match thì chẳng tốn gì.
         viewModelScope.launch { gameRepository.refreshLoadout() }
 
         viewModelScope.launch {
@@ -113,8 +114,9 @@ class DuoMatchViewModel(
             }
         }
 
-        // A cast the server refused: flash the slot that was tapped rather than raising a dialog.
-        // These are ordinary play -- an empty mana bar, a skill recharging -- and a match has many.
+        // Một lần niệm bị server từ chối: nháy cái ô vừa được bấm thay vì dựng một hộp thoại.
+        // Đây là chuyện chơi bình thường -- một thanh mana rỗng, một skill đang hồi -- và một
+        // match thì có rất nhiều.
         viewModelScope.launch {
             var lastSeq = 0
             duoRepository.session.collect { session ->
@@ -134,12 +136,12 @@ class DuoMatchViewModel(
     }
 
     /**
-     * The things that happen rather than hold.
+     * Những thứ xảy ra chứ không phải nằm đó.
      *
-     * Each is recognised by an identity that only moves forward -- the answered token, the
-     * incoming counter, the cast counter -- so a snapshot re-delivered for any other reason cannot
-     * replay a flash that already played. Ten snapshots a second makes that guarantee necessary
-     * rather than tidy.
+     * Mỗi cái được nhận ra bằng một danh tính chỉ đi về phía trước -- token đã trả lời, bộ đếm đòn
+     * tới, bộ đếm lần niệm -- nên một snapshot được chuyển lại vì bất cứ lý do nào khác cũng không
+     * thể phát lại một lần nháy vốn đã nháy rồi. Mười snapshot mỗi giây làm cho bảo đảm đó thành
+     * điều cần thiết chứ không phải điều gọn gàng.
      */
     private fun emitArenaEvents(previous: DuoSession?, session: DuoSession) {
         val result = session.answerResult
@@ -174,28 +176,29 @@ class DuoMatchViewModel(
     private fun trackCooldown(previous: DuoSession?, session: DuoSession) {
         val skill = session.lastSkill ?: return
         if (session.skillSeq == previous?.skillSeq) return
-        // Only our own cast carries a recharge stamp; the opponent's arrives as zero.
+        // Chỉ lần niệm của chính ta mới mang theo dấu thời gian hồi chiêu; của đối thủ thì về bằng không.
         if (skill.readyAgainAt <= 0) return
         local.update { it.copy(skillReadyAt = it.skillReadyAt + (skill.skillCode to skill.readyAgainAt)) }
     }
 
-    /** A refusal belongs to the question it happened on. */
+    /** Một lần từ chối thuộc về đúng câu hỏi mà nó xảy ra trên đó. */
     private fun clearNudgeOnNewQuestion(previous: DuoSession?, session: DuoSession) {
         val token = session.questionToken ?: return
         if (token == previous?.questionToken) return
         local.update { it.copy(castNudge = null, rejectedSkillCode = null) }
     }
 
-    /** Answers the question on screen. The token is the repository's, so a stale tap cannot land. */
+    /** Trả lời câu hỏi đang trên màn hình. Token là của repository, nên một cú bấm cũ không giáng được. */
     fun selectOption(optionId: String) = duoRepository.submitAnswer(optionId)
 
     private var lastCastCode: String? = null
 
     /**
-     * Casts a skill, or explains on the spot why it cannot be cast.
+     * Niệm một skill, hoặc giải thích ngay tại chỗ vì sao nó không niệm được.
      *
-     * The slot stays tappable in every state deliberately: a tap is how a player asks "why not",
-     * and answering that locally is instant, where a round trip to be refused is not.
+     * Cái ô vẫn bấm được ở mọi trạng thái, và đó là cố ý: một cú bấm là cách một người chơi hỏi
+     * "sao lại không", mà trả lời điều đó ở cục bộ thì tức thì, còn một lượt đi về để bị từ chối
+     * thì không.
      */
     fun castSkill(slot: LoadoutSlotDto) {
         val state = uiState.value
@@ -203,9 +206,10 @@ class DuoMatchViewModel(
         val serverNow = session.serverNowMs(SystemClock.elapsedRealtime())
         lastCastCode = slot.code
 
-        // Combat skills built for PvE are never sent here at all: a duel is pedagogical only
-        // (see duo-game-back/android.md §6.3), and the dock already shows the slot locked, but a
-        // tap is still how a player asks "why not" -- so it gets a local flash, no server round trip.
+        // Các skill chiến đấu dựng cho PvE thì hoàn toàn không bao giờ được gửi lên đây: một trận
+        // đấu chỉ mang tính học tập (xem duo-game-back/android.md §6.3), và thanh skill vốn đã hiện
+        // cái ô bị khoá, nhưng một cú bấm vẫn là cách một người chơi hỏi "sao lại không" -- nên nó
+        // được một lần nháy cục bộ, không lượt đi về nào tới server.
         if (slot.effect !in PVP_LIFELINE_EFFECTS) {
             flashRejection(slot.code, "Kỹ năng này chỉ dùng được khi luyện tập, không dùng được trong Đấu 1v1.")
             return
@@ -241,24 +245,25 @@ class DuoMatchViewModel(
 
     fun setChatVisible(visible: Boolean) = local.update { it.copy(showChat = visible) }
 
-    /** The server broadcasts the message back to the sender too, so nothing is added locally. */
+    /** Server phát tin đó về lại cho cả người gửi, nên không có gì được thêm vào ở cục bộ. */
     fun sendChat(message: String) = duoRepository.sendChat(message)
 
-    /** Walking out is always scored as a loss, whatever the score board says. */
+    /** Bỏ đi thì luôn bị tính là một lần thua, bất kể bảng tỷ số nói gì. */
     fun forfeit() {
         setExitDialogVisible(false)
         duoRepository.leaveMatch()
     }
 }
 
-/** The match as the renderer needs it: no DTOs, no nulls, nothing the GL thread has to unwrap. */
+/** Match ở dạng mà bộ render cần: không DTO nào, không null nào, không gì mà luồng GL phải mở ra. */
 private fun DuoSession.toArenaState(): ArenaState = ArenaState(
-    // Two players, not a player and a monster. Nothing winds up on a clock here, so the cast bar
-    // is left unset and never drawn.
+    // Hai người chơi, không phải một người chơi và một monster. Ở đây không gì lấy đà theo đồng hồ,
+    // nên thanh niệm được để trống và không bao giờ được vẽ.
     rightIsHero = true,
-    // Straight off the player cards the server already sends, so each side fights as their own
-    // school. The cards carry no skin, so both wear their school's own colours here -- a costume
-    // shows in a lesson battle and on the profile, not across a duo.
+    // Lấy thẳng từ các card người chơi mà server vốn đã gửi, nên mỗi phía đánh nhau với tư cách
+    // môn phái của mình. Các card không mang theo skin, nên ở đây cả hai mặc màu áo của chính môn
+    // phái mình -- một bộ trang phục thì hiện trong một battle bài học và trên profile, không hiện
+    // xuyên qua một trận duo.
     leftClassCode = me?.classCode.orEmpty(),
     rightClassCode = opponent?.classCode.orEmpty(),
     serverOffsetMs = serverOffsetMs,
@@ -267,7 +272,7 @@ private fun DuoSession.toArenaState(): ArenaState = ArenaState(
     finished = finished != null,
 )
 
-/** Terse on purpose: this appears mid-match, under a dock, while the opponent is still answering. */
+/** Cố ý cô đọng: dòng này hiện ra giữa match, dưới một thanh skill, trong lúc đối thủ vẫn đang trả lời. */
 private fun DuoErrorCode.nudgeText(): String = when (this) {
     DuoErrorCode.STUNNED -> "Đang choáng — chờ tỉnh lại"
     DuoErrorCode.NOT_ENOUGH_MANA -> "Không đủ mana"

@@ -26,7 +26,7 @@ class AuthRepository(
     suspend fun register(email: String, password: String, username: String?): Result<Unit> =
         runCatching {
             authApi.register(RegisterRequest(email, password, username))
-            // Backend doesn't auto-login on register -- log in with the same credentials.
+            // Backend không tự đăng nhập khi đăng ký -- nên đăng nhập bằng đúng chứng danh đó.
             establishSession { authApi.login(LoginRequest(email, password)) }
         }
 
@@ -34,24 +34,24 @@ class AuthRepository(
         establishSession { authApi.login(LoginRequest(email, password)) }
     }
 
-    /** [idToken] is a Google ID token obtained via Google Sign-In, audience-scoped to the
-     * backend's configured web client id (see BuildConfig.GOOGLE_WEB_CLIENT_ID). */
+    /** [idToken] là một Google ID token lấy qua Google Sign-In, có audience giới hạn vào web
+     * client id mà backend đã cấu hình (xem BuildConfig.GOOGLE_WEB_CLIENT_ID). */
     suspend fun loginWithGoogle(idToken: String): Result<Unit> = runCatching {
         establishSession { authApi.google(GoogleLoginRequest(idToken)) }
     }
 
     /**
-     * Asks for a reset link. Succeeds even for an address with no account -- the backend answers
-     * 202 either way so that this endpoint can't be used to probe which emails are registered,
-     * and the UI has to keep that promise by showing the same confirmation.
+     * Xin một link đặt lại mật khẩu. Thành công kể cả với địa chỉ không có tài khoản -- backend
+     * đằng nào cũng trả 202 để endpoint này không bị dùng để dò xem email nào đã đăng ký, và UI
+     * phải giữ lời hứa đó bằng cách hiện đúng một thông báo xác nhận như nhau.
      */
     suspend fun requestPasswordReset(email: String): Result<Unit> = runCatching {
         authApi.forgotPassword(ForgotPasswordRequest(email)).throwIfUnsuccessful()
     }
 
     /**
-     * Consumes the one-time token from the reset email. No session is established: the backend
-     * revokes every refresh token as part of the reset, so the user signs in again by hand.
+     * Tiêu dùng token một lần từ email đặt lại mật khẩu. Không có session nào được lập: backend
+     * thu hồi mọi refresh token như một phần của việc đặt lại, nên người dùng tự đăng nhập lại.
      */
     suspend fun resetPassword(token: String, newPassword: String): Result<Unit> = runCatching {
         authApi.resetPassword(ResetPasswordRequest(token, newPassword)).throwIfUnsuccessful()
@@ -59,8 +59,8 @@ class AuthRepository(
 
     private suspend fun establishSession(obtainTokens: suspend () -> TokenResponse) {
         val tokens = obtainTokens()
-        // TokenResponse has no user id -- save tokens first so the authenticated call below
-        // (routed through AuthInterceptor) can actually authenticate.
+        // TokenResponse không có user id -- nên lưu token trước, để lời gọi có xác thực bên dưới
+        // (đi qua AuthInterceptor) thực sự xác thực được.
         tokenStore.saveTokens(tokens)
         val user = usersApi.getCurrentUser()
         tokenStore.saveSession(tokens, user.id)

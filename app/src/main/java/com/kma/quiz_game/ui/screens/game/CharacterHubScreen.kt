@@ -19,16 +19,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Tab 4 of the bottom nav, "Nhân vật": the character companion and everything owned or worn.
+ * Tab thứ 4 của thanh điều hướng dưới, "Nhân vật": người bạn đồng hành nhân vật và mọi thứ đang sở
+ * hữu hay đang mặc.
  *
- * Three sub-tabs behind one segmented row rather than three routes, per
- * `duo-game-back/android.md` §3B / §6.2 -- equipment, purchases and class are all "who my
- * character is right now", not three separate destinations to navigate between.
+ * Ba tab con sau một hàng chia đoạn chứ không phải ba route, theo `duo-game-back/android.md` §3B /
+ * §6.2 -- trang bị, các món đã mua và class đều là "nhân vật của tôi ngay lúc này là ai", không
+ * phải ba điểm đến riêng để điều hướng qua lại.
  *
- * [InventoryScreen], [ShopScreen] and [ClassPickerScreen] are reused as-is: each is already a
- * single scrolling `Column` with no `Scaffold` of its own, so they drop into a sub-tab without
- * change. Tủ đồ and Cửa hàng are two views of the same collection -- what a chest dropped and
- * what gold can still add to it -- which is the other reason they belong behind one row of tabs.
+ * [InventoryScreen], [ShopScreen] và [ClassPickerScreen] được dùng lại y nguyên: mỗi cái vốn đã là
+ * một `Column` cuộn duy nhất mà không có `Scaffold` riêng, nên chúng rơi vào một tab con mà không
+ * cần sửa gì. Tủ đồ và Cửa hàng là hai góc nhìn của cùng một bộ sưu tập -- thứ một cái hòm đã rơi
+ * ra và thứ vàng còn có thể thêm vào đó -- mà đó là lý do còn lại để chúng thuộc về sau một hàng tab.
  */
 @Composable
 fun CharacterHubScreen(onPlayDuo: () -> Unit, modifier: Modifier = Modifier) {

@@ -13,20 +13,20 @@ import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.data.push.PushRoute
 
 /**
- * Top-level switch between the auth graph and the main app graph, driven by whether a session
- * is persisted in [com.kma.quiz_game.data.remote.TokenStore]. `null` is the brief "haven't read
- * DataStore yet" state, distinct from "logged out", so a persisted session isn't flashed as a
- * Login screen on cold start.
+ * Cái công tắc trên cùng giữa graph auth và graph app chính, điều khiển bởi việc có một session
+ * nào được lưu trong [com.kma.quiz_game.data.remote.TokenStore] hay không. `null` là trạng thái
+ * ngắn ngủi "chưa đọc DataStore", khác với "đã đăng xuất", nên một session đã lưu không bị nháy ra
+ * thành màn hình Đăng nhập ở lần khởi động lạnh.
  *
- * [resetToken] is the token from a `quizgame://reset-password?token=...` link. It holds the auth
- * graph open while the session is being torn down (MainActivity signs out on such a link), so the
- * reset screen never flashes past on the way to the lobby.
+ * [resetToken] là token từ một link `quizgame://reset-password?token=...`. Nó giữ graph auth mở
+ * trong lúc session đang bị dẹp (MainActivity đăng xuất khi gặp một link như thế), nên màn hình
+ * đặt lại không bao giờ nháy qua trên đường vào phòng chờ.
  *
- * [pushRoute] is where a tapped push notification asked to go. Only the main graph can follow it,
- * so a signed-out learner keeps it pending and lands there once they sign in.
+ * [pushRoute] là nơi một push notification được bấm muốn đi tới. Chỉ graph chính mới đi theo được
+ * nó, nên một người học đã đăng xuất thì giữ nó lại chờ và rơi vào đó khi họ đăng nhập.
  *
- * [AuthNavHost] is called from a single place on purpose: two call sites would be two composables
- * to Compose, and moving between them would rebuild the nav graph and lose its state.
+ * [AuthNavHost] được gọi từ đúng một chỗ, và đó là cố ý: hai chỗ gọi sẽ là hai composable với
+ * Compose, và di chuyển qua lại giữa chúng sẽ dựng lại nav graph và làm mất state của nó.
  */
 @Composable
 fun RootNavHost(

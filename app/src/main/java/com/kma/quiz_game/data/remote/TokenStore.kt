@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.authDataStore by preferencesDataStore(name = "auth_tokens")
 
-/** Persists the current session's tokens + user id across app restarts. */
+/** Lưu token + user id của session hiện tại để sống qua những lần khởi động lại app. */
 class TokenStore(private val context: Context) {
     private object Keys {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
@@ -22,7 +22,7 @@ class TokenStore(private val context: Context) {
     val refreshToken: Flow<String?> = context.authDataStore.data.map { it[Keys.REFRESH_TOKEN] }
     val currentUserId: Flow<String?> = context.authDataStore.data.map { it[Keys.USER_ID] }
 
-    /** Full login/register session: tokens plus the user they belong to. */
+    /** Session đầy đủ của lần đăng nhập/đăng ký: các token cùng người dùng sở hữu chúng. */
     suspend fun saveSession(tokens: TokenResponse, userId: String) {
         context.authDataStore.edit { prefs ->
             prefs[Keys.ACCESS_TOKEN] = tokens.accessToken
@@ -31,7 +31,7 @@ class TokenStore(private val context: Context) {
         }
     }
 
-    /** Called by [AuthInterceptor] after a silent refresh -- leaves the user id untouched. */
+    /** Do [AuthInterceptor] gọi sau một lần refresh âm thầm -- không chạm tới user id. */
     suspend fun saveTokens(tokens: TokenResponse) {
         context.authDataStore.edit { prefs ->
             prefs[Keys.ACCESS_TOKEN] = tokens.accessToken

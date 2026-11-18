@@ -23,22 +23,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes PvE payloads (`app/src/test/resources/pve_wire_capture.json`) with the same serializer
- * configuration the app uses.
+ * Giải mã các payload PvE (`app/src/test/resources/pve_wire_capture.json`) với đúng cấu hình
+ * serializer mà app dùng.
  *
- * The point is to catch a DTO drifting away from the server's schema. The reducer tests build
- * their events by hand, so they would happily keep passing after the server renamed a field; this
- * fails instead, because [decodeBattleEvent] drops a frame it cannot parse and the assertions here
- * require every captured frame to survive.
+ * Cốt lõi là bắt một DTO trôi lệch khỏi schema của server. Các test reducer thì tự dựng event bằng
+ * tay, nên chúng sẽ cứ vui vẻ tiếp tục pass sau khi server đổi tên một trường; còn chỗ này thì
+ * fail, vì [decodeBattleEvent] bỏ một frame nó không parse được và các phép assert ở đây đòi mọi
+ * frame đã bắt được phải sống sót.
  *
- * The fixture is captured from a **live server**, not generated from the backend's Pydantic models:
- * run the backend and `python -m scripts.pve_smoke --capture`. That distinction is the whole value
- * of the file. A fixture written by the same schema that writes the frames can only ever agree with
- * itself; this one is the frames.
+ * Bộ fixture được bắt từ một **server đang chạy thật**, không phải sinh ra từ các model Pydantic
+ * của backend: chạy backend rồi `python -m scripts.pve_smoke --capture`. Chính sự phân biệt đó mới
+ * là toàn bộ giá trị của cái file này. Một fixture do chính cái schema viết ra các frame viết ra
+ * thì chỉ bao giờ đồng ý được với chính nó; còn cái này chính là các frame đó.
  */
 class BattleWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+/** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase
@@ -83,7 +83,7 @@ class BattleWireContractTest {
 
         assertEquals("SLIME", started.data.monster.code)
         assertEquals(started.data.monster.maxHp, started.data.monsterHp)
-        // Not a length: the pool goes round again rather than ending the fight.
+        // Không phải một độ dài: bộ câu hỏi quay lại từ đầu chứ không kết thúc trận đấu.
         assertTrue(started.data.questionsInPool > 0)
         assertTrue("the arena sizes the wind-up bar against this", started.data.monster.castIntervalMs > 0)
         assertTrue(started.data.tickHz > 0)
@@ -94,8 +94,8 @@ class BattleWireContractTest {
     fun `a snapshot publishes deadlines the client can interpolate between`() {
         val tick = events<BattleEvent.StateTick>("state.tick").first()
 
-        // The pair that makes clock synchronisation unnecessary: `t` is the server's own clock at
-        // the moment the frame was built, and the deadline is on that same scale.
+        // Cái cặp làm cho việc đồng bộ đồng hồ thành không cần thiết: `t` là đồng hồ của chính
+        // server ở thời điểm frame được dựng, và hạn chót thì nằm trên cùng thang đó.
         assertTrue("the cast must end in the future of its own snapshot", tick.data.castEndsAt > tick.data.t)
         assertTrue(tick.data.nextSwingDamage > 0)
         assertTrue(tick.data.monsterMaxHp > 0)
@@ -126,12 +126,12 @@ class BattleWireContractTest {
 
         assertNull(missed.data.blow)
         assertEquals(0, missed.data.combo)
-        // Both still reveal the answer, which is what joins the fight to the lesson.
+        // Cả hai vẫn hé lộ đáp án, mà đó là thứ nối trận đấu với lesson.
         assertTrue(missed.data.correctOptionIds.isNotEmpty())
 
-        // The invariant the whole rewrite rests on. Under the lock-step engine a wrong answer
-        // carried the monster's counter-attack and a new health total; the monster has its own
-        // clock now, so an answer frame has no business reporting health at all.
+        // Cái bất biến mà cả lần viết lại này dựa lên. Dưới engine lock-step thì một câu trả lời
+        // sai mang theo cú phản công của monster và một mức máu mới; giờ monster có đồng hồ riêng
+        // của nó, nên một frame trả lời chẳng có việc gì phải báo máu cả.
         val raw = rawData("answer.result")
         assertFalse("an answer cannot change health any more", raw.containsKey("your_hp"))
         assertFalse(raw.containsKey("monster_attack"))
@@ -143,7 +143,7 @@ class BattleWireContractTest {
 
         assertTrue(swing.data.damage > 0)
         assertTrue(swing.data.swingIndex >= 1)
-        // Already re-armed, so the ring restarts without waiting for the next snapshot.
+        // Đã nạp lại rồi, nên cái vòng khởi động lại mà không phải chờ snapshot kế tiếp.
         assertTrue(swing.data.castEndsAt > 0)
     }
 
@@ -169,7 +169,8 @@ class BattleWireContractTest {
         assertTrue(won.data.answersGiven > 0)
         assertTrue(won.data.durationMs > 0)
         assertTrue("zero swings is the new perfect run", won.data.monsterSwings >= 0)
-        // The point of the feature: the fight moved the learn path, not a parallel score.
+        // Cốt lõi của tính năng: trận đấu đã làm lộ trình học nhích lên, không phải một bảng điểm
+        // song song.
         assertTrue(won.data.lessonProgress.total > 0)
     }
 
@@ -198,8 +199,8 @@ class BattleWireContractTest {
         assertTrue(monsters.isNotEmpty())
         assertTrue("the catalog carries both kinds", monsters.any { it.isBoss } && monsters.any { !it.isBoss })
 
-        // Captured before the fight, so this is the "never played" shape -- the one with the
-        // nullable fields actually null, which is the shape most likely to break a decoder.
+        // Bắt được từ trước trận đấu, nên đây là cái dáng "chưa từng chơi" -- cái dáng mà các
+        // trường nullable thực sự là null, mà đó lại là dáng có khả năng làm hỏng một bộ giải mã nhất.
         val preview = json.decodeFromString(
             MonsterPreviewDto.serializer(),
             rest.getValue("LESSON_PREVIEW").toString(),

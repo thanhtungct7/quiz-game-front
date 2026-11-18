@@ -60,23 +60,24 @@ import com.kma.quiz_game.ui.game.ArenaSurface
 import kotlinx.coroutines.delay
 
 /**
- * One lesson, fought instead of studied -- in real time.
+ * Một lesson, được đánh chứ không được học -- trong thời gian thực.
  *
- * Two layers. The stage in the upper band is libGDX and redraws at sixty frames a second: the
- * backdrop, the knight, the monster, the wind-up bar filling over its head, the damage numbers.
- * Everything under it is Compose: the question, the options, the bars, the skills.
+ * Hai lớp. Cái sân khấu ở dải trên là libGDX và vẽ lại ở sáu mươi frame mỗi giây: phông nền, hiệp
+ * sĩ, monster, thanh lấy đà đang đầy lên trên đầu nó, các con số sát thương. Mọi thứ bên dưới nó là
+ * Compose: câu hỏi, các option, các thanh, các skill.
  *
- * The arena is confined to that band rather than filling the screen, and that is what makes the
- * fight sit still. A GL surface fills whatever view it is given, so a surface behind the whole
- * screen would put the ground line wherever the panel above it happened to end up on that device;
- * a surface inside the band puts it in the same place on every phone.
+ * Đấu trường bị bó trong cái dải đó chứ không phủ kín màn hình, và đó mới là thứ làm cho trận đấu
+ * đứng yên một chỗ. Một mặt GL phủ kín bất cứ view nào được đưa cho nó, nên một mặt vẽ nằm sau cả
+ * màn hình sẽ đặt vạch mặt đất vào bất cứ đâu mà cái panel phía trên nó tình cờ kết thúc trên máy
+ * đó; một mặt vẽ nằm trong cái dải thì đặt nó vào cùng một chỗ trên mọi điện thoại.
  *
- * The palette is [BattleTheme] and stops at this screen. Nothing here draws a shared component
- * from `ui/components/game` -- duo uses those, in the app's light theme, and they stay that way.
+ * Bảng màu là [BattleTheme] và dừng lại ở màn hình này. Không thứ gì ở đây vẽ một component dùng
+ * chung từ `ui/components/game` -- duo dùng những cái đó, trong theme sáng của app, và chúng cứ
+ * giữ nguyên như thế.
  *
- * Tapping an option submits immediately, because the server times the answer from the moment it
- * pushed the question and a faster answer hits harder. Being wrong no longer costs health -- it
- * costs the combo and a beat of tempo, while the monster's own clock keeps running either way.
+ * Bấm một option là nộp ngay, vì server tính giờ câu trả lời từ lúc nó đẩy câu hỏi ra và trả lời
+ * nhanh hơn thì đánh mạnh hơn. Trả lời sai không còn làm mất máu nữa -- nó làm mất combo và một
+ * nhịp tempo, trong khi đồng hồ riêng của monster thì đằng nào cũng cứ chạy.
  */
 @Composable
 fun BattleScreen(
@@ -87,7 +88,7 @@ fun BattleScreen(
 ) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: BattleViewModel = viewModel(
-        // Keyed by lesson: a different gate is a different fight, not a reused ViewModel.
+        // Khoá theo lesson: một cửa ải khác là một trận đấu khác, không phải một ViewModel dùng lại.
         key = lessonId,
         factory = viewModelFactory {
             initializer { BattleViewModel(lessonId, app.battleRepository, app.gameRepository) }
@@ -97,13 +98,13 @@ fun BattleScreen(
     val session = state.session
     val now = rememberHudClock()
 
-    // One buzz per graded answer, fired for the whole screen rather than from each option card:
-    // grading turns the correct card CORRECT *and* the tapped one WRONG, so a haptic per card
-    // would fire twice for one answer.
+    // Một lần rung cho mỗi câu trả lời được chấm, bắn ra cho cả màn hình chứ không từ từng card
+    // option: việc chấm làm card đúng thành CORRECT *và* card vừa bấm thành WRONG, nên một cú rung
+    // cho mỗi card sẽ bắn hai lần cho một câu trả lời.
     //
-    // Keyed on the result's `token` -- the id of the question push it answers -- rather than on
-    // the result itself, so the same question coming round again in a later pool pass still
-    // buzzes instead of comparing equal to the answer before it and being skipped.
+    // Khoá theo `token` của kết quả -- id của lần đẩy câu hỏi mà nó trả lời -- chứ không theo chính
+    // cái kết quả, nên cùng một câu hỏi đến lượt lại ở một vòng bộ câu hỏi sau thì vẫn rung thay vì
+    // so ra bằng với câu trả lời trước đó rồi bị bỏ qua.
     val haptics = LocalHapticFeedback.current
     val graded = session.answerResult
     LaunchedEffect(graded?.token) {
@@ -117,14 +118,14 @@ fun BattleScreen(
     LaunchedEffect(session.phase) {
         when (session.phase) {
             BattlePhase.FINISHED -> onFinished()
-            // Refused before it began -- a missing lesson, one with no questions, or a socket
-            // that never came up and timed the start out.
+            // Bị từ chối trước khi bắt đầu -- một lesson bị thiếu, một lesson không có câu hỏi nào,
+            // hoặc một socket chưa bao giờ lên và đã để lần bắt đầu hết giờ.
             BattlePhase.IDLE -> if (session.lastError != null) onLeft()
             else -> Unit
         }
     }
 
-    // The server never confirmed the walk-out. It cannot, on a socket that is down.
+    // Server chưa bao giờ xác nhận việc bỏ đi. Nó không thể, trên một socket đã chết.
     LaunchedEffect(state.hasLeft) { if (state.hasLeft) onLeft() }
 
     BackHandler { viewModel.setExitDialogVisible(true) }
@@ -138,7 +139,8 @@ fun BattleScreen(
             )
             MonsterHeader(session = session)
 
-            // The stage. Nothing is drawn over it except the warning of what the cast will cost.
+            // Cái sân khấu. Không gì được vẽ chồng lên nó ngoài lời cảnh báo về cái giá của lần
+            // niệm phép đó.
             Box(modifier = Modifier.height(stageHeight).fillMaxWidth()) {
                 ArenaSurface(bridge = viewModel.arena, modifier = Modifier.fillMaxSize())
                 SwingWarning(
@@ -178,8 +180,8 @@ fun BattleScreen(
                 BattleSkillDock(
                     slots = state.loadout,
                     mana = session.mana,
-                    // A skill is not tied to a question any more: raising a shield while reading
-                    // the last explanation is exactly when it is worth the mana.
+                    // Một skill không còn gắn với một câu hỏi nữa: dựng một lá khiên trong lúc đọc
+                    // phần giải thích vừa rồi đúng là lúc nó xứng với số mana đó.
                     canCast = session.isFighting,
                     usedCodes = state.rechargingCodes(session.serverNowMs(now)),
                     onCast = viewModel::castSkill,
@@ -197,12 +199,12 @@ fun BattleScreen(
 }
 
 /**
- * A coarse clock for the HUD.
+ * Một cái đồng hồ thô cho HUD.
  *
- * Ten times a second, not once a frame: the only things on this side that move with time are a
- * greyed-out skill button and a lockout hint, and recomposing the option grid at 60 Hz to animate
- * them would be a waste. The one thing that genuinely has to be smooth -- the wind-up bar -- is
- * drawn by the arena on the GL thread, off this clock entirely.
+ * Mười lần mỗi giây, không phải mỗi frame một lần: ở phía này, những thứ duy nhất dịch chuyển theo
+ * thời gian là một cái nút skill bị xám đi và một dòng gợi ý về thời gian khoá, mà compose lại cái
+ * lưới option ở 60 Hz để dựng hoạt ảnh cho chúng thì chỉ là phí. Thứ duy nhất thực sự buộc phải
+ * mượt -- thanh lấy đà -- thì được đấu trường vẽ trên luồng GL, hoàn toàn ngoài cái đồng hồ này.
  */
 @Composable
 private fun rememberHudClock(): Long {
@@ -231,8 +233,8 @@ private fun TopBar(session: BattleSession, onExit: () -> Unit) {
             color = BattleTheme.Parchment,
             modifier = Modifier.weight(1f),
         )
-        // Not a progress counter: the pool goes round again, so this says how much of the lesson
-        // is in play rather than how far through it the player is.
+        // Không phải một bộ đếm tiến độ: bộ câu hỏi sẽ quay lại từ đầu, nên con số này nói bao
+        // nhiêu phần lesson đang được đem ra chơi chứ không nói người chơi đã đi qua nó tới đâu.
         Text(
             text = poolLabel(session),
             style = MaterialTheme.typography.bodyMedium,
@@ -272,7 +274,7 @@ private fun MonsterHeader(session: BattleSession) {
     }
 }
 
-/** What the wind-up filling over the monster's head will cost when it lands. */
+/** Lần lấy đà đang đầy lên trên đầu monster sẽ gây giá gì khi nó giáng xuống. */
 @Composable
 private fun SwingWarning(session: BattleSession, modifier: Modifier = Modifier) {
     val text = BattleRepository.swingText(session)
@@ -327,8 +329,8 @@ private fun PlayerBar(session: BattleSession) {
 @Composable
 private fun StatusBanners(session: BattleSession) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        // Worth saying plainly: from here on the answers no longer move the lesson, and a player
-        // who is not told will read the repeat as a bug.
+        // Đáng nói thẳng ra: từ đây trở đi các câu trả lời không còn làm lesson nhích lên nữa, mà
+        // một người chơi không được nói cho biết sẽ đọc lần lặp lại đó thành một lỗi.
         if (session.poolPass > 0) {
             Text(
                 text = "Đã hết câu trong bài — câu lặp lại không tính vào tiến độ nữa.",
@@ -339,10 +341,10 @@ private fun StatusBanners(session: BattleSession) {
             )
         }
 
-        // Unlike a duo match, there is no seat being held: a dropped socket has already ended the
-        // fight on the server, so this says what happened rather than promising a comeback. Only
-        // for a fight that was actually running -- there is nothing to have ended while the start
-        // is still being retried, and saying so there contradicts the spinner.
+        // Khác với một match duo, ở đây không có chỗ nào đang được giữ: một socket rớt là trận đấu
+        // đã kết thúc trên server rồi, nên câu này nói điều đã xảy ra chứ không hứa một lần trở
+        // lại. Chỉ dành cho một trận đấu thực sự đang chạy -- chẳng có gì để mà kết thúc khi lần
+        // bắt đầu còn đang được thử lại, và nói thế ở đó thì ngược với cái vòng xoay.
         if (session.connection == ConnectionState.RECONNECTING &&
             session.phase == BattlePhase.FIGHTING
         ) {
@@ -358,11 +360,11 @@ private fun StatusBanners(session: BattleSession) {
 }
 
 /**
- * The beat between two questions.
+ * Cái nhịp giữa hai câu hỏi.
  *
- * Shows the last answer's explanation rather than a spinner, because that beat is exactly as long
- * as the server's lockout and the monster is still winding up through it -- there is nothing to
- * wait for, only something to read.
+ * Hiện phần giải thích của câu trả lời vừa rồi chứ không hiện một vòng xoay, vì cái nhịp đó dài
+ * đúng bằng thời gian khoá của server và monster thì vẫn đang lấy đà xuyên qua nó -- chẳng có gì
+ * để chờ, chỉ có một thứ để đọc.
  */
 @Composable
 private fun BetweenQuestions(session: BattleSession) {
@@ -381,8 +383,8 @@ private fun BetweenQuestions(session: BattleSession) {
                 color = BattleTheme.Parchment,
                 textAlign = TextAlign.Center,
             )
-            // A spinner that says nothing while the socket is down reads as the app hanging. Say
-            // which of the two waits this is; the start times out on its own either way.
+            // Một vòng xoay chẳng nói gì trong lúc socket đã chết thì đọc ra như app bị treo. Hãy
+            // nói đây là cái chờ nào trong hai cái; đằng nào lần bắt đầu cũng tự hết giờ.
             if (session.connection != ConnectionState.CONNECTED) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -413,11 +415,11 @@ private fun QuestionBody(
     onCheck: () -> Unit,
 ) {
     val enabled = session.hasQuestion && !session.hasAnswered
-    // A REMOVE_OPTIONS skill hides wrong options from the caster, for this question only.
+    // Một skill REMOVE_OPTIONS ẩn các option sai khỏi mắt người niệm, chỉ cho câu hỏi này.
     val options = question.options.filter { it.id !in session.removedOptionIds }
 
-    // Building a sentence needs the prompt, the answer lines, the bank and the check button on
-    // screen at once -- scrolling between them mid-answer loses the prompt -- so that one runs tight.
+    // Dựng một câu thì cần phần đề, các dòng kẻ để trả lời, cái kho và nút kiểm tra cùng lúc trên
+    // màn hình -- cuộn qua lại giữa chúng giữa lúc trả lời là mất phần đề -- nên cái đó chạy sát nhau.
     val ordering = question.type == ChallengeTypeDto.ORDER
 
     Column(
@@ -462,8 +464,8 @@ private fun QuestionBody(
         val audio = rememberOptionAudioPlayer()
 
         if (ordering) {
-            // The sentence is the answer, so the whole word bank is the surface -- there is no
-            // grid of options to draw and no single option to select.
+            // Cái câu chính là câu trả lời, nên cả cái kho từ là cái mặt trả lời -- không có lưới
+            // option nào để vẽ và không có option đơn lẻ nào để chọn.
             BattleSentenceBuilder(
                 tiles = options,
                 placedIds = placedOptionIds,
@@ -509,10 +511,10 @@ private fun QuestionBody(
 }
 
 /**
- * The prompt for an ASSIST challenge.
+ * Phần đề cho một challenge ASSIST.
  *
- * A local copy of the shared bubble rather than the shared one itself: that one is drawn by the
- * lesson screen in the light theme, and this screen is the only place a bubble has to be stone.
+ * Là một bản sao cục bộ của bong bóng thoại dùng chung chứ không phải chính nó: cái kia được màn
+ * hình lesson vẽ trong theme sáng, và màn hình này là chỗ duy nhất mà một bong bóng buộc phải là đá.
  */
 @Composable
 private fun BattleQuestionBubble(question: String) {
@@ -536,7 +538,7 @@ private fun BattleQuestionBubble(question: String) {
     }
 }
 
-/** What the answer did, plus the explanation the server reveals with it. */
+/** Câu trả lời đã làm được gì, cộng với phần giải thích mà server hé lộ kèm theo. */
 @Composable
 private fun AnswerReveal(session: BattleSession) {
     val result = session.answerResult ?: return
@@ -563,8 +565,8 @@ private fun AnswerReveal(session: BattleSession) {
                 fontWeight = FontWeight.Bold,
             )
         } else {
-            // Deliberately not "bạn trúng đòn": a wrong answer takes no health any more. What it
-            // costs is the chain and the seconds the monster spends winding up regardless.
+            // Cố ý không viết "bạn trúng đòn": một câu trả lời sai không còn lấy máu nữa. Cái nó
+            // lấy là chuỗi combo và những giây mà monster đằng nào cũng dùng để lấy đà.
             Text(
                 text = "Sai rồi — mất chuỗi, và quái vẫn đang lên đòn.",
                 style = MaterialTheme.typography.titleMedium,
@@ -584,10 +586,10 @@ private fun AnswerReveal(session: BattleSession) {
 }
 
 /**
- * How the built sentence should read: still being answered, or already graded.
+ * Câu đã dựng nên đọc ra thế nào: vẫn đang được trả lời, hay đã được chấm.
  *
- * A sentence is right or wrong as a whole -- no tile of it is individually correct -- so unlike
- * [optionState] this looks only at whether the answer landed.
+ * Một cái câu thì đúng hoặc sai như một khối -- không ô nào của nó đúng một cách riêng lẻ -- nên
+ * khác với [optionState], chỗ này chỉ nhìn vào việc câu trả lời có trúng hay không.
  */
 private fun sentenceState(session: BattleSession): ChallengeOptionState {
     val result = session.answerResult
@@ -595,7 +597,8 @@ private fun sentenceState(session: BattleSession): ChallengeOptionState {
     return if (result.correct) ChallengeOptionState.CORRECT else ChallengeOptionState.WRONG
 }
 
-/** Options stay neutral until `answer.result` arrives -- `question.push` never carries the key. */
+/** Các option giữ trung tính cho tới khi `answer.result` tới -- `question.push` không bao giờ mang
+ * theo đáp án. */
 private fun optionState(optionId: String, session: BattleSession): ChallengeOptionState {
     val result = session.answerResult
     if (result == null || session.hasQuestion) {
@@ -615,8 +618,8 @@ private fun poolLabel(session: BattleSession): String = when {
     else -> "${session.questionsInPool} câu"
 }
 
-/** The stage takes a third of the screen; the question panel gets the rest. */
+/** Cái sân khấu lấy một phần ba màn hình; panel câu hỏi được phần còn lại. */
 private const val STAGE_FRACTION = 1f / 3f
 private const val HUD_TICK_MS = 100L
-/** Matches the arena's lunge-advance time, so a bar drains at the moment the blow lands. */
+/** Khớp với thời gian lao tới của đấu trường, nên một cái thanh vơi đi đúng lúc cú đánh giáng xuống. */
 private const val IMPACT_DELAY_MS = 180

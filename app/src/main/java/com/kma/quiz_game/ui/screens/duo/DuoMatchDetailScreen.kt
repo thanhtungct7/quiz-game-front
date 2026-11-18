@@ -46,11 +46,12 @@ import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * One finished match: the score, the health both sides were left on, and every skill fired.
+ * Một match đã xong: tỷ số, lượng máu mà cả hai phía còn lại, và mọi skill đã bắn ra.
  *
- * There is no answer-by-answer replay, and there cannot be one. The two players work through their
- * own decks at their own pace, so there is no shared round for a list to be a list of -- what a
- * match is decided on is the health bar and who cleared their deck, and that is what this shows.
+ * Không có bản phát lại từng câu trả lời, và không thể có. Hai người chơi đi qua bộ câu hỏi của
+ * riêng mình theo nhịp của riêng mình, nên chẳng có vòng đấu chung nào để một danh sách làm danh
+ * sách của nó -- thứ phân định một match là thanh máu và việc ai giải xong bộ câu hỏi, và đó mới
+ * là thứ chỗ này hiện ra.
  */
 @Composable
 fun DuoMatchDetailScreen(
@@ -134,7 +135,7 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
             color = Neutral500,
         )
 
-        // Health, not points, is what the match was decided on -- so the replay leads with it.
+        // Máu, không phải điểm, mới là thứ match được phân định theo -- nên bản phát lại mở đầu bằng nó.
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -163,10 +164,10 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
 }
 
 /**
- * Every skill either player fired, in the order they fired them.
+ * Mọi skill mà cả hai người chơi đã bắn ra, theo đúng thứ tự họ bắn.
  *
- * The one place a match that was lost to a well-timed shield can be explained: the health bars say
- * what happened, and this says why.
+ * Là chỗ duy nhất giải thích được một match bị thua bởi một lá khiên dựng đúng lúc: các thanh máu
+ * nói điều gì đã xảy ra, còn chỗ này nói vì sao.
  */
 @Composable
 private fun SkillLog(skillUses: List<DuoSkillUseDto>) {

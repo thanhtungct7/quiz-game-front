@@ -64,11 +64,11 @@ import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * The PvP lobby: your rating, the way into a match, and the waiting states that follow.
+ * Phòng chờ PvP: rating của bạn, đường vào một match, và các trạng thái chờ theo sau đó.
  *
- * Queueing and the friend-room lobby render here rather than on their own routes -- they are the
- * same screen with the buttons swapped out, and keeping them here means cancelling never has to
- * unwind a back stack.
+ * Việc xếp hàng và phòng chờ của phòng bạn bè được vẽ ở đây chứ không trên route riêng của chúng --
+ * chúng là cùng một màn hình với các nút được đổi ra, và giữ chúng ở đây nghĩa là việc huỷ không
+ * bao giờ phải tháo một back stack.
  */
 @Composable
 fun DuoHomeScreen(
@@ -83,7 +83,7 @@ fun DuoHomeScreen(
     val viewModel: DuoHomeViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
     val session = state.session
-    // The opponent whose card is open, or null. Screen state, so it dies with the screen.
+    // Đối thủ mà card của họ đang mở, hoặc null. Là state của màn hình, nên nó chết cùng màn hình.
     var openedOpponent by remember { mutableStateOf<DuoPlayerDto?>(null) }
 
     openedOpponent?.let { opponent ->
@@ -94,13 +94,13 @@ fun DuoHomeScreen(
         )
     }
 
-    // The socket, not a button press, decides when a match exists.
+    // Chính socket, không phải một cú bấm nút, mới quyết định khi nào một match tồn tại.
     LaunchedEffect(session.phase) {
         if (session.isInMatch) onMatchStarting()
     }
 
-    // Runs again every time the tab is re-entered, which is what keeps the rating, the energy bar
-    // and the ladder current after a match instead of showing the values they had before it.
+    // Chạy lại mỗi lần vào lại tab, và đó là thứ giữ cho rating, thanh năng lượng cùng bảng xếp
+    // hạng là mới sau một match thay vì hiện những giá trị chúng có từ trước đó.
     LaunchedEffect(Unit) {
         viewModel.refreshStats()
         viewModel.refreshProfile()
@@ -213,8 +213,8 @@ private fun ConnectionNotice(connection: ConnectionState, onRetry: () -> Unit) {
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 12.dp)) {
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = Orange400)
-        // The socket gives up after its retries, so without this the only way back online would
-        // be leaving the tab and coming back.
+        // Socket bỏ cuộc sau các lần thử lại của nó, nên không có đoạn này thì cách duy nhất để
+        // lên mạng lại là rời tab rồi quay vào.
         if (connection == ConnectionState.DISCONNECTED) {
             TextButton(onClick = onRetry) { Text("Kết nối lại") }
         }
@@ -261,7 +261,7 @@ private fun QueueingPanel(position: Int, waitedSeconds: Int, onCancel: () -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
-        // The band widens by 50 Elo every 5 seconds, so waiting genuinely helps.
+        // Cái dải nới rộng thêm 50 Elo mỗi 5 giây, nên chờ thì thực sự có ích.
         Text(
             text = "Càng chờ lâu, khoảng chênh lệch trình độ càng được nới rộng.",
             style = MaterialTheme.typography.bodyMedium,
@@ -274,11 +274,11 @@ private fun QueueingPanel(position: Int, waitedSeconds: Int, onCancel: () -> Uni
 }
 
 /**
- * The friend room, once it has a code.
+ * Phòng bạn bè, khi đã có một mã.
  *
- * The opponent is drawn as their full card rather than a name: rank and level are what tell a
- * player whether the friend who just walked in is going to flatten them, and it is the last moment
- * before the match starts at which that can be seen.
+ * Đối thủ được vẽ ra bằng card đầy đủ của họ chứ không phải một cái tên: rank và level mới là thứ
+ * nói cho một người chơi biết người bạn vừa bước vào có sắp nghiền nát họ hay không, và đây là
+ * khoảnh khắc cuối cùng trước khi match bắt đầu còn thấy được điều đó.
  */
 @Composable
 private fun RoomLobbyPanel(
@@ -306,7 +306,7 @@ private fun RoomLobbyPanel(
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                // The last moment before the match starts at which the opponent can be looked up.
+                // Khoảnh khắc cuối cùng trước khi match bắt đầu còn tra cứu được đối thủ.
                 modifier = Modifier.clickable { onOpenOpponent(opponent) },
             ) {
                 InitialsAvatar(
@@ -365,7 +365,7 @@ private fun MatchSettingsSheet(
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(text = "Thể thức trận", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
-            // The rule that surprises a returning player most, said once and plainly.
+            // Cái luật làm một người chơi quay lại bất ngờ nhất, nói một lần và nói thẳng.
             Text(
                 text = "Hai bên chạy song song: trả lời xong là sang câu tiếp, không phải chờ " +
                     "đối thủ. Đúng thì chém ngay, sai thì mất chuỗi và câu đó bị đẩy xuống cuối " +
@@ -374,7 +374,8 @@ private fun MatchSettingsSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(12.dp))
-            // Random matchmaking compares settings for equality, so this is a real trade-off.
+            // Ghép cặp ngẫu nhiên so thiết lập theo kiểu bằng nhau tuyệt đối, nên đây là một sự
+            // đánh đổi thật.
             Text(
                 text = "Ghép trận ngẫu nhiên chỉ ghép hai người chọn thể thức giống hệt nhau. " +
                     "Đổi thông số ở đây sẽ khiến bạn khó tìm được đối thủ hơn.",
@@ -392,8 +393,9 @@ private fun MatchSettingsSheet(
             )
 
             Spacer(Modifier.height(12.dp))
-            // Not a deadline any more: nothing cuts a player off mid-question. This is the mark
-            // a correct answer is scored against, so a lower number makes speed worth more.
+            // Không còn là một hạn chót nữa: không gì cắt ngang một người chơi giữa câu hỏi. Đây
+            // là cái mốc mà một câu trả lời đúng được chấm theo, nên con số nhỏ hơn làm tốc độ có
+            // giá hơn.
             Text(
                 "Mốc tính tốc độ: ${settings.timePerQuestion}s",
                 style = MaterialTheme.typography.titleMedium,
@@ -510,10 +512,10 @@ private fun DuoSettingsDto.summary(): String {
 }
 
 /**
- * Who the player is, in the same terms an opponent sees them: rank, level, streak.
+ * Người chơi là ai, nói theo đúng cách mà một đối thủ thấy họ: rank, level, chuỗi ngày.
  *
- * Deliberately above the Elo card. The rating is a number that means something only against
- * another rating; the tier is the version of it a player can hold in their head.
+ * Cố ý đặt trên card Elo. Rating là một con số chỉ có ý nghĩa khi đặt cạnh một rating khác; còn
+ * bậc rank là phiên bản của nó mà một người chơi giữ được trong đầu.
  */
 @Composable
 private fun PlayerCard(state: DuoHomeUiState) {
@@ -552,7 +554,7 @@ private fun PlayerCard(state: DuoHomeUiState) {
             }
             val streak = profile?.dayStreak ?: me?.dayStreak ?: 0
             if (streak > 0) {
-                // The streak is not vanity: it buys a small head start in the next match.
+                // Chuỗi ngày không phải để làm màu: nó mua được một lợi thế nhỏ lúc vào match kế tiếp.
                 Text(
                     text = "🔥 $streak ngày liên tiếp · khởi đầu mạnh hơn",
                     style = MaterialTheme.typography.bodyMedium,
@@ -561,7 +563,7 @@ private fun PlayerCard(state: DuoHomeUiState) {
             }
             state.season?.let { season ->
                 Text(
-                    // The server already names a season "Mùa 09/2026".
+                    // Server vốn đã gọi tên một mùa giải là "Mùa 09/2026".
                     text = "${season.name}: ${season.rating} điểm" +
                         (season.ratingToNextTier?.let { " · còn $it lên hạng" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
@@ -581,7 +583,8 @@ private fun PlayerCard(state: DuoHomeUiState) {
     }
 }
 
-/** The four screens that decide how a player fights, one row, always reachable from the lobby. */
+/** Bốn màn hình quyết định một người chơi đánh nhau thế nào, một hàng, lúc nào cũng tới được từ
+ * phòng chờ. */
 @Composable
 private fun GameEntryRow(
     onOpenClasses: () -> Unit,
@@ -622,11 +625,11 @@ private fun GameEntry(symbol: String, label: String, onClick: () -> Unit, modifi
 }
 
 /**
- * The empty-energy dialog.
+ * Hộp thoại hết năng lượng.
  *
- * It exists to name the way out. Energy trickles back at one point every thirty minutes, but a
- * lesson gives two immediately -- so the primary action here is to go and study, and the wait is
- * the fallback rather than the message.
+ * Nó tồn tại để gọi tên đường ra. Năng lượng nhỏ giọt về ở mức một điểm mỗi ba mươi phút, nhưng
+ * một lesson thì cho hai điểm ngay lập tức -- nên hành động chính ở đây là đi học, còn việc chờ
+ * thì là phương án dự phòng chứ không phải thông điệp.
  */
 @Composable
 private fun OutOfEnergyDialog(onDismiss: () -> Unit) {
@@ -644,8 +647,8 @@ private fun OutOfEnergyDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * What the lobby already knows about the player who just walked in, in the shape the profile card
- * draws. Everything else stays at its default until the full card lands a moment later.
+ * Những gì phòng chờ đã biết về người chơi vừa bước vào, ở dạng mà card profile vẽ. Mọi thứ khác
+ * giữ giá trị mặc định cho tới khi card đầy đủ về tới một lát sau.
  */
 private fun DuoPlayerDto.asProfileSeed() = PublicProfileDto(
     id = id,

@@ -9,9 +9,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * The original web app uses Google Font "Nunito". No .ttf is bundled here, so we approximate
- * its bold, rounded look with the system "sans-serif-rounded" family (available on API 29+;
- * falls back to the default sans-serif on older devices).
+ * App web gốc dùng Google Font "Nunito". Ở đây không đóng kèm file .ttf nào, nên ta xấp xỉ cái vẻ
+ * đậm và tròn của nó bằng họ "sans-serif-rounded" của hệ thống (có từ API 29+; trên máy cũ hơn thì
+ * lùi về sans-serif mặc định).
  */
 val DuoFontFamily = FontFamily(
     Font(familyName = DeviceFontFamilyName("sans-serif-rounded"), weight = FontWeight.Normal),

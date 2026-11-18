@@ -103,8 +103,8 @@ private fun SentConfirmation(
     onEditEmail: () -> Unit,
     onEnterCodeManually: () -> Unit,
 ) {
-    // Deliberately does not confirm that [email] has an account -- saying so would turn this
-    // screen into the account-enumeration oracle the backend refuses to be.
+    // Cố ý không xác nhận rằng [email] có một tài khoản -- nói ra điều đó sẽ biến màn hình này
+    // thành đúng cái cỗ máy dò tài khoản mà backend từ chối làm.
     Text(
         text = "Nếu $email có tài khoản, một liên kết đặt lại mật khẩu đã được gửi tới hộp thư " +
             "đó. Liên kết hết hạn sau 15 phút.",
@@ -123,8 +123,8 @@ private fun SentConfirmation(
     TextButton(onClick = onEditEmail) {
         Text("Nhập email khác")
     }
-    // The link only opens the app if the email is read on this phone; on a desktop the token
-    // has to make the trip by hand.
+    // Cái link chỉ mở được app nếu email được đọc trên chính chiếc điện thoại này; trên máy tính
+    // thì cái token phải tự đi bộ sang.
     TextButton(onClick = onEnterCodeManually) {
         Text("Đã có mã đặt lại? Nhập tại đây")
     }

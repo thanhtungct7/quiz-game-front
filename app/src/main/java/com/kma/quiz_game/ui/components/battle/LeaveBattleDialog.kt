@@ -7,13 +7,12 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
 
 /**
- * Confirms walking out of a lesson battle.
+ * Xác nhận việc bỏ đi khỏi một battle trong bài học.
  *
- * Separate from [com.kma.quiz_game.ui.components.duo.ForfeitDialog] because the stakes are the
- * opposite: quitting a duo match is scored as a loss and costs rating, while quitting a battle
- * costs only the battle. The wording says so plainly -- the answers already given keep the
- * progress they earned, and a player who thinks otherwise will grind a lesson they had already
- * finished.
+ * Tách khỏi [com.kma.quiz_game.ui.components.duo.ForfeitDialog] vì mức đặt cược thì trái ngược:
+ * bỏ dở một match duo bị tính là một lần thua và mất rating, còn bỏ dở một battle thì chỉ mất
+ * chính cái battle đó. Phần chữ nói thẳng điều đó ra -- những câu trả lời đã đưa ra vẫn giữ phần
+ * tiến độ chúng kiếm được, mà một người chơi nghĩ khác đi sẽ cày lại một lesson họ vốn đã xong.
  */
 @Composable
 fun LeaveBattleDialog(

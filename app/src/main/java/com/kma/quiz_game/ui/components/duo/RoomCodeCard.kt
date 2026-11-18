@@ -32,9 +32,9 @@ import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The 6-character friend-room code, big enough to read out loud.
+ * Mã phòng bạn bè 6 ký tự, đủ to để đọc to lên được.
  *
- * The alphabet deliberately excludes I, O, 0 and 1, so there is nothing ambiguous to dictate.
+ * Bộ chữ cố ý loại I, O, 0 và 1, nên chẳng có gì nhập nhằng để mà đọc cho nhau.
  */
 @Composable
 fun RoomCodeCard(roomCode: String, modifier: Modifier = Modifier) {
@@ -65,8 +65,8 @@ fun RoomCodeCard(roomCode: String, modifier: Modifier = Modifier) {
         )
         TextButton(
             onClick = {
-                // From Android 13 the system shows its own "copied" confirmation, so there is
-                // nothing for the app to add here.
+                // Từ Android 13 thì hệ thống tự hiện thông báo "đã sao chép" của nó, nên app
+                // chẳng có gì để thêm ở đây.
                 context.getSystemService(ClipboardManager::class.java)
                     ?.setPrimaryClip(ClipData.newPlainText("room code", roomCode))
             },

@@ -10,15 +10,15 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
 /**
- * Turns a picked image into something worth uploading.
+ * Biến một ảnh vừa chọn thành thứ đáng để tải lên.
  *
- * A photo straight off the camera is several megabytes and thousands of pixels wide, and it is
- * displayed at 96dp. Every byte of that costs Drive quota on the server and battery on the way
- * up, so it is downscaled here rather than server-side -- which also keeps the backend free of
- * an image library.
+ * Ảnh vừa chụp từ camera nặng vài megabyte và rộng hàng nghìn pixel, trong khi nó được hiển thị ở
+ * 96dp. Từng byte đó đều tốn quota Drive trên server và tốn pin trên đường đi lên, nên ảnh được
+ * thu nhỏ ở đây chứ không phải phía server -- nhờ vậy backend cũng không cần đến một thư viện xử
+ * lý ảnh.
  *
- * [ImageDecoder] is used over [android.graphics.BitmapFactory] because it applies the EXIF
- * orientation itself; without that, photos taken in portrait upload sideways.
+ * Dùng [ImageDecoder] thay cho [android.graphics.BitmapFactory] vì nó tự áp hướng EXIF; không có
+ * cái đó, ảnh chụp dọc sẽ tải lên trong trạng thái nằm ngang.
  */
 object AvatarImage {
     const val MIME_TYPE = "image/jpeg"
@@ -37,7 +37,7 @@ object AvatarImage {
                     (info.size.height * scale).roundToInt().coerceAtLeast(1),
                 )
             }
-            // compress() cannot read a HARDWARE bitmap, which is what the decoder returns by default.
+            // compress() không đọc được bitmap HARDWARE, mà đó lại là thứ decoder trả về theo mặc định.
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
         ByteArrayOutputStream().use { output ->

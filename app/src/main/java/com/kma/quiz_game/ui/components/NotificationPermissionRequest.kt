@@ -19,13 +19,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Offers push notifications, once, the first time [ask] is true -- after a won battle, when a
- * reminder to keep the streak going has started to mean something, rather than at sign-in. The
- * reason comes first; the system dialog only opens for a learner who says yes to it.
+ * Mời bật push notification, đúng một lần, ở lần đầu [ask] là true -- sau một battle thắng, khi
+ * một lời nhắc giữ chuỗi ngày đã bắt đầu có ý nghĩa, chứ không phải lúc đăng nhập. Lý do đi trước;
+ * hộp thoại hệ thống chỉ mở ra cho người học nào đồng ý với lý do đó.
  *
- * Recorded as asked whichever way the learner answers: the offer should not come back after every
- * lesson. One who declines turns it on later from system settings. Not offered at all when the
- * build has no Firebase project, since nothing would be sent.
+ * Được ghi nhận là đã hỏi bất kể người học trả lời thế nào: lời mời không nên quay lại sau mỗi
+ * lesson. Người từ chối thì bật nó sau trong cài đặt hệ thống. Không mời gì cả khi bản build không
+ * có Firebase project, vì sẽ chẳng có gì được gửi đi.
  */
 @Composable
 fun NotificationPermissionRequest(pushRepository: PushRepository, ask: Boolean) {

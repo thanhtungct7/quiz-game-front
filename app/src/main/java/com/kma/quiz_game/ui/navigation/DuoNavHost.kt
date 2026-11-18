@@ -47,10 +47,10 @@ import com.kma.quiz_game.ui.screens.quests.DailyQuestsScreen
 import kotlinx.coroutines.launch
 
 /**
- * The signed-in app.
+ * Phần app ở trạng thái đã đăng nhập.
  *
- * [pushRoute] is where a tapped push notification asked to go, followed once and then reported
- * back through [onPushRouteConsumed] so it is not followed again on recomposition.
+ * [pushRoute] là nơi một push notification được bấm muốn đi tới, đi theo một lần rồi báo lại qua
+ * [onPushRouteConsumed] để nó không bị đi theo lần nữa lúc recomposition.
  */
 @Composable
 fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {}) {
@@ -63,9 +63,9 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
         currentDestination?.hierarchy?.any { it.hasRoute(item.destination::class) } == true
     }
 
-    // Signed in from here on: tell the server where to reach this install. Best effort; the app
-    // works the same without push. Permission is asked later, after a won battle: see
-    // [BattleResultScreen].
+    // Từ đây trở đi là đã đăng nhập: nói cho server biết nơi liên lạc với bản cài này. Cố gắng hết
+    // sức thôi; app vẫn chạy y thế khi không có push. Quyền thì được xin sau, sau một battle thắng:
+    // xem [BattleResultScreen].
     LaunchedEffect(Unit) { app.pushRepository.syncToken() }
 
     Scaffold(
@@ -99,7 +99,7 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
         ) {
             composable<Destination.Learn> {
                 LearnScreen(
-                    // A gate on the path is a monster now.
+                    // Một cửa ải trên lộ trình giờ là một monster.
                     onLessonClick = { lessonId -> navController.navigate(Destination.Battle(lessonId)) },
                     onStartBenchmark = { capLevel ->
                         navController.navigate(Destination.BenchmarkExam(capLevel))
@@ -137,7 +137,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 ConversationChatScreen(
                     sessionId = route.sessionId,
                     onBack = { navController.popBackStack() },
-                    // A finished conversation takes no more lines, so Back from the feedback skips it.
+                    // Một cuộc hội thoại đã xong thì không nhận thêm câu nào, nên Back từ phần
+                    // nhận xét sẽ bỏ qua nó.
                     onFinished = { sessionId ->
                         navController.navigate(Destination.ConversationFeedback(sessionId)) {
                             popUpTo<Destination.ConversationChat> { inclusive = true }
@@ -156,7 +157,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                         }
                     },
                     onOtherTopics = {
-                        // Back to the list it came from, or onto a fresh one when it came from history.
+                        // Về lại cái danh sách nó đến từ đó, hoặc sang một cái mới khi nó đến từ
+                        // lịch sử.
                         if (!navController.popBackStack<Destination.ConversationTopics>(inclusive = false)) {
                             navController.navigate(Destination.ConversationTopics) {
                                 popUpTo<Destination.ConversationFeedback> { inclusive = true }
@@ -170,7 +172,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
             }
             composable<Destination.Duo> {
                 DuoHomeScreen(
-                    // The socket decides when a match exists, so the lobby only signals it here.
+                    // Socket mới quyết định khi nào một match tồn tại, nên phòng chờ chỉ phát tín
+                    // hiệu ở đây.
                     onMatchStarting = { navController.navigateToMatch() },
                     onOpenHistory = { navController.navigate(Destination.DuoHistory) },
                     onOpenClasses = { navController.navigate(Destination.GameClass) },
@@ -183,8 +186,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 DuoMatchScreen(
                     onFinished = { navController.replaceMatchWith(Destination.DuoResult) },
                     onLeft = { navController.replaceMatchWith(Destination.Duo) },
-                    // An empty skill dock is the one place a player learns the bar exists at all,
-                    // so it opens the loadout *over* the match rather than leaving it.
+                    // Một thanh skill rỗng là chỗ duy nhất một người chơi biết được rằng cái thanh
+                    // đó tồn tại, nên nó mở loadout *chồng lên* match chứ không rời match.
                     onOpenLoadout = { navController.navigate(Destination.GameLoadout) },
                 )
             }
@@ -209,7 +212,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 )
             }
             composable<Destination.Profile> {
-                // Editing is a sheet inside this screen now, not a route: see [EditProfileSheet].
+                // Việc chỉnh sửa giờ là một sheet bên trong màn hình này, không phải một route:
+                // xem [EditProfileSheet].
                 MyProfileScreen(onLogout = { coroutineScope.launch { app.logout() } })
             }
             composable<Destination.Shop> {
@@ -234,8 +238,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 val route = entry.toRoute<Destination.BenchmarkExam>()
                 BenchmarkExamScreen(
                     capLevel = route.capLevel,
-                    // Back to the path either way. A pass has already updated the cached game
-                    // profile, so the banner it came from is gone by the time it redraws.
+                    // Đằng nào cũng về lại lộ trình. Một lần đỗ thì đã cập nhật game profile trong
+                    // cache rồi, nên cái banner nó đến từ đó đã mất vào lúc màn hình vẽ lại.
                     onExit = { navController.popBackStack() },
                 )
             }
@@ -265,21 +269,21 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
             }
         }
 
-        // After NavHost in the same content, so its graph is in place by the time this runs.
-        // Opened like a bottom-bar tap: the tab the push names, with the back stack of the others
-        // saved rather than dropped.
+        // Đặt sau NavHost trong cùng phần content, để graph của nó đã tại chỗ vào lúc đoạn này
+        // chạy. Mở ra như một cú bấm thanh dưới: tab mà push gọi tên, với back stack của các tab
+        // khác được lưu lại chứ không bỏ đi.
         LaunchedEffect(pushRoute) {
             val route = pushRoute ?: return@LaunchedEffect
             navController.navigateToTab(route.destination())
-            // The quest screen is not a tab: it opens over the tab it is reached from, so Back
-            // lands on the path rather than out of the app.
+            // Màn hình nhiệm vụ không phải một tab: nó mở chồng lên cái tab mà nó được tới từ đó,
+            // nên Back rơi vào lộ trình chứ không rơi ra khỏi app.
             if (route == PushRoute.QUESTS) navController.navigate(Destination.DailyQuests)
             onPushRouteConsumed()
         }
     }
 }
 
-/** The tab a push opens. */
+/** Tab mà một push mở ra. */
 private fun PushRoute.destination(): Destination = when (this) {
     PushRoute.LEARN, PushRoute.QUESTS -> Destination.Learn
     PushRoute.LEADERBOARD -> Destination.Leaderboard
@@ -295,12 +299,12 @@ private fun NavController.navigateToTab(destination: Destination) {
     }
 }
 
-/** The lobby can fire this more than once as the phase settles; [launchSingleTop] keeps it to one. */
+/** Phòng chờ có thể bắn cái này hơn một lần khi pha đang ổn định dần; [launchSingleTop] giữ nó còn một. */
 private fun NavController.navigateToMatch() {
     navigate(Destination.DuoMatch) { launchSingleTop = true }
 }
 
-/** A finished or abandoned match must not be reachable with Back. */
+/** Một match đã xong hoặc bị bỏ dở thì không được còn với tới được bằng Back. */
 private fun NavController.replaceMatchWith(destination: Destination) {
     navigate(destination) {
         popUpTo(Destination.DuoMatch) { inclusive = true }
@@ -308,7 +312,7 @@ private fun NavController.replaceMatchWith(destination: Destination) {
     }
 }
 
-/** A finished battle must not be reachable with Back. */
+/** Một battle đã xong thì không được còn với tới được bằng Back. */
 private fun NavController.replaceBattleWith(destination: Destination) {
     navigate(destination) {
         popUpTo<Destination.Battle> { inclusive = true }

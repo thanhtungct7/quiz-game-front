@@ -34,36 +34,37 @@ class LearnViewModel(
 ) : ViewModel() {
 
     /**
-     * Today's quests for the banner above the path. Its own flow rather than a field of
-     * [uiState]: that `combine` is already at its five-flow limit, and the banner changes on a
-     * different beat -- after a claim, not after a sync.
+     * Nhiệm vụ hôm nay cho cái banner trên lộ trình. Là flow riêng của nó chứ không phải một
+     * trường của [uiState]: cái `combine` đó vốn đã tới giới hạn năm flow, và cái banner thì đổi
+     * theo một nhịp khác -- sau một lần nhận thưởng, không phải sau một lần đồng bộ.
      */
     val quests: StateFlow<DailyQuestsDto?> = questRepository.today
 
-    /** Cache-first: whatever was stored on the last run is on screen before any request goes out. */
+    /** Cache trước: bất cứ thứ gì đã lưu từ lần chạy trước đều có trên màn hình trước khi một
+     * request nào kịp đi ra. */
     private val tree: StateFlow<CourseTree?> = learnRepository.observeTree()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val progressByLesson = MutableStateFlow<Map<String, LessonProgressDto>>(emptyMap())
 
-    /** Which monster guards each gate, and which gates are already down. One request for the whole
-     * course; an empty map simply draws the old path, so a PvE outage never hides the lessons. */
+    /** Monster nào canh mỗi cửa ải, và những cửa ải nào đã bị hạ. Một request cho cả khoá học; một
+     * map rỗng thì đơn giản là vẽ lộ trình như cũ, nên một lần PvE gián đoạn không bao giờ ẩn các lesson. */
     private val monstersByLesson = MutableStateFlow<Map<String, CourseMonsterDto>>(emptyMap())
     private val isSyncing = MutableStateFlow(true)
     private val errorMessage = MutableStateFlow<String?>(null)
 
-    /** The three flows the path itself is built from, folded first: `combine` only has a typed
-     * overload up to five, and the path deserves the readable half of the budget. */
+    /** Ba flow mà bản thân lộ trình được dựng từ đó, gộp trước: `combine` chỉ có nạp chồng giữ
+     * nguyên kiểu tới năm, và lộ trình thì xứng đáng phần dễ đọc của cái ngân sách đó. */
     private val path = combine(tree, progressByLesson, monstersByLesson) { courseTree, progress, monsters ->
         courseTree?.let { toUnitUi(it, progress, monsters) }.orEmpty() to (courseTree != null)
     }
 
     /**
-     * The two standings the header strip reads, folded together for the same budget reason.
+     * Hai vị thế mà dải header đọc, gộp lại với nhau vì cùng cái lý do ngân sách đó.
      *
-     * They are separate endpoints and neither subsumes the other: the aggregated card carries the
-     * level and CEFR band on show, while the game profile is the only thing that knows whether
-     * that level is being *held* at a cap.
+     * Chúng là hai endpoint riêng và không cái nào bao gồm cái kia: card tổng hợp mang theo level
+     * và bậc CEFR đang hiện, còn game profile là thứ duy nhất biết liệu cái level đó có đang bị
+     * *giữ* lại ở một mốc trần hay không.
      */
     private val standing = combine(
         profileRepository.selfProfile,
@@ -74,11 +75,11 @@ class LearnViewModel(
         path,
         isSyncing,
         errorMessage,
-        // The header strip's level and band. Shared with the profile tab through the repositories,
-        // so a level gained mid-session shows up here without this screen asking again.
+        // Level và bậc của dải header. Dùng chung với tab profile qua các repository, nên một level
+        // kiếm được giữa phiên sẽ hiện ra ở đây mà màn hình này không phải hỏi lại.
         standing,
-        // Fifth and last: `combine`'s typed overload stops at five, and this is the cheapest of
-        // them -- one boolean off DataStore, which is also what dismissing the dialog writes.
+        // Thứ năm và là cuối: nạp chồng giữ nguyên kiểu của `combine` dừng ở năm, và đây là cái rẻ
+        // nhất trong số đó -- một boolean lấy từ DataStore, mà đó cũng là thứ việc đóng hộp thoại ghi vào.
         settingsStore.hasSeenLearnIntro,
     ) { (units, hasTree), syncing, error, (card, game), introSeen ->
         LearnUiState(
@@ -96,41 +97,42 @@ class LearnViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LearnUiState())
 
     /**
-     * The one-off header explanation has been read.
+     * Lời giải thích một lần cho header đã được đọc.
      *
-     * Written to the store rather than to local state: the flow above is what clears the dialog,
-     * so there is one source of truth and a second screen cannot disagree with it.
+     * Ghi vào store chứ không vào state cục bộ: chính cái flow ở trên mới là thứ xoá hộp thoại đó,
+     * nên có đúng một nguồn chân lý và một màn hình thứ hai không thể bất đồng với nó.
      */
     fun dismissIntro() {
         viewModelScope.launch { settingsStore.markLearnIntroSeen() }
     }
 
     /**
-     * Revalidate the cached path and reload progress.
+     * Kiểm tra lại lộ trình đang cache và tải lại tiến độ.
      *
-     * Called every time the screen enters composition -- including on the way back from a lesson,
-     * which is what keeps the completed/active markers current. Cheap: an unchanged path costs a
-     * single 304, and progress is one request covering the whole course.
+     * Gọi mỗi lần màn hình vào composition -- kể cả trên đường về từ một lesson, mà đó là thứ giữ
+     * cho các dấu hoàn thành/đang học là mới. Rẻ: một lộ trình không đổi chỉ tốn một lần 304, và
+     * tiến độ là một request phủ cả khoá học.
      */
     fun sync() {
         viewModelScope.launch {
             isSyncing.value = true
-            // Best effort, like the monster map below: the path draws fine without a level chip.
+            // Cố gắng hết sức, như cái bản đồ monster bên dưới: lộ trình vẽ ra vẫn tốt khi không
+            // có một cái chip level.
             profileRepository.refreshSelfProfile()
-            // The only source of `pendingBenchmarkLevel`, and it changes the moment an exam is
-            // passed -- so the banner clears on the way back from one without a manual reload.
+            // Nguồn duy nhất của `pendingBenchmarkLevel`, và nó đổi ngay khi một bài thi được vượt
+            // qua -- nên cái banner tự hết trên đường về từ một bài thi mà không cần tải lại tay.
             gameRepository.refreshProfile()
-            // Best effort too: a battle just finished may have moved a quest, and the banner is
-            // the first place the learner lands afterwards.
+            // Cũng cố gắng hết sức: một battle vừa xong có thể đã dịch một nhiệm vụ, và cái banner
+            // là chỗ đầu tiên người học rơi vào sau đó.
             questRepository.refresh()
             val result = learnRepository.refreshTree()
             errorMessage.value = result.exceptionOrNull()?.toUserMessage()
-            // Even a failed refresh leaves the cached tree, which still names the course.
+            // Kể cả một lần làm mới thất bại thì cái cây trong cache vẫn còn, và nó vẫn gọi tên khoá học.
             val courseId = result.getOrNull() ?: tree.value?.courseId
             if (courseId != null) {
                 progressByLesson.value = learnRepository.loadProgress(courseId)
-                // Best effort: the path is drawable without it, so a failure here is not an error
-                // the learner has to see.
+                // Cố gắng hết sức: lộ trình vẫn vẽ được mà không có nó, nên một thất bại ở đây
+                // không phải một lỗi mà người học phải thấy.
                 battleRepository.courseMonsters(courseId).onSuccess { map ->
                     monstersByLesson.value = map.lessons.associateBy { it.lessonId }
                 }
@@ -141,14 +143,14 @@ class LearnViewModel(
 }
 
 /**
- * Walks the whole course in path order, not unit by unit. A COMPLETED lesson is COMPLETE; a lesson
- * that is not is ACTIVE when it opens the path or the lesson before it is completed, and LOCKED
- * otherwise.
+ * Đi qua cả khoá học theo thứ tự lộ trình, không phải theo từng unit. Một lesson COMPLETED thì là
+ * COMPLETE; một lesson không phải thế thì là ACTIVE khi nó mở đầu lộ trình hoặc khi lesson trước nó
+ * đã hoàn thành, còn lại thì LOCKED.
  *
- * Judging each lesson by its predecessor, rather than locking everything after the first gap, is
- * what lets new units be woven into the path: a learner who is past the point where they land
- * finds their opening lesson ACTIVE, and every lesson they already finished further on stays
- * COMPLETE instead of disappearing behind a padlock.
+ * Xét mỗi lesson theo cái đứng trước nó, chứ không khoá mọi thứ sau khoảng trống đầu tiên, chính
+ * là thứ cho phép dệt các unit mới vào lộ trình: một người học đã đi qua điểm mà chúng rơi vào sẽ
+ * thấy lesson mở đầu của mình là ACTIVE, và mọi lesson họ đã xong ở xa hơn thì vẫn COMPLETE chứ
+ * không biến mất sau một cái ổ khoá.
  */
 internal fun toUnitUi(
     tree: CourseTree,

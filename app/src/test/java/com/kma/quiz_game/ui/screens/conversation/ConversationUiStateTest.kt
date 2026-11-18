@@ -19,7 +19,8 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** The rules the chat screen draws from: what may be sent, and how server answers fold into the lines. */
+/** Các luật mà màn hình chat vẽ theo: được phép gửi gì, và các câu trả lời của server gộp vào các
+ * dòng ra sao. */
 class ConversationUiStateTest {
 
     private val scenario = ScenarioDto(

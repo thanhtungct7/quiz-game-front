@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 data class LoadoutUiState(
     val isLoading: Boolean = true,
     val owned: List<SkillNodeDto> = emptyList(),
-    /** The draft bar, in slot order. Saved only when the player asks. */
+    /** Thanh skill nháp, theo thứ tự ô. Chỉ được lưu khi người chơi yêu cầu. */
     val selectedIds: List<String> = emptyList(),
     val savedIds: List<String> = emptyList(),
     val isSaving: Boolean = false,
@@ -27,16 +27,16 @@ data class LoadoutUiState(
 
     fun selected(): List<SkillNodeDto> = selectedIds.mapNotNull { id -> owned.firstOrNull { it.id == id } }
 
-    /** What a full bar would cost to fire in one round -- the only number worth pre-computing. */
+    /** Một thanh đầy sẽ tốn bao nhiêu để bắn hết trong một vòng -- con số duy nhất đáng tính trước. */
     val totalManaCost: Int get() = selected().sumOf { it.manaCost }
 }
 
 /**
- * The equipped bar: three skills out of everything owned.
+ * Thanh skill đang trang bị: ba skill trong số mọi thứ đang sở hữu.
  *
- * Edited as a draft and saved explicitly rather than written on each tap. Swapping a bar is
- * several taps -- take one off, put two on -- and a server round trip per tap would leave a
- * half-built bar live in a match the player may be about to start.
+ * Được chỉnh dưới dạng bản nháp và lưu một cách tường minh chứ không ghi ở mỗi cú bấm. Đổi một
+ * thanh là vài cú bấm -- tháo một cái ra, gắn hai cái vào -- và một lượt đi về server cho mỗi cú
+ * bấm sẽ để một thanh dựng nửa vời có hiệu lực trong một match mà người chơi có thể sắp bắt đầu.
  */
 class LoadoutViewModel(private val gameRepository: GameRepository) : ViewModel() {
 
@@ -53,8 +53,8 @@ class LoadoutViewModel(private val gameRepository: GameRepository) : ViewModel()
             gameRepository.skillTree()
                 .onSuccess { tree ->
                     val owned = tree.skills.filter { it.owned }
-                    // The tree already says which slot each skill sits in, so the draft starts
-                    // from the server's own ordering rather than from the loadout call.
+                    // Cây skill vốn đã nói mỗi skill ngồi ở ô nào, nên bản nháp bắt đầu từ chính
+                    // thứ tự của server chứ không từ lời gọi loadout.
                     val equipped = owned
                         .filter { it.equippedSlot != null }
                         .sortedBy { it.equippedSlot }
@@ -74,7 +74,7 @@ class LoadoutViewModel(private val gameRepository: GameRepository) : ViewModel()
         }
     }
 
-    /** Tapping an equipped skill takes it off; tapping a spare puts it on if there is room. */
+    /** Bấm một skill đã trang bị là tháo nó ra; bấm một skill dự bị là gắn nó vào nếu còn chỗ. */
     fun toggle(node: SkillNodeDto) {
         _uiState.update { state ->
             val current = state.selectedIds

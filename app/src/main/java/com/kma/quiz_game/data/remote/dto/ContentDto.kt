@@ -27,11 +27,11 @@ data class LessonDto(
 )
 
 /**
- * The whole learn path in one payload, served by `GET courses/{id}/tree` with an ETag.
+ * Toàn bộ lộ trình học trong một payload, do `GET courses/{id}/tree` phục vụ kèm một ETag.
  *
- * Replaces walking `/courses` -> `/courses/{id}/units` -> `/units/{id}/lessons`, which cost one
- * request per unit on every app launch. Bank lessons (the imported question overflow) are not
- * part of it.
+ * Thay cho việc đi lần lượt `/courses` -> `/courses/{id}/units` -> `/units/{id}/lessons`, cách
+ * vốn tốn một request cho mỗi unit ở mỗi lần mở app. Các lesson dạng bank (phần câu hỏi nhập vào
+ * bị tràn ra) không thuộc về nó.
  */
 @Serializable
 data class CourseTreeDto(
@@ -65,7 +65,7 @@ data class PassageDto(
     val levelGrade: String? = null,
 )
 
-/** Learner-facing option -- the backend never sends which option is correct. */
+/** Option ở dạng người học thấy -- backend không bao giờ gửi kèm option nào là đúng. */
 @Serializable
 data class ChallengeOptionDto(
     val id: String,
@@ -76,16 +76,16 @@ data class ChallengeOptionDto(
 )
 
 /**
- * How an answer is given, which is also how it is graded.
+ * Câu trả lời được đưa ra bằng cách nào, mà đó cũng là cách nó được chấm.
  *
- * SELECT and ASSIST are single-choice. ORDER ("ghép câu") is not: every option is one word tile of
- * a single sentence, all of them belong in the answer, and what is graded is the *sequence* they
- * are laid down in. The backend serves an ORDER challenge's tiles pre-shuffled -- their
- * [ChallengeOptionDto.orderIndex] is a display position, not the solution.
+ * SELECT và ASSIST là chọn một. ORDER ("ghép câu") thì không: mỗi option là một ô từ của cùng một
+ * câu, tất cả đều thuộc về đáp án, và thứ được chấm là *trình tự* chúng được xếp xuống. Backend
+ * phục vụ các ô của một challenge ORDER ở dạng đã xáo trước --
+ * [ChallengeOptionDto.orderIndex] của chúng là vị trí hiển thị, không phải đáp án.
  */
 enum class ChallengeTypeDto { SELECT, ASSIST, ORDER }
 
-/** Learner-facing challenge -- correctness is only ever revealed via ProgressApi.checkAnswer. */
+/** Challenge ở dạng người học thấy -- tính đúng sai chỉ được tiết lộ qua ProgressApi.checkAnswer. */
 @Serializable
 data class ChallengeDto(
     val id: String,

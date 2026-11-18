@@ -19,8 +19,9 @@ import androidx.compose.ui.window.Dialog
 import com.kma.quiz_game.ui.theme.ShapeXxl
 
 /**
- * Shared shell for the app's mascot modals (exit, practice, leaving a battle, forfeiting a match):
- * a centered mascot illustration, a title, a description, and stacked full-width actions.
+ * Lớp vỏ dùng chung cho các modal có linh vật của app (thoát, luyện tập, rời một battle, bỏ dở một
+ * match): một hình linh vật ở giữa, một tiêu đề, một đoạn mô tả, và các nút hành động xếp dọc
+ * chiếm hết chiều rộng.
  */
 @Composable
 fun BaseMascotDialog(

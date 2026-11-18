@@ -4,8 +4,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 
 /**
- * What the manifest points at. Nothing here but the widget it hosts -- the receiver exists because
- * the framework needs a `BroadcastReceiver` for `APPWIDGET_UPDATE`, and Glance handles the rest.
+ * Thứ mà manifest trỏ tới. Ở đây chẳng có gì ngoài cái widget nó chứa -- receiver tồn tại vì
+ * framework cần một `BroadcastReceiver` cho `APPWIDGET_UPDATE`, còn lại thì Glance lo.
  */
 class StreakWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = StreakWidget()

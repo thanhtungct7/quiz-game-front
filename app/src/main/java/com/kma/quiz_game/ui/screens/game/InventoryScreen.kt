@@ -49,19 +49,19 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.ShapeXl
 
 /**
- * Equipment: three slots, and the chests that filled them.
+ * Trang bị: ba ô, và những cái hòm đã lấp chúng.
  *
- * The totals card sits above the slots because it is the only thing here with any effect at all
- * -- an item's own numbers matter only through the capped total the next payout is worked out
- * from. Skins bought in the shop land here too, in the collection below the slots.
+ * Card tổng ngồi trên các ô vì nó là thứ duy nhất ở đây có tác dụng gì -- các con số của riêng một
+ * vật phẩm chỉ có ý nghĩa thông qua phần tổng bị chặn trần mà lần trả thưởng kế tiếp được tính ra
+ * từ đó. Skin mua ở shop cũng rơi vào đây, trong bộ sưu tập bên dưới các ô.
  */
 @Composable
 fun InventoryScreen(onPlayDuo: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: InventoryViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
 
-    // Re-read on every visit: a purchase in the Cửa hàng tab adds to this collection, and the
-    // view model survives the tab swap that would otherwise have reloaded it.
+    // Đọc lại ở mỗi lần vào: một lần mua trong tab Cửa hàng là thêm vào bộ sưu tập này, mà view
+    // model thì sống sót qua cú đổi tab vốn sẽ tải lại nó.
     LaunchedEffect(Unit) { viewModel.load() }
 
     Column(
@@ -140,8 +140,9 @@ fun InventoryScreen(onPlayDuo: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * One empty state for the whole wardrobe rather than an empty line under each of the three slots,
- * and a way to a match as its action: a reload never fills an empty wardrobe, a chest does.
+ * Một trạng thái rỗng duy nhất cho cả tủ đồ chứ không phải một dòng rỗng dưới từng ô trong ba ô, và
+ * lấy đường vào một match làm hành động của nó: tải lại thì không bao giờ lấp đầy một cái tủ rỗng,
+ * một cái hòm thì có.
  */
 @Composable
 private fun EmptyWardrobe(onPlayDuo: () -> Unit) {
@@ -186,7 +187,7 @@ private fun SectionTitle(title: String) {
     )
 }
 
-/** A skin is worn, not equipped: no slot, no bonus, and only one on at a time. */
+/** Một skin thì được mặc, không phải được trang bị: không ô nào, không bonus nào, và mỗi lần chỉ một cái. */
 @Composable
 private fun SkinRow(item: ItemDto, worn: Boolean, onClick: () -> Unit) {
     val color = rarityColor(item.rarity)
@@ -281,7 +282,8 @@ private fun ItemRow(item: ItemDto, onClick: () -> Unit) {
     }
 }
 
-/** Only the numbers this item actually moves -- a zero bonus is left out rather than shown as +0. */
+/** Chỉ những con số mà vật phẩm này thực sự dịch được -- một bonus bằng không thì bỏ ra chứ không
+ * hiện thành +0. */
 private fun ItemDto.bonusLine(): String {
     val parts = buildList {
         if (bonusExpPermille != 0) add("+${percent(bonusExpPermille)} EXP")

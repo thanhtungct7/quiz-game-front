@@ -13,10 +13,11 @@ import com.kma.quiz_game.data.remote.toAbsoluteMediaUrl
 import com.kma.quiz_game.ui.components.duo.InitialsAvatar
 
 /**
- * A player's avatar: their picture when they have one, their initial when they don't.
+ * Avatar của một người chơi: ảnh của họ khi có, chữ cái đầu của họ khi không.
  *
- * [InitialsAvatar] does double duty as the placeholder and the error state, so a slow or
- * failed load degrades into the same circle the user would have had anyway rather than a gap.
+ * [InitialsAvatar] làm hai việc một lúc, vừa là chỗ giữ tạm vừa là trạng thái lỗi, nên một lần
+ * tải chậm hay thất bại sẽ hạ xuống thành đúng cái vòng tròn mà đằng nào người dùng cũng sẽ có,
+ * chứ không phải một khoảng trống.
  */
 @Composable
 fun UserAvatar(

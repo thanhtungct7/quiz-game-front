@@ -52,11 +52,12 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * One earned badge, as the identity card's overview shows it.
+ * Một badge đã đạt, theo cách tab tổng quan của card danh tính hiện nó ra.
  *
- * The artwork is chosen from `icon_code` rather than from `code`, which is what lets the server
- * add an achievement without the app shipping first: a new code the catalog grew lands on the
- * fallback star and still reads as a badge. Same rule the arena follows for a monster's `art_code`.
+ * Hình vẽ được chọn theo `icon_code` chứ không theo `code`, và đó là thứ cho phép server thêm một
+ * thành tích mà không cần app ra bản mới trước: một code mới mà danh mục mọc thêm sẽ rơi xuống
+ * ngôi sao dự phòng và vẫn đọc ra là một badge. Cùng cái luật mà đấu trường áp cho `art_code` của
+ * một monster.
  */
 @Composable
 fun AchievementBadge(
@@ -97,11 +98,11 @@ fun AchievementBadge(
 }
 
 /**
- * A badge on the shelf, earned or not.
+ * Một badge trên giá, đã đạt hay chưa.
  *
- * An unearned badge is drawn greyed with its progress bar rather than hidden, because the bar is
- * the only thing on this screen that says what to do next. Hidden achievements never reach the
- * client at all until they are unlocked, so nothing here spoils one.
+ * Một badge chưa đạt thì vẽ xám kèm thanh tiến độ của nó chứ không ẩn đi, vì cái thanh đó là thứ
+ * duy nhất trên màn hình này nói nên làm gì tiếp. Thành tích ẩn thì không bao giờ tới được client
+ * cho tới khi được mở, nên ở đây không có gì làm lộ cái nào cả.
  */
 @Composable
 fun AchievementProgressRow(item: AchievementProgressDto, modifier: Modifier = Modifier) {
@@ -182,7 +183,7 @@ fun AchievementProgressRow(item: AchievementProgressDto, modifier: Modifier = Mo
     }
 }
 
-/** The ten `icon_code`s in `services/game/catalog.py`, and a star for anything it grows later. */
+/** Mười `icon_code` trong `services/game/catalog.py`, và một ngôi sao cho bất cứ cái nào nó mọc thêm về sau. */
 fun achievementIcon(iconCode: String): ImageVector = when (iconCode.uppercase()) {
     "LEVEL" -> Icons.Filled.MilitaryTech
     "CROWN" -> Icons.Filled.WorkspacePremium
@@ -197,8 +198,8 @@ fun achievementIcon(iconCode: String): ImageVector = when (iconCode.uppercase())
     else -> Icons.Filled.Star
 }
 
-/** The four categories of `models/game/achievement.py`, colour-matched to the screens they came
- * from: study green, ladder red, monsters purple, levelling blue. */
+/** Bốn nhóm của `models/game/achievement.py`, khớp màu với những màn hình chúng đến từ đó: học tập
+ * xanh lá, bảng xếp hạng đỏ, monster tím, lên cấp xanh dương. */
 fun categoryColor(category: String): Color = when (category.uppercase()) {
     AchievementCategory.PROGRESSION -> Sky500
     AchievementCategory.LEARNING -> Green500

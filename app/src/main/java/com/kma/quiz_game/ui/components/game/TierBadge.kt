@@ -24,11 +24,11 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The rank tier, derived on the server from the rating so the two can never disagree.
+ * Bậc rank, suy ra trên server từ rating nên hai thứ không bao giờ có thể bất đồng.
  *
- * The tier arrives as a raw string rather than an enum, so an unknown value has to render as
- * *something*: it falls through to the bronze styling with the server's own word, which is wrong
- * but readable, rather than crashing or vanishing.
+ * Bậc về dưới dạng chuỗi thô chứ không phải enum, nên một giá trị lạ vẫn phải vẽ ra *một thứ gì
+ * đó*: nó rơi xuống kiểu dáng đồng và dùng chính cái chữ của server, vừa sai nhưng vẫn đọc được,
+ * thay vì làm sập hoặc biến mất.
  */
 @Composable
 fun TierBadge(
@@ -61,7 +61,7 @@ fun TierBadge(
 
 data class TierStyle(val label: String, val symbol: String, val color: Color)
 
-/** The six tiers of `app/services/game/season.py`, in Vietnamese as the ladder names them. */
+/** Sáu bậc của `app/services/game/season.py`, bằng tiếng Việt đúng như bảng xếp hạng gọi chúng. */
 fun tierStyle(tier: String): TierStyle = when (tier.uppercase()) {
     "SILVER" -> TierStyle("Bạc", "🥈", Neutral500)
     "GOLD" -> TierStyle("Vàng", "🥇", Orange400)

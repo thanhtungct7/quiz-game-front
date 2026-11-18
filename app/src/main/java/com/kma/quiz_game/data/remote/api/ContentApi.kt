@@ -11,17 +11,17 @@ import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Read-only course content, unauthenticated on the backend. */
+/** Nội dung khoá học chỉ để đọc, phía backend không cần xác thực. */
 interface ContentApi {
     @GET("courses")
     suspend fun getCourses(): List<CourseDto>
 
     /**
-     * The whole learn path -- course, units and lessons -- in one call.
+     * Toàn bộ lộ trình học -- khoá, unit và lesson -- trong một lời gọi.
      *
-     * Pass the ETag stored next to the cached copy as [ifNoneMatch]: an unchanged course comes
-     * back as an empty 304, so a launch with a warm cache downloads nothing. Returns a [Response]
-     * rather than the body so that 304 stays visible instead of surfacing as a parse failure.
+     * Truyền ETag lưu cạnh bản cache vào [ifNoneMatch]: một khoá học không đổi sẽ về dưới dạng
+     * 304 rỗng, nên một lần mở app với cache còn ấm không tải gì cả. Trả về [Response] chứ không
+     * phải body để mã 304 vẫn hiện diện thay vì lộ ra như một lỗi parse.
      */
     @GET("courses/{courseId}/tree")
     suspend fun getCourseTree(
@@ -38,7 +38,7 @@ interface ContentApi {
     @GET("units/{unitId}/lessons")
     suspend fun getLessons(@Path("unitId") unitId: String): List<LessonDto>
 
-    /** Paged server-side; the default page covers a whole path lesson. */
+    /** Phân trang phía server; trang mặc định phủ hết một lesson trên lộ trình. */
     @GET("lessons/{lessonId}/challenges")
     suspend fun getChallenges(
         @Path("lessonId") lessonId: String,

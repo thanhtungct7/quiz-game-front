@@ -5,14 +5,15 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /**
- * Which calendar day a moment belongs to, for streak purposes.
+ * Một thời điểm thuộc về ngày nào theo lịch, xét cho mục đích chuỗi ngày.
  *
- * The offset is not the phone's: the server counts days in UTC+7 (`services/game/streak.py`,
- * `STREAK_TZ`), and a widget that used the device timezone would tell a learner abroad that their
- * streak is safe on a day the server has already closed -- or the reverse, which is worse.
+ * Độ lệch múi giờ không phải của điện thoại: server đếm ngày theo UTC+7
+ * (`services/game/streak.py`, `STREAK_TZ`), và một widget dùng múi giờ của máy sẽ nói với một
+ * người học đang ở nước ngoài rằng chuỗi ngày của họ vẫn an toàn vào một ngày server đã đóng rồi
+ * -- hoặc điều ngược lại, mà cái đó còn tệ hơn.
  *
- * Dates are stored and compared as ISO `yyyy-MM-dd` strings, the same shape the backend's
- * `last_active_date` column has, so a snapshot written by one build is still readable by the next.
+ * Ngày được lưu và so sánh dưới dạng chuỗi ISO `yyyy-MM-dd`, đúng dạng của cột `last_active_date`
+ * ở backend, nên một snapshot do bản build này ghi ra thì bản kế tiếp vẫn đọc được.
  */
 object StreakClock {
 
@@ -21,12 +22,12 @@ object StreakClock {
     fun today(nowMillis: Long): LocalDate =
         Instant.ofEpochMilli(nowMillis).atZone(ZONE).toLocalDate()
 
-    /** The hour of the learner's day, 0..23 -- what decides which line the widget shows. */
+    /** Giờ trong ngày của người học, 0..23 -- thứ quyết định widget hiện câu nào. */
     fun hourOfDay(nowMillis: Long): Int =
         Instant.ofEpochMilli(nowMillis).atZone(ZONE).hour
 
-    /** Null for a missing or malformed stored date rather than throwing: the store outlives any
-     * one build, and a bad entry must not make the widget uninflatable. */
+    /** Null với một ngày đã lưu bị thiếu hoặc hỏng dạng chứ không throw: store sống lâu hơn một
+     * bản build, và một entry xấu không được làm widget không dựng lên được. */
     fun parseOrNull(value: String?): LocalDate? =
         value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 }

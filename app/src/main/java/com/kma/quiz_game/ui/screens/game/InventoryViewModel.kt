@@ -27,10 +27,10 @@ data class InventoryUiState(
 
     fun equipped(slot: String): ItemDto? = forSlot(slot).firstOrNull { it.equipped }
 
-    /** Wearable: the only cosmetic that changes anything the player can see. */
+    /** Mặc được: món trang trí duy nhất đổi được điều gì mà người chơi thấy. */
     val skins: List<ItemDto> get() = items.filter { it.kind == ItemKind.SKIN }
 
-    /** Collectible only -- a card has nowhere to be worn, so it is listed, not offered. */
+    /** Chỉ để sưu tập -- một cái card thì chẳng có chỗ nào để mặc, nên nó được liệt kê, không được mời. */
     val cards: List<ItemDto> get() = items.filter { it.kind == ItemKind.CARD }
 
     fun isWorn(item: ItemDto): Boolean =
@@ -38,11 +38,11 @@ data class InventoryUiState(
 }
 
 /**
- * The three equipment slots and what a chest has dropped into them.
+ * Ba ô trang bị và những gì một cái hòm đã rơi vào đó.
  *
- * Equipment moves the same three numbers a class moves and nothing else, and the whole set is
- * capped server-side -- so the totals shown here are what a match will actually use, not a sum the
- * client worked out for itself.
+ * Trang bị dịch đúng ba con số mà một class dịch và không gì khác, và cả bộ thì bị chặn trần phía
+ * server -- nên các con số tổng hiện ở đây là thứ một match sẽ dùng thật, không phải một tổng mà
+ * client tự tính ra cho mình.
  */
 class InventoryViewModel(private val gameRepository: GameRepository) : ViewModel() {
 
@@ -50,10 +50,9 @@ class InventoryViewModel(private val gameRepository: GameRepository) : ViewModel
     val uiState: StateFlow<InventoryUiState> = _uiState.asStateFlow()
 
     /**
-     * Loaded by the screen on entering composition rather than here in `init`, because this view
-     * model outlives its tab: buying a skin in the neighbouring Cửa hàng tab changes what belongs
-     * in this list, and an `init`-only load would still be showing the collection as it stood
-     * before the purchase.
+     * Do màn hình tải lúc vào composition chứ không ở đây trong `init`, vì view model này sống lâu
+     * hơn cái tab của nó: mua một skin ở tab Cửa hàng bên cạnh sẽ đổi những gì thuộc về danh sách
+     * này, và một lần tải chỉ có trong `init` thì sẽ vẫn hiện bộ sưu tập ở trạng thái trước lần mua đó.
      */
     fun load() {
         viewModelScope.launch {
@@ -67,10 +66,10 @@ class InventoryViewModel(private val gameRepository: GameRepository) : ViewModel
     }
 
     /**
-     * Equips one item, or unequips it when it is already on.
+     * Trang bị một vật phẩm, hoặc tháo nó ra khi nó đang được mặc.
      *
-     * The endpoint takes all three slots at once, so the other two are resent as they stand: a
-     * partial payload would read as "empty the slots I did not mention".
+     * Endpoint nhận cả ba ô một lượt, nên hai ô còn lại được gửi lại y như hiện trạng: một payload
+     * thiếu sẽ bị đọc thành "hãy dọn trống những ô tôi không nhắc tới".
      */
     fun toggle(item: ItemDto) {
         val slot = item.slot ?: return
@@ -94,10 +93,10 @@ class InventoryViewModel(private val gameRepository: GameRepository) : ViewModel
     }
 
     /**
-     * Puts a skin on, or takes it off when it is the one already worn.
+     * Mặc một skin vào, hoặc cởi nó ra khi nó chính là cái đang mặc.
      *
-     * Toggling rather than a separate "cởi ra" control: only one can be on at a time, so tapping
-     * the one you are wearing has no other sensible meaning.
+     * Bật tắt chứ không có một nút "cởi ra" riêng: mỗi lần chỉ một cái mặc được, nên bấm vào đúng
+     * cái bạn đang mặc thì chẳng còn nghĩa nào khác hợp lý hơn.
      */
     fun toggleSkin(item: ItemDto) {
         val next = if (_uiState.value.isWorn(item)) null else item.code

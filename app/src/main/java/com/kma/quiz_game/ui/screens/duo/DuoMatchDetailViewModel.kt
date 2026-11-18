@@ -17,7 +17,7 @@ data class DuoMatchDetailUiState(
     val errorMessage: String? = null,
 )
 
-/** One match, round by round. The server answers 403 for a match you did not play in. */
+/** Một match, theo từng vòng. Server trả 403 với một match mà bạn không có chơi trong đó. */
 class DuoMatchDetailViewModel(
     private val matchId: String,
     private val duoRepository: DuoRepository,

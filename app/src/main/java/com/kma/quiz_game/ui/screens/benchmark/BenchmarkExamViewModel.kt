@@ -17,15 +17,15 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
 /**
- * Sitting the Bài Thi Sát Hạch for one chốt chặn năng lực.
+ * Dự Bài Thi Sát Hạch cho một chốt chặn năng lực.
  *
- * The server owns the paper. It draws the questions, takes each answer and grades it without
- * saying how it went, and only reveals the result when the paper is handed in -- so there is
- * nothing on this side a learner could tamper with to be let through. A wrong answer costs the
- * question and nothing else, and the whole paper is what passes or fails.
+ * Server sở hữu cái đề. Nó rút câu hỏi, nhận từng câu trả lời và chấm mà không nói kết quả ra sao,
+ * và chỉ hé lộ kết quả khi bài được nộp -- nên ở phía này không có gì một người học có thể can
+ * thiệp để được cho qua. Một câu trả lời sai chỉ mất đúng câu đó và không mất gì khác, và cả bài
+ * mới là thứ đỗ hay trượt.
  *
- * Retaking is free and uncapped, and each sitting is a fresh draw. Starting one abandons any
- * sitting still open on the server.
+ * Thi lại thì miễn phí và không hạn số lần, và mỗi lượt thi là một lần rút đề mới. Mở một lượt mới
+ * là bỏ dở mọi lượt còn mở trên server.
  */
 class BenchmarkExamViewModel(
     private val capLevel: Int,
@@ -42,7 +42,7 @@ class BenchmarkExamViewModel(
         draw()
     }
 
-    /** Open a fresh sitting. Also the retake path, so it resets everything shown so far. */
+    /** Mở một lượt thi mới. Cũng là lối thi lại, nên nó reset mọi thứ đã hiện ra tới giờ. */
     fun draw() {
         ticker?.cancel()
         viewModelScope.launch {
@@ -70,7 +70,7 @@ class BenchmarkExamViewModel(
         if (state.isSubmitting) state else state.copy(selectedOptionId = optionId)
     }
 
-    /** ORDER questions: append a word tile from the bank to the sentence being built. */
+    /** Câu hỏi ORDER: thêm một ô từ từ kho vào cuối câu đang dựng. */
     fun placeOption(optionId: String) = _uiState.update { state ->
         if (state.isSubmitting || optionId in state.placedOptionIds) {
             state
@@ -79,18 +79,17 @@ class BenchmarkExamViewModel(
         }
     }
 
-    /** ORDER questions: take a word back out, leaving the rest in the order they were placed. */
+    /** Câu hỏi ORDER: lấy một từ ra, để phần còn lại nguyên theo thứ tự chúng đã được đặt. */
     fun removePlacedOption(optionId: String) = _uiState.update { state ->
         if (state.isSubmitting) state else state.copy(placedOptionIds = state.placedOptionIds - optionId)
     }
 
     /**
-     * Send the current answer and move on -- or, on the last question, hand the paper in.
+     * Gửi câu trả lời hiện tại rồi đi tiếp -- hoặc, ở câu cuối, nộp bài.
      *
-     * A failure to reach the server leaves the question on screen to send again: skipping it would
-     * silently count it wrong. A 409 is different -- the server will not take an answer for this
-     * question any more (already answered, or the sitting has closed), so the only way forward is
-     * on.
+     * Một lần không tới được server thì để câu hỏi lại trên màn hình để gửi lần nữa: bỏ qua nó sẽ
+     * âm thầm tính nó là sai. Một lỗi 409 thì khác -- server sẽ không nhận câu trả lời cho câu hỏi
+     * này nữa (đã trả lời rồi, hoặc lượt thi đã đóng), nên đường duy nhất là đi tiếp.
      */
     fun submitAnswer() {
         val state = _uiState.value
@@ -129,7 +128,7 @@ class BenchmarkExamViewModel(
         }
     }
 
-    /** Hand the paper in again after the first attempt failed to reach the server. */
+    /** Nộp bài lần nữa sau khi lần đầu không tới được server. */
     fun retrySubmitResult() {
         val state = _uiState.value
         if (state.handedIn && state.result == null && !state.isSubmitting) handIn()
@@ -141,8 +140,8 @@ class BenchmarkExamViewModel(
     fun dismissError() = _uiState.update { it.copy(errorMessage = null) }
 
     /**
-     * Hand the paper in. Unanswered questions count as wrong on the server. Safe to call more than
-     * once: a sitting that has been graded answers with the same grade.
+     * Nộp bài. Những câu chưa trả lời được server tính là sai. Gọi nhiều lần vẫn an toàn: một lượt
+     * thi đã được chấm thì trả lời bằng đúng cái điểm đó.
      */
     private fun handIn() {
         val attemptId = _uiState.value.attemptId ?: return
@@ -172,7 +171,7 @@ class BenchmarkExamViewModel(
         }
     }
 
-    /** Tick the clock once a second, and hand the paper in the moment it runs out. */
+    /** Tích đồng hồ mỗi giây một lần, và nộp bài ngay khi nó hết giờ. */
     private fun startTicker() {
         ticker?.cancel()
         ticker = viewModelScope.launch {

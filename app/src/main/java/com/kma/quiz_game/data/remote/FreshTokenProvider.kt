@@ -4,17 +4,17 @@ import com.kma.quiz_game.data.remote.api.UsersApi
 import kotlinx.coroutines.flow.first
 
 /**
- * Hands out an access token that is known to be usable *right now*.
+ * Phát ra một access token biết chắc là dùng được *ngay lúc này*.
  *
- * A duo socket authenticates once, at the handshake, via the `token` query parameter -- it cannot
- * re-authenticate later the way an HTTP request can. With a 30-minute access token and a match
- * that may be opened long after login, connecting with whatever is in [TokenStore] would sometimes
- * be rejected outright.
+ * Socket duo xác thực đúng một lần, ở lúc handshake, qua query parameter `token` -- nó không thể
+ * xác thực lại sau đó như một request HTTP. Với access token 30 phút và một match có thể được mở
+ * rất lâu sau khi đăng nhập, kết nối bằng bất cứ thứ gì đang nằm trong [TokenStore] đôi khi sẽ bị
+ * từ chối thẳng.
  *
- * So make one cheap authenticated call first: [AuthInterceptor] transparently refreshes on a 401
- * and writes the new pair back to the store, which means reading the token *after* that call gives
- * a token the server has just accepted. Reusing that path is also why there is no second refresh
- * implementation to keep in sync.
+ * Nên hãy thực hiện trước một lời gọi có xác thực thật nhẹ: [AuthInterceptor] âm thầm refresh khi
+ * gặp 401 rồi ghi cặp token mới về store, nghĩa là đọc token *sau* lời gọi đó sẽ cho ra một token
+ * mà server vừa chấp nhận. Dùng lại lối đó cũng là lý do không có phần hiện thực refresh thứ hai
+ * nào phải giữ cho đồng bộ.
  */
 class FreshTokenProvider(
     private val usersApi: UsersApi,

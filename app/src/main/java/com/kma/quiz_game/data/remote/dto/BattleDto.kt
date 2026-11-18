@@ -3,31 +3,31 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire types for PvE -- the REST endpoints under `/battles` and the WebSocket payloads of a lesson
- * battle.
+ * Các kiểu dữ liệu trên đường truyền của phần PvE -- các endpoint REST dưới `/battles` và payload
+ * WebSocket của một battle trong bài học.
  *
- * Field names are plain camelCase: [com.kma.quiz_game.data.remote.NetworkModule.json] maps them to
- * the backend's snake_case, so no `@SerialName` is needed here.
+ * Tên trường để camelCase thuần: [com.kma.quiz_game.data.remote.NetworkModule.json] ánh xạ chúng
+ * sang snake_case của backend, nên ở đây không cần `@SerialName` nào.
  *
- * Every name carries a `Battle`/`Monster` prefix even where duo already has the same concept: the
- * two features share one `dto` package but not one protocol, and a shared `RoundStartDto` would
- * quietly couple them again.
+ * Mọi tên đều mang tiền tố `Battle`/`Monster` kể cả ở chỗ duo đã có đúng khái niệm đó: hai tính
+ * năng dùng chung một package `dto` nhưng không dùng chung một giao thức, và một `RoundStartDto`
+ * dùng chung sẽ âm thầm ràng chúng lại với nhau.
  *
- * The question carried by `question.push` is a `ChallengePublicRead`, which is exactly the existing
- * [ChallengeDto] -- reused rather than redeclared.
+ * Câu hỏi mà `question.push` mang theo là một `ChallengePublicRead`, tức đúng là [ChallengeDto]
+ * đang có -- dùng lại chứ không khai báo lần nữa.
  *
- * There are no rounds here. A battle is a clock: `question.push` opens a question, `answer.result`
- * closes it, `state.tick` reports the whole fight ten times a second, and `monster.swing` announces
- * a blow the player did nothing to cause.
+ * Ở đây không có vòng (round). Một battle là một cái đồng hồ: `question.push` mở một câu hỏi,
+ * `answer.result` đóng nó lại, `state.tick` báo cáo toàn bộ trận đấu mười lần mỗi giây, và
+ * `monster.swing` loan tin một cú đánh mà người chơi chẳng làm gì để gây ra.
  */
 
-// --- Shared value types ---------------------------------------------------
+// --- Các kiểu giá trị dùng chung ------------------------------------------
 
 enum class BattleStatusDto { IN_PROGRESS, WON, LOST, ABANDONED }
 
 enum class BattleEndReasonDto { MONSTER_DOWN, PLAYER_DOWN, OUT_OF_QUESTIONS, LEFT, CANCELLED }
 
-/** The monster as the fight needs it; the catalog view carries the prose. */
+/** Monster ở dạng mà trận đấu cần; phần văn mô tả thì nằm ở khung nhìn danh mục. */
 @Serializable
 data class MonsterDto(
     val code: String,
@@ -37,7 +37,7 @@ data class MonsterDto(
     val attackDamage: Int,
     val isBoss: Boolean,
     val artCode: String,
-    /** How long one wind-up takes. The arena draws the ring against this. */
+    /** Một lần lấy đà mất bao lâu. Đấu trường vẽ cái vòng dựa vào con số này. */
     val castIntervalMs: Int = 0,
 )
 
@@ -55,7 +55,7 @@ data class MonsterCatalogDto(
     val artCode: String,
 )
 
-/** Who guards one lesson, and how this player has fared against them. */
+/** Ai canh một lesson, và người chơi này đã đối đầu với họ ra sao. */
 @Serializable
 data class MonsterPreviewDto(
     val lessonId: String,
@@ -66,7 +66,7 @@ data class MonsterPreviewDto(
     val lastPlayedAt: String? = null,
 )
 
-/** One gate on the course map. */
+/** Một cửa ải trên bản đồ khoá học. */
 @Serializable
 data class CourseMonsterDto(
     val unitId: String,
@@ -77,7 +77,7 @@ data class CourseMonsterDto(
     val cleared: Boolean,
 )
 
-/** Every gate of a course in one payload -- the map draws hundreds at once. */
+/** Mọi cửa ải của một khoá học trong một payload -- bản đồ vẽ hàng trăm cái một lúc. */
 @Serializable
 data class CourseMonstersDto(
     val courseId: String,
@@ -103,7 +103,7 @@ data class BattleHistoryDto(
     val finishedAt: String? = null,
 )
 
-// --- WebSocket payloads ---------------------------------------------------
+// --- Các payload WebSocket ------------------------------------------------
 
 @Serializable
 data class BattleConnectedDto(
@@ -117,7 +117,7 @@ data class BattleStartedDto(
     val battleId: String,
     val lessonId: String,
     val lessonTitle: String,
-    /** How many questions the lesson holds. Not a length: the pool goes round again. */
+    /** Lesson có bao nhiêu câu hỏi. Không phải độ dài: bộ câu hỏi sẽ quay lại từ đầu. */
     val questionsInPool: Int,
     val monster: MonsterDto,
     val monsterHp: Int,
@@ -129,25 +129,26 @@ data class BattleStartedDto(
     val serverTimeMs: Long = 0,
 )
 
-/** One effect standing on the player, as the HUD needs to draw it. */
+/** Một hiệu ứng đang đứng trên người chơi, ở dạng mà HUD cần để vẽ nó. */
 @Serializable
 data class BattleActiveEffectDto(
     val code: String = "",
-    /** The effect name from the server's catalog; shown, never branched on. */
+    /** Tên hiệu ứng lấy từ danh mục của server; chỉ để hiện, không bao giờ để rẽ nhánh. */
     val effect: String = "",
     val magnitude: Int = 0,
     val expiresAt: Long = 0,
 )
 
 /**
- * The whole fight, ten times a second.
+ * Toàn bộ trận đấu, mười lần mỗi giây.
  *
- * [t] is the server's own clock at the moment the snapshot was made, and every other instant here
- * is on that same scale. Pairing them is what lets the client work out its offset from one frame
- * and animate a 60 fps cast ring off a 10 Hz feed, with no clock synchronisation of its own.
+ * [t] là đồng hồ của chính server ở thời điểm snapshot được tạo, và mọi mốc thời gian khác ở đây
+ * đều nằm trên cùng thang đó. Chính việc ghép chúng lại là thứ cho phép client suy ra độ lệch của
+ * mình chỉ từ một frame và dựng hoạt ảnh vòng niệm 60 fps từ một luồng 10 Hz, mà không cần tự
+ * đồng bộ đồng hồ.
  *
- * [nextSwing] is a raw string rather than an enum on purpose: a value the server adds later would
- * make kotlinx throw, and dropping *this* frame would freeze the arena mid-fight.
+ * [nextSwing] là chuỗi thô chứ không phải enum, và đó là cố ý: một giá trị server thêm về sau sẽ
+ * làm kotlinx throw, mà bỏ rơi *đúng* frame này thì sẽ làm đấu trường đóng băng giữa trận.
  */
 @Serializable
 data class BattleStateTickDto(
@@ -161,18 +162,18 @@ data class BattleStateTickDto(
     val castEndsAt: Long,
     val nextSwing: String = "",
     val nextSwingDamage: Int = 0,
-    /** Zero while no question is on screen and none is pending. */
+    /** Bằng không khi không có câu hỏi nào trên màn hình và cũng không có câu nào đang chờ. */
     val lockoutEndsAt: Long = 0,
     val effects: List<BattleActiveEffectDto> = emptyList(),
 )
 
 /**
- * A question, opened by the token that answers it.
+ * Một câu hỏi, mở ra cùng với cái token dùng để trả lời nó.
  *
- * A token rather than an index because the pool is recycled: the same question can legitimately
- * come round twice, and an index would no longer say which showing an answer belongs to.
- * [poolPass] above zero means the player has seen everything once and repeats no longer move
- * lesson progress -- worth saying on screen rather than letting it look like a bug.
+ * Dùng token chứ không phải chỉ số vì bộ câu hỏi được dùng lại: cùng một câu có thể đến lượt hai
+ * lần một cách hợp lý, và lúc đó một chỉ số không còn nói được câu trả lời thuộc về lần hiện nào.
+ * [poolPass] lớn hơn không nghĩa là người chơi đã xem hết một vòng và những lần lặp lại không còn
+ * làm tiến độ lesson nhích lên -- điều đáng nói ra trên màn hình hơn là để nó trông như một lỗi.
  */
 @Serializable
 data class BattleQuestionPushDto(
@@ -182,11 +183,11 @@ data class BattleQuestionPushDto(
     val poolPass: Int = 0,
 )
 
-/** The player's blow. Null for an answer that missed. */
+/** Cú đánh của người chơi. Null với một câu trả lời sai. */
 @Serializable
 data class BattleBlowDto(
     val finalDamage: Int,
-    /** QUICK / NORMAL / HEAVY. A raw string so a new strike kind cannot break the decoder. */
+    /** QUICK / NORMAL / HEAVY. Để chuỗi thô, để một kiểu đánh mới không thể làm hỏng bộ giải mã. */
     val strike: String = "",
     val comboCount: Int = 0,
     val comboMultiplier: Float = 1f,
@@ -195,22 +196,22 @@ data class BattleBlowDto(
 )
 
 /**
- * What one answer did.
+ * Một câu trả lời đã làm được gì.
  *
- * Note what is absent: the player's health. An answer cannot cost health any more -- being wrong
- * costs the combo and the tempo of [lockoutEndsAt], and the monster's damage arrives on its own
- * clock through [MonsterSwingDto].
+ * Hãy để ý thứ vắng mặt: máu của người chơi. Một câu trả lời không còn làm mất máu nữa -- trả lời
+ * sai thì mất combo và mất nhịp vì [lockoutEndsAt], còn sát thương của monster thì tới theo đồng
+ * hồ riêng của nó qua [MonsterSwingDto].
  */
 @Serializable
 data class BattleAnswerResultDto(
     val token: String,
     val correct: Boolean,
-    /** The single choice that was answered, or null for an ORDER question, where no one tile is
-     * "the" answer. [optionIds] carries the submission in both cases. */
+    /** Lựa chọn duy nhất đã được trả lời, hoặc null với câu hỏi ORDER, nơi không có ô nào là "cái"
+     * đáp án. [optionIds] mang phần đã nộp trong cả hai trường hợp. */
     val optionId: String? = null,
-    /** What was submitted: one option, or an ORDER question's tiles in the order they were laid. */
+    /** Những gì đã nộp: một option, hoặc các ô của câu hỏi ORDER theo thứ tự chúng được xếp. */
     val optionIds: List<String> = emptyList(),
-    /** Measured on the server from the moment it pushed the question. */
+    /** Đo trên server kể từ lúc nó đẩy câu hỏi ra. */
     val elapsedMs: Int = 0,
     val correctOptionIds: List<String> = emptyList(),
     val explanation: String? = null,
@@ -221,14 +222,14 @@ data class BattleAnswerResultDto(
     val lockoutEndsAt: Long = 0,
 )
 
-/** A blow the player did nothing to earn -- the cast simply finished. */
+/** Một cú đánh mà người chơi chẳng làm gì để phải nhận -- chỉ là lần niệm đã xong. */
 @Serializable
 data class MonsterSwingDto(
     val damage: Int,
     val enraged: Boolean = false,
     val yourHp: Int,
     val swingIndex: Int = 0,
-    /** Where the next wind-up now ends, so the ring re-arms without waiting for a snapshot. */
+    /** Lần lấy đà kế tiếp giờ kết thúc ở đâu, để cái vòng nạp lại mà không phải chờ một snapshot. */
     val castEndsAt: Long = 0,
 )
 
@@ -236,17 +237,17 @@ data class MonsterSwingDto(
 data class BattleSkillUsedDto(
     val skillCode: String,
     val skillName: String,
-    /** The effect name from the server's catalog; shown, never branched on. */
+    /** Tên hiệu ứng lấy từ danh mục của server; chỉ để hiện, không bao giờ để rẽ nhánh. */
     val effect: String = "",
     val magnitude: Int = 0,
     val manaSpent: Int = 0,
     val yourHp: Int,
     val yourMana: Int,
     val monsterHp: Int,
-    /** A clock-stealing skill moves this, which is the whole reason it is worth casting. */
+    /** Một skill ăn cắp đồng hồ sẽ dịch con số này, và đó là toàn bộ lý do nó đáng để niệm. */
     val castEndsAt: Long = 0,
     val readyAgainAt: Long = 0,
-    /** Caster-only extras, such as `removed_option_ids` from a REMOVE_OPTIONS skill. */
+    /** Phần thêm chỉ người niệm thấy, chẳng hạn `removed_option_ids` của một skill REMOVE_OPTIONS. */
     val private: BattleSkillPrivateDto? = null,
 )
 
@@ -276,7 +277,7 @@ data class BattleGoldChangeDto(
 data class BattleLootDto(
     val code: String,
     val name: String,
-    /** COMMON / RARE / EPIC / LEGENDARY, kept as a string so a new rarity cannot break decoding. */
+    /** COMMON / RARE / EPIC / LEGENDARY, giữ ở dạng chuỗi để một độ hiếm mới không làm hỏng việc giải mã. */
     val rarity: String = "",
 )
 
@@ -287,7 +288,7 @@ data class BattleStreakDto(
     val extended: Boolean,
 )
 
-/** Where the lesson stands now that the battle's answers are in -- the proof both layers moved. */
+/** Lesson giờ đứng ở đâu khi các câu trả lời của battle đã vào -- bằng chứng cả hai lớp đã nhích. */
 @Serializable
 data class BattleLessonProgressDto(
     val status: LessonProgressStatusDto,
@@ -306,7 +307,7 @@ data class BattleFinishedDto(
     val correctCount: Int,
     val bestCombo: Int,
     val durationMs: Long = 0,
-    /** How many times the monster got a cast off. Zero is the new perfect run. */
+    /** Monster niệm xong được bao nhiêu lần. Số không chính là chuẩn hoàn hảo mới. */
     val monsterSwings: Int = 0,
     val firstClear: Boolean,
     val exp: BattleExpChangeDto,
@@ -314,19 +315,19 @@ data class BattleFinishedDto(
     val lessonProgress: BattleLessonProgressDto,
     val loot: BattleLootDto? = null,
     val streak: BattleStreakDto? = null,
-    /** Daily quests the battle finished, the lesson it completed included. */
+    /** Những nhiệm vụ hằng ngày mà battle này làm xong, tính cả lesson nó hoàn thành. */
     val questsCompleted: List<QuestCompletedDto> = emptyList(),
 )
 
-/** Echoed stamp plus the server's own, for a round-trip estimate. */
+/** Dấu thời gian được dội lại cộng với dấu của chính server, để ước lượng một lượt đi về. */
 @Serializable
 data class BattlePongDto(
     val clientTimeMs: Long = 0,
     val serverTimeMs: Long = 0,
 )
 
-/** [code] stays a raw string on the wire so an error code added on the server later degrades to
- * [BattleErrorCode.UNKNOWN] instead of crashing the decoder. */
+/** [code] vẫn là chuỗi thô trên đường truyền, để một mã lỗi server thêm về sau thì xuống thành
+ * [BattleErrorCode.UNKNOWN] chứ không làm sập bộ giải mã. */
 @Serializable
 data class BattleErrorDto(
     val code: String = "",
@@ -336,11 +337,11 @@ data class BattleErrorDto(
         get() = BattleErrorCode.entries.firstOrNull { it.name == code } ?: BattleErrorCode.UNKNOWN
 }
 
-/** Stable error codes from `app/schemas/pve/events.py`, plus a client-side catch-all. */
+/** Các mã lỗi ổn định lấy từ `app/schemas/pve/events.py`, cộng thêm một mã hứng tất ở phía client. */
 enum class BattleErrorCode {
     INVALID_PAYLOAD,
 
-    /** Frames arrived faster than a person could send them; the server dropped the extra ones. */
+    /** Frame tới nhanh hơn mức một con người gửi được; server đã bỏ những cái thừa. */
     RATE_LIMITED,
     UNKNOWN_EVENT,
     BATTLE_ALREADY_ACTIVE,
@@ -355,8 +356,8 @@ enum class BattleErrorCode {
     SKILL_ON_COOLDOWN,
     SKILL_NO_TARGET,
 
-    /** Client-side: the socket never came up, so `battle.start` was never answered. Never on
-     * the wire -- the server cannot report a connection it does not have. */
+    /** Phía client: socket chưa bao giờ lên, nên `battle.start` chưa từng được trả lời. Không bao
+     * giờ xuất hiện trên đường truyền -- server không thể báo về một kết nối nó không có. */
     CONNECTION_LOST,
     UNKNOWN,
 }

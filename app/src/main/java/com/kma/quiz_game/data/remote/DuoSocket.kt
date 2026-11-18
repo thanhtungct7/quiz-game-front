@@ -25,18 +25,18 @@ import okhttp3.WebSocketListener
 
 private const val TAG = "DuoSocket"
 
-/** Reconnect backoff. The server forfeits a disconnected player after 30s, so every attempt --
- * 1 + 2 + 4 + 8 = 15s of waiting plus the handshakes -- has to fit inside that window. */
+/** Backoff khi kết nối lại. Server xử thua người chơi mất kết nối sau 30 giây, nên mọi lần thử --
+ * 1 + 2 + 4 + 8 = 15 giây chờ cộng với các lần handshake -- đều phải nằm trong cửa sổ đó. */
 private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000)
 
 /**
- * The 1v1 match socket, wrapping [okhttp3.WebSocket].
+ * Socket của match 1v1, bọc quanh [okhttp3.WebSocket].
  *
- * The handshake cannot carry an `Authorization` header, so the access token rides in the query
- * string exactly as the backend expects: `.../api/v1/duo/ws?token=<access-token>`.
+ * Phần handshake không mang được header `Authorization`, nên access token đi trong query string
+ * đúng như backend mong đợi: `.../api/v1/duo/ws?token=<access-token>`.
  *
- * @param tokenProvider must return a *fresh* access token; it is called again before each
- *   reconnect, since the 30-minute access token can expire while a socket is open.
+ * @param tokenProvider phải trả về access token *còn mới*; nó được gọi lại trước mỗi lần kết nối
+ *   lại, vì access token 30 phút có thể hết hạn trong lúc một socket đang mở.
  */
 class DuoSocket(
     private val client: OkHttpClient,
@@ -44,8 +44,8 @@ class DuoSocket(
     private val tokenProvider: suspend () -> String?,
     baseUrl: String = BuildConfig.API_BASE_URL,
 ) {
-    /** `API_BASE_URL` already ends in `/api/v1/`. OkHttp upgrades an http(s) URL to a WebSocket
-     * itself, so no separate ws:// BuildConfig field is needed. */
+    /** `API_BASE_URL` đã kết thúc bằng `/api/v1/`. OkHttp tự nâng cấp một URL http(s) lên
+     * WebSocket, nên không cần thêm trường BuildConfig ws:// riêng. */
     private val endpoint = baseUrl.trimEnd('/') + "/duo/ws"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -55,20 +55,20 @@ class DuoSocket(
     private var socket: WebSocket? = null
     private var connectJob: Job? = null
 
-    /** Set while a caller-initiated [close] is in flight, so the listener does not reconnect. */
+    /** Bật trong lúc một lệnh [close] do phía gọi chủ động vẫn đang diễn ra, để listener không kết nối lại. */
     @Volatile
     private var closedByUs = false
 
     val isConnected: Boolean get() = socket != null
 
-    /** Opens the socket if it is not already open. Safe to call repeatedly. */
+    /** Mở socket nếu nó chưa mở. Gọi nhiều lần vẫn an toàn. */
     fun connect() {
         if (socket != null || connectJob?.isActive == true) return
         closedByUs = false
         connectJob = scope.launch { openWithRetries() }
     }
 
-    /** Closes for good: no reconnect, and listeners see [DuoEvent.SocketClosed] with willRetry=false. */
+    /** Đóng hẳn: không kết nối lại, và listener thấy [DuoEvent.SocketClosed] với willRetry=false. */
     fun close() {
         closedByUs = true
         connectJob?.cancel()
@@ -77,8 +77,8 @@ class DuoSocket(
         socket = null
     }
 
-    /** Sends one envelope. No-op with a warning when the socket is down -- callers are UI taps,
-     * and there is nothing useful to do with a failure beyond not crashing. */
+    /** Gửi một envelope. Không làm gì ngoài một cảnh báo khi socket đã chết -- phía gọi là những
+     * cú bấm trên UI, và với một thất bại thì chẳng có gì hay hơn là đừng sập. */
     fun send(type: String, data: JsonObject = JsonObject(emptyMap())) {
         val target = socket
         if (target == null) {
@@ -117,10 +117,9 @@ class DuoSocket(
     }
 
     /**
-     * Opens one socket and suspends until it dies.
+     * Mở một socket rồi suspend cho tới khi nó chết.
      *
-     * @return true when the socket closed because we asked it to, false when it dropped on its own
-     *   and the caller should retry.
+     * @return true khi socket đóng vì chính ta yêu cầu, false khi nó tự rớt và phía gọi nên thử lại.
      */
     private suspend fun open(token: String): Boolean {
         val request = Request.Builder().url("$endpoint?token=$token").build()
@@ -142,10 +141,11 @@ class DuoSocket(
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        // Stamped here, at the earliest point the frame exists on this device, so
-                        // the clock offset a snapshot yields is not polluted by however long the
-                        // reducer or the UI took to get to it. `elapsedRealtime` rather than the
-                        // wall clock: a match must not skip when the device syncs its time.
+                        // Đóng dấu thời gian ở đây, tại điểm sớm nhất mà frame tồn tại trên máy
+                        // này, để độ lệch đồng hồ suy ra từ một snapshot không bị nhiễu bởi việc
+                        // reducer hay UI mất bao lâu mới tới được nó. Dùng `elapsedRealtime` chứ
+                        // không phải đồng hồ hệ thống: một match không được nhảy khi máy đồng bộ
+                        // lại giờ.
                         val now = SystemClock.elapsedRealtime()
                         json.decodeDuoEvent(text, now)?.let { _events.tryEmit(it) }
                     }
@@ -156,8 +156,8 @@ class DuoSocket(
 
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                         Log.i(TAG, "Socket closed ($code) $reason")
-                        // 1008 is the server rejecting the token -- retrying with the same one
-                        // would just loop, so treat it as final.
+                        // 1008 là server từ chối token -- thử lại với đúng token đó thì chỉ lặp
+                        // vòng, nên coi đây là dứt điểm.
                         finish(closedByUs || code == 1008)
                     }
 

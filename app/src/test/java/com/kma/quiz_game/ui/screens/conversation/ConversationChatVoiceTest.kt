@@ -37,7 +37,8 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
 
-/** The spoken side of the chat: the AI reading its lines, and a spoken answer sent as text. */
+/** Phía tiếng nói của phần chat: AI đọc câu của nó, và một câu trả lời bằng giọng nói gửi đi dưới
+ * dạng chữ. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationChatVoiceTest {
 

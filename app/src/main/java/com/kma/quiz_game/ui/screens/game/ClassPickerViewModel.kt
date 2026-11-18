@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Changing class after the first pick costs this much gold and clears the equipped bar. */
+/** Đổi class sau lần chọn đầu tiên thì tốn chừng này vàng và xoá sạch thanh skill đang trang bị. */
 const val CLASS_CHANGE_COST = 500
 
 data class ClassPickerUiState(
@@ -25,7 +25,7 @@ data class ClassPickerUiState(
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    /** The first class is free. Anything after it is a paid change. */
+    /** Class đầu tiên miễn phí. Mọi thứ sau nó là một lần đổi có trả phí. */
     val hasClass: Boolean get() = profile?.classCode != null
 
     val canAfford: Boolean get() = !hasClass || (profile?.gold ?: 0) >= CLASS_CHANGE_COST
@@ -55,7 +55,8 @@ class ClassPickerViewModel(private val gameRepository: GameRepository) : ViewMod
         }
     }
 
-    /** Never applied straight from a tap: a paid change also wipes the bar, so it is confirmed. */
+    /** Không bao giờ áp thẳng từ một cú bấm: một lần đổi có phí cũng xoá sạch thanh skill, nên nó
+     * được xác nhận. */
     fun select(gameClass: GameClassDto) = local.update { it.copy(pending = gameClass) }
 
     fun dismissConfirm() = local.update { it.copy(pending = null) }

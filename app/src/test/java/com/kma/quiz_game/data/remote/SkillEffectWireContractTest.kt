@@ -7,16 +7,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pins the effect codes against the strings the server actually sends.
+ * Ghim các code hiệu ứng vào đúng những chuỗi mà server thực sự gửi.
  *
- * These are wire values, not an app-side vocabulary: a loadout slot arrives carrying `effect` as
- * a string and the dock decides what to allow by comparing it. Nothing throws when the app spells
- * one differently -- the comparison just never matches, and a real lifeline shows up in the PvP
- * dock locked as "chỉ PvE" with nothing in any log to say why. That is exactly what happened when
- * this set named the add-time lifeline `ADD_TIME` while the backend called it `TIME_BONUS`.
+ * Đây là các giá trị trên đường truyền, không phải một bộ từ vựng riêng của app: một ô loadout tới
+ * mang theo `effect` dưới dạng chuỗi và thanh skill quyết định cho phép gì bằng cách đem so nó.
+ * Chẳng có gì throw khi app viết một cái khác đi -- phép so chỉ là không bao giờ khớp, và một trợ
+ * lực thật thì hiện ra trong thanh skill PvP ở trạng thái khoá là "chỉ PvE" mà chẳng có gì trong
+ * bất cứ log nào nói vì sao. Đó đúng là điều đã xảy ra khi tập này gọi cái trợ lực cộng thời gian
+ * là `ADD_TIME` trong khi backend gọi nó là `TIME_BONUS`.
  *
- * The literals below are copied from `duo-game-back/app/models/game/skill.py`. Renaming one there
- * must break this test.
+ * Các hằng chuỗi bên dưới được sao từ `duo-game-back/app/models/game/skill.py`. Đổi tên một cái ở
+ * đó thì buộc phải làm test này fail.
  */
 class SkillEffectWireContractTest {
 

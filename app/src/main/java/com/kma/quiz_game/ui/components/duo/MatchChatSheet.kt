@@ -43,11 +43,11 @@ import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Neutral700
 
 /**
- * In-match chat.
+ * Chat trong match.
  *
- * A sheet rather than a permanent panel: a round is only a few seconds long, and the question has
- * to stay the thing on screen. The server echoes a sent message back to the sender too, so the
- * list is drawn purely from what arrived over the socket -- nothing is appended optimistically.
+ * Là một sheet chứ không phải một panel thường trực: một vòng đấu chỉ dài vài giây, và câu hỏi
+ * phải tiếp tục là thứ nằm trên màn hình. Server dội một tin đã gửi về lại cho cả người gửi, nên
+ * danh sách được vẽ thuần từ những gì về qua socket -- không có gì được thêm vào theo kiểu lạc quan.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

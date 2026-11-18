@@ -38,19 +38,19 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * Where one of the three numbers on the card came from.
+ * Một trong ba con số trên card đến từ đâu.
  *
- * The server sends every line as a delta and guarantees they sum to the total -- including the
- * case where the equipment ceiling clipped what the gear was labelled for, which it attributes to
- * the last item rather than leaving unexplained. So this sheet adds the column up and prints the
- * sum: a breakdown a player can check is the only kind worth opening.
+ * Server gửi mọi dòng dưới dạng một lượng chênh và bảo đảm chúng cộng lại bằng phần tổng -- kể cả
+ * trường hợp trần trang bị cắt bớt phần mà đồ đã ghi nhãn, mà nó quy phần cắt đó về vật phẩm cuối
+ * chứ không để không có lời giải thích. Nên cái sheet này cộng cả cột lên rồi in tổng ra: một bản
+ * chi tiết mà người chơi kiểm được mới là loại đáng mở.
  *
- * The tapped stat is the focused column, but the other three are still shown. A player asking
- * "why is my ATK 27" is usually one tap from asking what that same staff did to their defence,
- * and making them close the sheet and open another one would be the wrong answer to that.
+ * Chỉ số vừa bấm là cột được tập trung vào, nhưng ba cột kia vẫn hiện. Một người chơi hỏi "sao ATK
+ * của tôi là 27" thường chỉ còn một cú bấm nữa là hỏi chính cây trượng đó đã làm gì với phòng thủ
+ * của họ, mà buộc họ đóng sheet rồi mở một cái khác sẽ là câu trả lời sai cho chuyện đó.
  *
- * [fallbackTotal] is the figure already on the card. If the itemised request fails, the sheet
- * still says what the number *is*, which is better than an error where a number used to be.
+ * [fallbackTotal] là con số vốn đã có trên card. Nếu request chi tiết thất bại, cái sheet vẫn nói
+ * được con số đó *là* bao nhiêu, và thế thì tốt hơn một thông báo lỗi ở chỗ từng có một con số.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,10 +138,10 @@ private fun FocusedTotal(stat: CombatStat, total: CombatStatsDto) {
 }
 
 /**
- * One row per source, four columns, focused column highlighted.
+ * Mỗi nguồn một hàng, bốn cột, cột được tập trung thì tô sáng.
  *
- * The footer re-adds the focused column rather than echoing the total from above: if the two ever
- * disagree, the player sees it, and so does whoever is reading the bug report.
+ * Phần chân cộng lại cột đang tập trung chứ không dội lại phần tổng ở trên: nếu hai con số có bao
+ * giờ bất đồng, người chơi thấy ngay, và người đọc báo cáo lỗi cũng vậy.
  */
 @Composable
 private fun SourceTable(stat: CombatStat, sources: List<StatSourceDto>, total: CombatStatsDto) {
@@ -224,8 +224,8 @@ private fun ColumnHeading(text: String, focused: Boolean) {
     )
 }
 
-/** A zero is drawn as a dash: "this thing does nothing here" is easier to scan than a column of
- * noughts, and the row is only on screen at all because it moved something. */
+/** Số không thì vẽ thành một dấu gạch: "thứ này chẳng làm gì ở đây" thì dễ quét mắt hơn một cột
+ * toàn số không, mà cái hàng đó có mặt trên màn hình chỉ vì nó đã dịch được điều gì đó. */
 @Composable
 private fun DeltaCell(value: Int, focused: Boolean) {
     Text(

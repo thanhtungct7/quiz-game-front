@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The submit rules mirror the backend's UserUpdate (username 1-50, bio at most 300). Getting
- * them wrong here costs a round trip and a 422 the user cannot act on.
+ * Các luật cho phép nộp phản chiếu UserUpdate của backend (username 1-50, bio nhiều nhất 300). Làm
+ * sai ở đây thì tốn một lượt đi về và một lỗi 422 mà người dùng chẳng làm gì được.
  */
 class ProfileUiStateTest {
     private fun state(
@@ -70,8 +70,8 @@ class ProfileUiStateTest {
 
     @Test
     fun `a display name that is already set cannot be blanked`() {
-        // The backend rejects a blank username outright, so the button has to stay disabled
-        // rather than sending an edit that comes back as a 422.
+        // Backend từ chối thẳng một username để trống, nên cái nút phải tiếp tục bị vô hiệu chứ
+        // không gửi đi một lần sửa rồi về thành lỗi 422.
         assertFalse(state(draftUsername = "   ").canSubmit)
     }
 
@@ -93,7 +93,7 @@ class ProfileUiStateTest {
 
     @Test
     fun `a google picture is shown but cannot be removed`() {
-        // Deleting it would 404: there is no uploaded file behind it to delete.
+        // Xoá nó sẽ ra 404: phía sau nó chẳng có file nào đã tải lên để mà xoá.
         val googleAvatar = ProfileUiState(avatarUrl = "https://lh3.googleusercontent.com/a/pic")
 
         assertTrue(googleAvatar.hasAvatar)

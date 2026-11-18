@@ -10,7 +10,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** What a failed request says to the learner, for each shape of error body the backend sends. */
+/** Một request thất bại thì nói gì với người học, với từng dạng body lỗi mà backend gửi. */
 class ApiErrorMapperTest {
     private fun httpError(code: Int, body: String): HttpException =
         HttpException(Response.error<Any>(code, body.toResponseBody("application/json".toMediaType())))

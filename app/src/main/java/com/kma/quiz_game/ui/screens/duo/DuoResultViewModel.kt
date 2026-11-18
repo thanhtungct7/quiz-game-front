@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Reads the finished match off the live session.
+ * Đọc match đã xong ra từ session đang sống.
  *
- * The repository holds the FINISHED phase until it is acknowledged, so this screen can be entered,
- * rotated and re-entered without the result evaporating underneath it.
+ * Repository giữ pha FINISHED cho tới khi nó được xác nhận, nên màn hình này có thể được vào, quay
+ * máy rồi vào lại mà kết quả không bốc hơi dưới chân nó.
  */
 class DuoResultViewModel(private val duoRepository: DuoRepository) : ViewModel() {
 
@@ -21,10 +21,10 @@ class DuoResultViewModel(private val duoRepository: DuoRepository) : ViewModel()
         .map { it.finished }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Returns the session to the lobby. Call once the result has actually been seen. */
+    /** Trả session về phòng chờ. Gọi khi kết quả đã thực sự được xem. */
     fun acknowledge() = duoRepository.acknowledgeResult()
 
-    /** Straight back into the queue on the same settings the finished match used. */
+    /** Vào thẳng lại hàng đợi với đúng thiết lập mà match vừa xong đã dùng. */
     fun playAgain() {
         val settings = duoRepository.session.value.settings
         duoRepository.acknowledgeResult()

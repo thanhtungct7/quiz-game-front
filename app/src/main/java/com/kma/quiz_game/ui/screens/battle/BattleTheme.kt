@@ -7,55 +7,57 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /**
- * The battle screen's own palette: stone, parchment and firelight.
+ * Bảng màu của riêng màn hình battle: đá, giấy da và ánh lửa.
  *
- * Scoped to this screen on purpose, and not merged into [com.kma.quiz_game.ui.theme] -- the rest of
- * the app is a bright green language course, and a fight is the one place that reads better dark.
- * Everything here is local so restyling combat can never reach the lesson screens, the duo match or
- * the shared components under `ui/components/game`, which duo draws with the light theme.
+ * Cố ý bó trong màn hình này, và không gộp vào [com.kma.quiz_game.ui.theme] -- phần còn lại của
+ * app là một khoá học ngôn ngữ xanh tươi, còn một trận đấu là chỗ duy nhất đọc ra đẹp hơn khi tối.
+ * Mọi thứ ở đây đều cục bộ, nên việc chỉnh lại kiểu dáng phần chiến đấu không bao giờ với tới được
+ * các màn hình lesson, match duo hay các component dùng chung dưới `ui/components/game`, thứ mà
+ * duo vẽ bằng theme sáng.
  */
 object BattleTheme {
 
-    /** Surfaces, darkest first: the screen behind everything, the panel, a raised tile. */
+    /** Các mặt, tối nhất trước: màn hình nằm sau mọi thứ, cái panel, một phiến nổi lên. */
     val Night = Color(0xFF12101A)
     val Stone = Color(0xFF1C1826)
     val StoneRaised = Color(0xFF272134)
     val StoneSunken = Color(0xFF0C0A12)
 
-    /** Edges. [Edge] outlines a resting tile, [EdgeLit] one the player is meant to look at. */
+    /** Các đường viền. [Edge] vẽ viền một phiến đang nghỉ, [EdgeLit] vẽ viền phiến mà người chơi
+     * được ngắm tới. */
     val Edge = Color(0xFF3D3450)
     val EdgeLit = Color(0xFF6B5A87)
 
-    /** Text, brightest first. */
+    /** Chữ, sáng nhất trước. */
     val Parchment = Color(0xFFEDE3CC)
     val ParchmentDim = Color(0xFFA1957C)
     val ParchmentFaint = Color(0xFF6E6555)
 
-    /** Meaning: gold is yours, blood is the monster's, ember is a warning. */
+    /** Ý nghĩa: vàng là của bạn, màu máu là của monster, màu than hồng là một lời cảnh báo. */
     val Gold = Color(0xFFE9B84C)
     val Blood = Color(0xFFC03A32)
     val Ember = Color(0xFFE8763A)
     val Mana = Color(0xFF43A9CC)
     val Venom = Color(0xFF74B84A)
 
-    /** Health, by how much of it is left -- the same reading the shared bar gives, darker. */
+    /** Máu, theo lượng còn lại -- cùng cách đọc mà thanh dùng chung cho, chỉ tối hơn. */
     val HealthHigh = Color(0xFF5FA83C)
     val HealthMid = Color(0xFFD9962F)
     val HealthLow = Color(0xFFC03A32)
 
-    /** Cut corners rather than round ones: a shield edge, not a chat bubble. */
+    /** Góc cắt vát chứ không bo tròn: một cạnh khiên, không phải một bong bóng chat. */
     val TileShape: Shape = RoundedCornerShape(6.dp)
     val BarShape: Shape = RoundedCornerShape(3.dp)
     val PanelShape: Shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
 
-    /** The panel the question and the skills stand on. */
+    /** Cái panel mà câu hỏi và các skill đứng trên. */
     val panelBrush: Brush = Brush.verticalGradient(listOf(Stone, Night))
 
-    /** A tile at rest, and the same tile when it is the one to press. */
+    /** Một phiến đang nghỉ, và cũng phiến đó khi nó là cái đáng bấm. */
     val tileBrush: Brush = Brush.verticalGradient(listOf(StoneRaised, Stone))
     val tileLitBrush: Brush = Brush.verticalGradient(listOf(Color(0xFF3A3050), Color(0xFF241E31)))
 
-    /** Fills a bar with a light-to-dark run of one colour, so it reads as a lit surface. */
+    /** Tô một cái thanh bằng một dải sáng-tới-tối của một màu, để nó đọc ra như một mặt có ánh sáng. */
     fun barBrush(color: Color): Brush = Brush.verticalGradient(
         listOf(
             color.copy(alpha = 1f).lighten(0.28f),

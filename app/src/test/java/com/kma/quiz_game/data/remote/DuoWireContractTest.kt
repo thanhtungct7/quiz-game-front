@@ -20,24 +20,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes `app/src/test/resources/duo_wire_capture.json` with the same serializer configuration
- * the app uses.
+ * Giải mã `app/src/test/resources/duo_wire_capture.json` với đúng cấu hình serializer mà app dùng.
  *
- * The point is to catch a DTO drifting away from the server's schema. The reducer tests build
- * their events by hand, so they would happily keep passing after the server renamed a field; this
- * fails instead, because [decodeDuoEvent] drops a frame it cannot parse and the assertions here
- * require every frame in the fixture to survive.
+ * Cốt lõi là bắt một DTO trôi lệch khỏi schema của server. Các test reducer thì tự dựng event bằng
+ * tay, nên chúng sẽ cứ vui vẻ tiếp tục pass sau khi server đổi tên một trường; còn chỗ này thì
+ * fail, vì [decodeDuoEvent] bỏ một frame nó không parse được và các phép assert ở đây đòi mọi frame
+ * trong fixture phải sống sót.
  *
- * That only works because the fixture is not typed out by hand either. It is generated from the
- * backend's own response models -- the same `envelope(...)` the engine sends and the same models
- * the routes return -- so renaming a field on the server and regenerating is what makes this fail:
+ * Điều đó chỉ hoạt động được vì bộ fixture cũng không phải gõ tay. Nó được sinh ra từ chính các
+ * model phản hồi của backend -- cùng cái `envelope(...)` mà engine gửi và cùng những model mà các
+ * route trả về -- nên đổi tên một trường trên server rồi sinh lại chính là thứ làm cái này fail:
  *
  *     cd duo-game-back
  *     conda run -n backend python -m scripts.duo_wire_capture
  */
 class DuoWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase
@@ -71,23 +70,24 @@ class DuoWireContractTest {
     fun `the frames that drive the match screen decode into the right events`() {
         val byType = wsFrames().associate { (type, raw) -> type to json.decodeDuoEvent(raw) }
 
-        // A question arrives with its options but never with the answer key.
+        // Một câu hỏi tới cùng các option của nó nhưng không bao giờ cùng với đáp án.
         val push = byType["question.push"] as DuoEvent.QuestionPush
         assertTrue(push.data.question.options.isNotEmpty())
         assertTrue(push.data.token.isNotEmpty())
         assertTrue(push.data.deckRemaining > 0)
 
-        // The answer is only revealed with the result, and only to the player who gave it.
+        // Đáp án chỉ được hé lộ cùng với kết quả, và chỉ cho người chơi đã trả lời.
         val answer = byType["answer.result"] as DuoEvent.AnswerResult
         assertTrue(answer.data.correctOptionIds.isNotEmpty())
         assertEquals(push.data.token, answer.data.token)
         assertNotNull(answer.data.blow)
 
-        // A blow the opponent landed reaches us as its own frame, already applied.
+        // Một cú đánh mà đối thủ giáng xuống thì tới chỗ ta dưới dạng một frame riêng, đã được áp vào rồi.
         val incoming = byType["opponent.answered"] as DuoEvent.OpponentAnswered
         assertTrue(incoming.data.damage > 0)
 
-        // Every absolute stamp is on one clock, and the snapshot is what pins it to ours.
+        // Mọi dấu thời gian tuyệt đối đều nằm trên một đồng hồ, và snapshot là thứ ghim nó vào đồng
+        // hồ của ta.
         val tick = byType["state.tick"] as DuoEvent.StateTick
         assertTrue(tick.data.t > 0)
         assertTrue(tick.data.deadlineAt > tick.data.t)
@@ -98,7 +98,7 @@ class DuoWireContractTest {
 
         val found = byType["match.found"] as DuoEvent.MatchFound
         assertNotNull(found.data.opponent)
-        // Captured from a friend room, where the host still has to start the match.
+        // Bắt được từ một phòng bạn bè, nơi chủ phòng vẫn còn phải bắt đầu match.
         assertEquals(false, found.data.autoStart)
 
         val finished = byType["match.finished"] as DuoEvent.MatchFinished
@@ -127,8 +127,8 @@ class DuoWireContractTest {
         assertTrue(matches.isNotEmpty())
 
         val detail = json.decodeFromString(DuoMatchDetailDto.serializer(), rest.getValue("MATCH_DETAIL").toString())
-        // No answer-by-answer replay any more -- what a detail still owes the screen is the
-        // health both sides finished on and every skill either of them fired.
+        // Không còn bản phát lại từng câu trả lời nữa -- thứ mà một trang chi tiết còn nợ màn hình
+        // là lượng máu mà cả hai phía kết thúc với, và mọi skill mà bên nào đã bắn ra.
         assertTrue(detail.myHpLeft >= 0)
         assertTrue(detail.skillUses.isNotEmpty())
 
@@ -137,7 +137,7 @@ class DuoWireContractTest {
 
         val board = json.decodeFromString(DuoLeaderboardDto.serializer(), rest.getValue("LEADERBOARD").toString())
         assertTrue(board.entries.isNotEmpty())
-        // Ordered by rating, which the pinned self-row on the leaderboard relies on.
+        // Sắp theo rating, thứ mà cái hàng tự ghim của chính mình trên bảng xếp hạng dựa vào.
         assertEquals(
             board.entries.sortedByDescending { it.rating }.map { it.userId },
             board.entries.map { it.userId },

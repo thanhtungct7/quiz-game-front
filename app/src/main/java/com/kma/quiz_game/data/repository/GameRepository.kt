@@ -23,18 +23,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The player's game-layer standing, shared by every screen that draws it.
+ * Vị thế của người chơi ở tầng game, dùng chung cho mọi màn hình có vẽ nó.
  *
- * Two things are cached in flows rather than fetched per screen:
+ * Có hai thứ được cache trong flow chứ không tải riêng cho từng màn hình:
  *
- * - the **profile**, because the lobby reads energy from it before every match, the profile tab
- *   reads level and gold from it, and the skill tree reads gold from it;
- * - the **loadout**, because both the duo match screen and the lesson battle screen need it to
- *   draw a skill bar, and neither can afford a round trip once the round has started.
+ * - **profile**, vì phòng chờ đọc năng lượng từ đó trước mỗi match, tab profile đọc level và vàng
+ *   từ đó, còn cây skill thì đọc vàng từ đó;
+ * - **loadout**, vì cả màn hình match duo lẫn màn hình battle trong bài học đều cần nó để vẽ
+ *   thanh skill, và không bên nào chịu nổi một lượt đi về khi vòng đấu đã bắt đầu.
  *
- * Both are refreshed rather than mutated locally. Energy in particular is spent server-side after
- * the question draw succeeds, so any local guess about what it should be would be wrong for every
- * lobby that fails to open a match.
+ * Cả hai đều được làm mới chứ không sửa cục bộ. Riêng năng lượng thì bị trừ phía server sau khi
+ * rút câu hỏi thành công, nên bất cứ phỏng đoán cục bộ nào về giá trị đáng lẽ của nó cũng sẽ sai
+ * với mọi lần vào phòng chờ mà không mở được match.
  */
 class GameRepository(private val gameApi: GameApi) {
 
@@ -67,12 +67,12 @@ class GameRepository(private val gameApi: GameApi) {
         }
 
     /**
-     * Hand a paper in.
+     * Nộp một bài thi.
      *
-     * The response carries the profile as it stands after grading, so it replaces the cached one
-     * outright: on a pass the level it carries is the one that was being held back, and every
-     * screen reading [profile] -- the path header, the profile tab -- is showing the capped number
-     * until this lands.
+     * Phản hồi mang theo profile ở trạng thái sau khi chấm, nên nó thay thẳng bản đang cache: khi
+     * đỗ thì level nó mang theo chính là level vốn đang bị giữ lại, và mọi màn hình đang đọc
+     * [profile] -- header lộ trình, tab profile -- đều đang hiện con số bị chặn cho tới khi cái
+     * này về tới.
      */
     suspend fun submitBenchmark(attemptId: String): Result<BenchmarkResultDto> =
         runCatching { gameApi.submitBenchmarkAttempt(attemptId) }
@@ -80,7 +80,7 @@ class GameRepository(private val gameApi: GameApi) {
 
     suspend fun classes(): Result<List<GameClassDto>> = runCatching { gameApi.listClasses() }
 
-    /** Changing class clears the equipped bar server-side, so the cached loadout goes with it. */
+    /** Đổi class là xoá sạch thanh skill đang trang bị phía server, nên loadout đang cache đi theo. */
     suspend fun chooseClass(classCode: String): Result<GameProfileDto> =
         runCatching { gameApi.chooseClass(ChooseClassRequest(classCode)) }
             .onSuccess {
@@ -90,7 +90,7 @@ class GameRepository(private val gameApi: GameApi) {
 
     suspend fun skillTree(): Result<SkillTreeDto> = runCatching { gameApi.getSkillTree() }
 
-    /** Spends gold, so the profile is stale the moment this returns. */
+    /** Tốn vàng, nên profile đã cũ ngay lúc hàm này trả về. */
     suspend fun unlockSkill(skillId: String): Result<SkillNodeDto> =
         runCatching { gameApi.unlockSkill(skillId) }.onSuccess { refreshProfile() }
 
@@ -107,8 +107,9 @@ class GameRepository(private val gameApi: GameApi) {
         runCatching { gameApi.setEquipment(EquipmentRequest(weaponId, armorId, trinketId)) }
 
     /**
-     * Changes how this player's character is drawn, which the profile card reads from its own
-     * endpoint -- so that card is stale until it refetches, not something this can patch.
+     * Đổi cách nhân vật của người chơi này được vẽ ra, mà card profile lại đọc chuyện đó từ
+     * endpoint riêng của nó -- nên card đó cũ cho tới khi nó tự tải lại, chứ không phải thứ hàm
+     * này vá được.
      */
     suspend fun wearSkin(skinCode: String?): Result<InventoryDto> =
         runCatching { gameApi.wearSkin(WearSkinRequest(skinCode)) }
@@ -116,15 +117,15 @@ class GameRepository(private val gameApi: GameApi) {
     suspend fun shop(): Result<ShopDto> = runCatching { gameApi.getShop() }
 
     /**
-     * Spends gold, so the cached profile is stale the moment this returns -- the lobby and the
-     * profile tab both draw the balance from it.
+     * Tốn vàng, nên profile đang cache đã cũ ngay lúc hàm này trả về -- cả phòng chờ lẫn tab
+     * profile đều vẽ số dư từ đó.
      */
     suspend fun purchaseItem(itemId: String): Result<ShopDto> =
         runCatching { gameApi.purchaseItem(itemId) }.onSuccess { refreshProfile() }
 
     suspend fun currentSeason(): Result<SeasonDto> = runCatching { gameApi.getCurrentSeason() }
 
-    /** Logout: the next account must not inherit this one's energy bar or skill bar. */
+    /** Đăng xuất: tài khoản kế tiếp không được thừa hưởng thanh năng lượng hay thanh skill của tài khoản này. */
     fun clear() {
         _profile.value = null
         _loadout.value = null

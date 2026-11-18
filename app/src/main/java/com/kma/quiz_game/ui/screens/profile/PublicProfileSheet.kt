@@ -35,14 +35,14 @@ import com.kma.quiz_game.ui.components.profile.RpgProfileCard
 import com.kma.quiz_game.ui.theme.Neutral500
 
 /**
- * Another player's card, opened from a leaderboard row or the PvP lobby.
+ * Card của một người chơi khác, mở từ một hàng bảng xếp hạng hay từ phòng chờ PvP.
  *
- * A sheet rather than a screen on purpose: looking someone up is a glance taken in the middle of
- * doing something else, and pushing a route would cost the player their place on the board.
+ * Là một sheet chứ không phải một màn hình, và đó là cố ý: tra cứu ai đó là một cái nhìn lướt qua
+ * giữa lúc đang làm việc khác, mà đẩy lên một route sẽ làm người chơi mất chỗ của mình trên bảng.
  *
- * [seed] is whatever the caller already had -- a leaderboard row carries the name, avatar, rating
- * and tier -- so the sheet opens with those already drawn and fills the rest in when the request
- * lands. The player sees content immediately, not a spinner.
+ * [seed] là bất cứ thứ gì phía gọi vốn đã có -- một hàng bảng xếp hạng mang theo tên, avatar,
+ * rating và bậc -- nên cái sheet mở ra là đã có những thứ đó được vẽ rồi, và điền phần còn lại khi
+ * request về tới. Người chơi thấy nội dung ngay, không phải một vòng xoay.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +53,7 @@ fun PublicProfileSheet(
 ) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: PublicProfileViewModel = viewModel(
-        // Keyed by the player: tapping a second row must not reuse the first one's card.
+        // Khoá theo người chơi: bấm vào một hàng thứ hai thì không được dùng lại card của hàng thứ nhất.
         key = "public-profile-$userId",
         factory = PublicProfileViewModel.factory(app.profileRepository, userId, seed),
     )
@@ -89,8 +89,9 @@ fun PublicProfileSheet(
                     RpgProfileCard(profile = card, avatarSize = 72.dp)
                     PvpStatsBlock(card.pvp)
                     LearningStatsBlock(card.learning)
-                    // The seed carries a rating and a name but no study totals, so while the
-                    // full card is still in flight those blocks read as zeroes. Say so.
+                    // Hạt mầm mang theo một rating và một cái tên nhưng không có tổng lượng học,
+                    // nên trong lúc card đầy đủ còn trên đường thì các khối đó đọc ra toàn số
+                    // không. Hãy nói điều đó ra.
                     if (state.isLoading) {
                         Text(
                             text = "Đang tải đầy đủ hồ sơ…",

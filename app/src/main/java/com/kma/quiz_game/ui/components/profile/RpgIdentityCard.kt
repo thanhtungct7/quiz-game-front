@@ -41,26 +41,26 @@ import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The card at the top of the profile: who the player is, and what they walk into a fight with.
+ * Cái card trên cùng của profile: người chơi là ai, và họ bước vào một trận đấu với những gì.
  *
- * A dark card in an otherwise light app, and that is the point -- it is the one surface here that
- * is a *thing the player owns* rather than a page about them, and the arena it borrows its
- * character and its palette from is dark too.
+ * Một card tối trong một app vốn sáng màu, mà đó chính là chủ ý -- nó là mặt duy nhất ở đây *là
+ * một thứ người chơi sở hữu* chứ không phải một trang viết về họ, và cái đấu trường mà nó vay nhân
+ * vật cùng bảng màu từ đó cũng tối.
  *
- * Everything the character module has not shipped yet is absent rather than faked. There is no
- * placeholder title, no empty frame slot and no locked-skin teaser: the server answers null for
- * those fields today, and a card that drew a slot for each one would be advertising features that
- * do not exist. What *is* earned decides the look instead -- the rank tier colours the avatar ring
- * and the CEFR band lights the stage.
+ * Mọi thứ mà module nhân vật chưa ra thì vắng mặt chứ không giả lập. Không có danh hiệu giữ tạm,
+ * không có ô khung rỗng và không có màn khoe skin bị khoá: hôm nay server trả null cho những
+ * trường đó, và một card vẽ ra một cái ô cho từng cái sẽ là quảng cáo những tính năng không tồn
+ * tại. Thay vào đó, chính những gì đã kiếm được mới quyết định dáng vẻ -- bậc rank tô màu vành
+ * avatar và bậc CEFR thắp sáng cái sân khấu.
  */
 @Composable
 fun RpgIdentityCard(
     profile: PublicProfileDto,
     modifier: Modifier = Modifier,
-    /** Tapping a bar. Absent on another player's card: a breakdown is self-only. */
+    /** Bấm vào một cái thanh. Vắng mặt trên card của người chơi khác: bản chi tiết là chuyện riêng. */
     onOpenBreakdown: ((CombatStat) -> Unit)? = null,
-    // Down from 190dp: with the three stat bars collapsed to one line of chips, the card is no
-    // longer allowed to eat half the profile -- the academic figures below it come first.
+    // Giảm từ 190dp: với ba thanh chỉ số đã co lại thành một dòng chip, cái card không còn được
+    // phép ăn hết nửa cái profile nữa -- các con số học tập bên dưới nó mới là thứ đi trước.
     portraitHeight: Dp = 140.dp,
 ) {
     val glow = heroGlowFor(profile.skinCode, profile.cefr)
@@ -74,8 +74,8 @@ fun RpgIdentityCard(
                 Brush.verticalGradient(
                     listOf(
                         Neutral800,
-                        // A hint of the player's own colour in the lower half, so two players'
-                        // cards are not the same slab of grey.
+                        // Một chút màu của riêng người chơi ở nửa dưới, để card của hai người chơi
+                        // không phải cùng một phiến xám.
                         lerpToward(Neutral800, glow, 0.22f),
                     ),
                 ),
@@ -98,8 +98,8 @@ fun RpgIdentityCard(
         Spacer(Modifier.height(6.dp))
         CombatStatSummary(
             combat = profile.combat,
-            // Another player's card shows the same three numbers and simply does not react to a
-            // tap -- the itemised build behind them is the account holder's business.
+            // Card của một người chơi khác hiện đúng ba con số đó và đơn giản là không phản ứng
+            // với một cú bấm -- phần build chi tiết đứng sau chúng là chuyện của chủ tài khoản.
             onOpenBreakdown = { stat -> onOpenBreakdown?.invoke(stat) },
         )
         if (profile.combat.mana > 0) {
@@ -109,7 +109,7 @@ fun RpgIdentityCard(
     }
 }
 
-/** Avatar in its ring, name, title, and the two badges that say how far the player has come. */
+/** Avatar trong cái vành của nó, tên, danh hiệu, và hai badge nói người chơi đã đi được bao xa. */
 @Composable
 private fun IdentityHeader(profile: PublicProfileDto, ring: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -125,7 +125,7 @@ private fun IdentityHeader(profile: PublicProfileDto, ring: Color) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Absent until the character module can equip one. See the class comment.
+            // Vắng mặt cho tới khi module nhân vật trang bị được một cái. Xem comment của class.
             profile.title?.takeIf { it.isNotBlank() }?.let { title ->
                 Text(
                     text = title,
@@ -146,11 +146,11 @@ private fun IdentityHeader(profile: PublicProfileDto, ring: Color) {
 }
 
 /**
- * The avatar, ringed in the player's rank colour.
+ * Avatar, viền quanh bằng màu rank của người chơi.
  *
- * This is the "frame" slot the spec asks for, filled with the only thing the account actually
- * carries today. When the character module ships real frames it replaces the ring here and
- * nothing else on the card has to move.
+ * Đây chính là cái ô "khung" mà bản đặc tả đòi, lấp bằng thứ duy nhất mà tài khoản thực sự mang
+ * theo tới hôm nay. Khi module nhân vật ra những cái khung thật thì nó thay cho cái vành ở đây và
+ * không thứ gì khác trên card phải dịch đi.
  */
 @Composable
 private fun AvatarInFrame(profile: PublicProfileDto, ring: Color) {
@@ -189,16 +189,16 @@ private fun LevelBadge(level: Int) {
 }
 
 /**
- * What lights the stage the character stands on.
+ * Thứ thắp sáng cái sân khấu mà nhân vật đứng trên đó.
  *
- * The worn skin decides it, and the CEFR band decides it when none is worn -- the band is the one
- * thing on the card the player has unambiguously earned by studying, which is what this app is
- * for. Reusing [cefrStyle] for that fallback means the glow, the band badge and the level bar
- * cannot drift into three different opinions about what B1 looks like.
+ * Skin đang mặc quyết định nó, còn bậc CEFR quyết định nó khi không mặc skin nào -- cái bậc đó là
+ * thứ duy nhất trên card mà người chơi kiếm được một cách rõ ràng bằng việc học, mà đó chính là lý
+ * do app này tồn tại. Dùng lại [cefrStyle] cho nhánh dự phòng đó nghĩa là vầng sáng, badge bậc và
+ * thanh level không thể trôi thành ba ý kiến khác nhau về chuyện B1 trông như thế nào.
  *
- * There is one `hero.png`, so a skin cannot change the sprite -- the glow is the whole of what it
- * buys. Every code the shop sells therefore needs a colour here: a missing one falls through to
- * the CEFR branch, and the player has paid gold for a character that looks exactly the same.
+ * Chỉ có một `hero.png`, nên một skin không đổi được sprite -- vầng sáng là toàn bộ những gì nó
+ * mua được. Vì thế mọi code mà shop bán ra đều cần một màu ở đây: thiếu một cái là nó rơi xuống
+ * nhánh CEFR, và người chơi đã trả vàng cho một nhân vật trông y như cũ.
  */
 fun heroGlowFor(skinCode: String?, cefr: String): Color = when (skinCode?.uppercase()) {
     null, "" -> cefrStyle(cefr).color
@@ -211,8 +211,8 @@ fun heroGlowFor(skinCode: String?, cefr: String): Color = when (skinCode?.upperc
     else -> cefrStyle(cefr).color
 }
 
-/** Straight-line blend, so the card's gradient can carry a tint of the glow without a whole
- * colour system for one background. */
+/** Pha trộn theo đường thẳng, để gradient của card mang được một chút sắc của vầng sáng mà không
+ * cần cả một hệ màu chỉ cho một cái nền. */
 private fun lerpToward(from: Color, to: Color, amount: Float): Color = Color(
     red = from.red + (to.red - from.red) * amount,
     green = from.green + (to.green - from.green) * amount,

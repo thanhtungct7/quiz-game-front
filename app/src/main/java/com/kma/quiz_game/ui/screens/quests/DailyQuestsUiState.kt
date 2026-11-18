@@ -7,7 +7,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 
-/** What a chest on the activity bar looks like right now. */
+/** Một cái hòm trên thanh hoạt động trông thế nào ngay lúc này. */
 enum class ChestState { LOCKED, READY, OPENED }
 
 fun ActivityChestDto.state(): ChestState = when {
@@ -17,8 +17,8 @@ fun ActivityChestDto.state(): ChestState = when {
 }
 
 /**
- * The popup a claim opens: what was collected and what it paid. [chestTier] is set for a chest,
- * which draws the chest opening; a quest draws its title instead.
+ * Cái popup mà một lần nhận thưởng mở ra: đã nhận được gì và nó trả những gì. [chestTier] được đặt
+ * với một cái hòm, thứ sẽ vẽ ra cảnh mở hòm; còn một nhiệm vụ thì vẽ tiêu đề của nó.
  */
 data class QuestCelebration(
     val title: String,
@@ -29,8 +29,8 @@ data class QuestCelebration(
 data class DailyQuestsUiState(
     val isLoading: Boolean = true,
     val day: DailyQuestsDto? = null,
-    /** The quest id or [chestKey] being claimed, so its button shows it and a second tap does
-     * nothing. */
+    /** Id nhiệm vụ hoặc [chestKey] đang được nhận thưởng, để cái nút của nó hiện ra điều đó và một
+     * cú bấm thứ hai thì chẳng làm gì. */
     val claiming: String? = null,
     val celebration: QuestCelebration? = null,
     val errorMessage: String? = null,
@@ -38,14 +38,14 @@ data class DailyQuestsUiState(
 
 fun chestKey(milestone: Int): String = "chest-$milestone"
 
-/** Server difficulty codes, said the way the quest card says them. Unknown codes read as easy. */
+/** Các code độ khó của server, nói theo cách card nhiệm vụ nói chúng. Code lạ thì đọc ra là dễ. */
 fun difficultyLabel(difficulty: String): String = when (difficulty.uppercase()) {
     "HARD" -> "Khó"
     "MEDIUM" -> "Vừa"
     else -> "Dễ"
 }
 
-/** The chest's sprite under `assets/`. Unknown tiers draw as bronze, the plainest chest. */
+/** Sprite của cái hòm dưới `assets/`. Bậc lạ thì vẽ thành hòm đồng, cái hòm đơn sơ nhất. */
 fun chestArt(tier: String): String = when (tier.uppercase()) {
     "GOLD" -> "chests/gold.png"
     "SILVER" -> "chests/silver.png"
@@ -53,8 +53,8 @@ fun chestArt(tier: String): String = when (tier.uppercase()) {
 }
 
 /**
- * Time left until the set expires, as `h:mm:ss`. Zero once it has -- the screen reloads then and
- * the server hands over the new day's set.
+ * Thời gian còn lại tới khi bộ nhiệm vụ hết hạn, dạng `h:mm:ss`. Bằng không khi đã hết -- lúc đó
+ * màn hình tải lại và server giao sang bộ của ngày mới.
  */
 fun countdown(resetsAt: String, now: Instant): String {
     val end = runCatching { OffsetDateTime.parse(resetsAt).toInstant() }.getOrNull() ?: return ""
@@ -68,7 +68,8 @@ fun hasExpired(resetsAt: String, now: Instant): Boolean {
     return !now.isBefore(end)
 }
 
-/** Messages for the claim failures a learner can actually cause, in place of the server's English. */
+/** Thông điệp cho những thất bại khi nhận thưởng mà một người học thực sự có thể gây ra, thay cho
+ * phần tiếng Anh của server. */
 val CLAIM_ERRORS: Map<Int, String> = mapOf(
     400 to "Chưa đủ điều kiện nhận thưởng này.",
     404 to "Không tìm thấy phần thưởng này.",

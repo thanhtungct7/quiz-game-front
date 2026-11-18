@@ -24,40 +24,40 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 /**
- * The player's standing outside a match: level, gold, energy, class, skills, equipment, season.
+ * Vị thế của người chơi ở ngoài một match: level, vàng, năng lượng, class, skill, trang bị, mùa giải.
  *
- * Both game modes read from here -- a duo match and a lesson battle fight with the same class
- * stats and the same three equipped skills -- so this is not a "duo" API despite living next to
- * one. Every endpoint needs a bearer token.
+ * Cả hai chế độ chơi đều đọc từ đây -- một match duo và một battle trong bài học đánh nhau bằng
+ * cùng chỉ số class và cùng ba skill đã trang bị -- nên đây không phải API của riêng "duo" dù nó
+ * nằm cạnh một cái như vậy. Mọi endpoint đều cần bearer token.
  */
 interface GameApi {
     @GET("game/profile")
     suspend fun getProfile(): GameProfileDto
 
     /**
-     * Open a sitting of the Benchmark Exam for one cap, on a paper the server draws.
+     * Mở một lượt thi Benchmark Exam cho một mốc trần, trên đề mà server rút ra.
      *
-     * 400 for a cap the raw level has not reached, 409 for one already cleared or when the course
-     * holds too little content to draw from.
+     * 400 với mốc trần mà level thô chưa tới, 409 với mốc đã vượt qua hoặc khi khoá học còn quá
+     * ít nội dung để rút đề.
      */
     @POST("game/benchmark-exam/attempts")
     suspend fun startBenchmarkAttempt(@Body body: BenchmarkAttemptStartRequest): BenchmarkAttemptDto
 
-    /** One answer. 409 once the sitting has closed or the question was already answered. */
+    /** Một câu trả lời. 409 khi lượt thi đã đóng hoặc câu hỏi đã được trả lời rồi. */
     @POST("game/benchmark-exam/attempts/{attemptId}/answers")
     suspend fun answerBenchmarkQuestion(
         @Path("attemptId") attemptId: String,
         @Body body: BenchmarkAnswerRequest,
     ): BenchmarkAnswerAckDto
 
-    /** Hand the paper in and get the grade. Safe to retry: a graded sitting is never regraded. */
+    /** Nộp bài và lấy điểm. Thử lại vẫn an toàn: một lượt thi đã chấm thì không bao giờ chấm lại. */
     @POST("game/benchmark-exam/attempts/{attemptId}/submit")
     suspend fun submitBenchmarkAttempt(@Path("attemptId") attemptId: String): BenchmarkResultDto
 
     @GET("game/classes")
     suspend fun listClasses(): List<GameClassDto>
 
-    /** The first class is free; changing later costs gold and clears the equipped bar. */
+    /** Class đầu tiên miễn phí; đổi về sau tốn vàng và xoá sạch thanh skill đang trang bị. */
     @POST("game/class")
     suspend fun chooseClass(@Body body: ChooseClassRequest): GameProfileDto
 
@@ -70,25 +70,25 @@ interface GameApi {
     @GET("game/loadout")
     suspend fun getLoadout(): LoadoutDto
 
-    /** At most three ids; the empty list clears the bar. */
+    /** Nhiều nhất ba id; danh sách rỗng là xoá sạch thanh skill. */
     @PUT("game/loadout")
     suspend fun setLoadout(@Body body: LoadoutRequest): LoadoutDto
 
     @GET("game/items")
     suspend fun getInventory(): InventoryDto
 
-    /** All three slots at once -- a null id empties that slot. */
+    /** Cả ba ô một lượt -- id null thì ô đó trống. */
     @PUT("game/equipment")
     suspend fun setEquipment(@Body body: EquipmentRequest): InventoryDto
 
-    /** Puts an owned skin on show. A null code takes the current one off. */
+    /** Đem một skin đang sở hữu ra khoe. Code null thì bỏ skin hiện tại xuống. */
     @PUT("game/skin")
     suspend fun wearSkin(@Body body: WearSkinRequest): InventoryDto
 
     @GET("game/shop")
     suspend fun getShop(): ShopDto
 
-    /** Bought once and kept. Buying the same item again is a 409, not a second charge. */
+    /** Mua một lần rồi giữ luôn. Mua lại cùng một vật phẩm là 409, không phải trừ tiền lần hai. */
     @POST("game/shop/{itemId}/purchase")
     suspend fun purchaseItem(@Path("itemId") itemId: String): ShopDto
 

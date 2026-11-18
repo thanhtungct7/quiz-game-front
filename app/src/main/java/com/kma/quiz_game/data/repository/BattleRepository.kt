@@ -34,23 +34,25 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Where a lesson battle currently is.
+ * Một battle trong bài học hiện đang ở đâu.
  *
- * Four states, not six: the old IN_ROUND / ROUND_REVEAL pair described whose turn it was, and
- * nobody takes turns any more. Whether a question is on screen is [BattleSession.hasQuestion], and
- * it can flip several times inside one FIGHTING phase.
+ * Bốn trạng thái, không phải sáu: cặp IN_ROUND / ROUND_REVEAL cũ mô tả xem đang tới lượt ai, mà
+ * giờ chẳng còn ai chơi theo lượt nữa. Việc có câu hỏi trên màn hình hay không là
+ * [BattleSession.hasQuestion], và nó có thể đảo nhiều lần trong cùng một pha FIGHTING.
  */
 enum class BattlePhase { IDLE, STARTING, FIGHTING, FINISHED }
 
 /**
- * The whole client-side view of one lesson battle.
+ * Toàn bộ góc nhìn phía client về một battle trong bài học.
  *
- * A single flat immutable snapshot, like [DuoSession]: the battle screen and the result screen are
- * two destinations reading one live fight, and the fight has to survive navigating between them.
+ * Một snapshot phẳng, bất biến, giống [DuoSession]: màn hình battle và màn hình kết quả là hai
+ * điểm đến cùng đọc một trận đấu đang diễn ra, và trận đấu phải sống sót qua việc chuyển qua lại
+ * giữa chúng.
  *
- * Every instant here -- [castEndsAt], [lockoutEndsAt] -- is on the *server's* clock, and
- * [serverOffsetMs] is what converts a local reading to it. Storing deadlines rather than progress
- * is what lets the arena draw a smooth ring at 60 fps from a feed that arrives ten times a second.
+ * Mọi mốc thời gian ở đây -- [castEndsAt], [lockoutEndsAt] -- đều nằm trên đồng hồ của *server*,
+ * và [serverOffsetMs] là thứ chuyển một số đọc cục bộ sang thang đó. Lưu các hạn chót chứ không
+ * lưu tiến độ chính là thứ cho phép đấu trường vẽ một cái vòng mượt ở 60 fps từ một luồng về mười
+ * lần mỗi giây.
  */
 data class BattleSession(
     val connection: ConnectionState = ConnectionState.DISCONNECTED,
@@ -65,31 +67,31 @@ data class BattleSession(
     val maxHp: Int = 0,
     val mana: Int = 0,
     val combo: Int = 0,
-    /** How many questions the lesson holds -- not how many the fight will ask. */
+    /** Lesson có bao nhiêu câu hỏi -- không phải trận đấu sẽ hỏi bao nhiêu câu. */
     val questionsInPool: Int = 0,
-    /** Above zero once the pool has been round; repeats no longer move lesson progress. */
+    /** Lớn hơn không khi bộ câu hỏi đã đi hết một vòng; lặp lại thì không còn làm tiến độ lesson nhích. */
     val poolPass: Int = 0,
-    /** The token that answers the question on screen. Null between two questions. */
+    /** Token dùng để trả lời câu hỏi đang trên màn hình. Null khi đang ở giữa hai câu hỏi. */
     val questionToken: String? = null,
     val question: ChallengeDto? = null,
-    /** What this player has answered: one option, or an ORDER question's tiles in the order they
-     * were laid down. Empty until an answer is locked in. */
+    /** Những gì người chơi này đã trả lời: một option, hoặc các ô của một câu hỏi ORDER theo thứ
+     * tự chúng được xếp xuống. Rỗng cho tới khi một câu trả lời được chốt. */
     val myOptionIds: List<String> = emptyList(),
     val answerResult: BattleAnswerResultDto? = null,
-    /** Wrong options a REMOVE_OPTIONS skill hid. Cleared on every new question. */
+    /** Các option sai mà một skill REMOVE_OPTIONS đã ẩn đi. Xoá ở mỗi câu hỏi mới. */
     val removedOptionIds: List<String> = emptyList(),
     val effects: List<BattleActiveEffectDto> = emptyList(),
 
-    // --- the clock ---------------------------------------------------------
-    /** Add to a local `elapsedRealtime` reading to get the server's clock. */
+    // --- đồng hồ -----------------------------------------------------------
+    /** Cộng vào một số đọc `elapsedRealtime` cục bộ để ra đồng hồ của server. */
     val serverOffsetMs: Long = 0,
     val castEndsAt: Long = 0,
     val nextSwing: String = "",
     val nextSwingDamage: Int = 0,
     val lockoutEndsAt: Long = 0,
-    /** The last blow the monster landed, for the arena to react to. */
+    /** Cú đánh gần nhất monster giáng được, để đấu trường phản ứng theo. */
     val lastSwing: MonsterSwingDto? = null,
-    /** The last skill cast, for the arena to react to and the dock to start a cooldown from. */
+    /** Lần niệm skill gần nhất, để đấu trường phản ứng theo và thanh skill bắt đầu đếm hồi chiêu. */
     val lastSkill: BattleSkillUsedDto? = null,
     val roundTripMs: Long = 0,
 
@@ -98,7 +100,7 @@ data class BattleSession(
 ) {
     val hasQuestion: Boolean get() = questionToken != null
 
-    /** True once an answer is locked in, or while the result of the last one is on screen. */
+    /** True khi một câu trả lời đã được chốt, hoặc khi kết quả của câu vừa rồi còn trên màn hình. */
     val hasAnswered: Boolean get() = myOptionIds.isNotEmpty()
 
     val isFighting: Boolean
@@ -110,18 +112,18 @@ data class BattleSession(
 
     val enragedNext: Boolean get() = nextSwing == "ENRAGED_ATTACK"
 
-    /** The server's clock, from a local `elapsedRealtime` reading. */
+    /** Đồng hồ của server, suy ra từ một số đọc `elapsedRealtime` cục bộ. */
     fun serverNowMs(localNowMs: Long): Long = localNowMs + serverOffsetMs
 
-    /** Milliseconds until the monster's blow lands. Zero once it is due. */
+    /** Số milli giây cho tới khi cú đánh của monster giáng xuống. Bằng không khi đã tới hạn. */
     fun castRemainingMs(localNowMs: Long): Long =
         (castEndsAt - serverNowMs(localNowMs)).coerceAtLeast(0)
 
     /**
-     * How full the wind-up is, 0..1.
+     * Lần lấy đà đã đầy tới đâu, 0..1.
      *
-     * Interpolated locally against the monster's own interval, so it climbs smoothly between two
-     * snapshots instead of stepping ten times a second.
+     * Nội suy cục bộ dựa theo chính nhịp của monster, nên nó leo lên mượt giữa hai snapshot thay
+     * vì giật từng bước mười lần mỗi giây.
      */
     fun castFraction(localNowMs: Long): Float {
         val interval = monster?.castIntervalMs ?: 0
@@ -130,18 +132,19 @@ data class BattleSession(
         return (1f - remaining / interval).coerceIn(0f, 1f)
     }
 
-    /** True while the player is reading the last result and no question is up yet. */
+    /** True khi người chơi đang đọc kết quả vừa rồi và chưa có câu hỏi nào lên. */
     fun inLockout(localNowMs: Long): Boolean =
         lockoutEndsAt > 0 && serverNowMs(localNowMs) < lockoutEndsAt
 }
 
 /**
- * Owns the PvE WebSocket and the session it produces, plus thin wrappers over the `/battles` REST
- * endpoints.
+ * Nắm WebSocket PvE và session mà nó sinh ra, cộng thêm lớp bọc mỏng quanh các endpoint REST
+ * `/battles`.
  *
- * Application-scoped, like [DuoRepository]: the socket outlives any single ViewModel, so a
- * configuration change cannot drop a fight in progress. It is a *separate* socket from duo's --
- * two protocols, two engines, and nothing shared but the combat maths on the server.
+ * Phạm vi toàn application, như [DuoRepository]: socket sống lâu hơn bất cứ ViewModel đơn lẻ nào,
+ * nên một lần đổi cấu hình không thể làm rơi một trận đấu đang diễn ra. Nó là một socket *riêng*
+ * so với của duo -- hai giao thức, hai engine, và không dùng chung gì ngoài phần toán chiến đấu
+ * trên server.
  */
 class BattleRepository(
     private val battleApi: BattleApi,
@@ -153,19 +156,20 @@ class BattleRepository(
     val session: StateFlow<BattleSession> = _session.asStateFlow()
 
     /**
-     * A `battle.start` asked for before the socket finished opening.
+     * Một `battle.start` được xin trước khi socket mở xong.
      *
-     * The screen navigates to the fight and asks to start it in the same breath, so the request
-     * almost always arrives first. Holding it here and flushing it on `SocketOpen` is what makes
-     * "tap a gate, land in a fight" work on a cold socket.
+     * Màn hình điều hướng tới trận đấu và xin bắt đầu nó trong cùng một nhịp, nên gần như lúc nào
+     * yêu cầu cũng tới trước. Giữ nó ở đây rồi xả ra khi `SocketOpen` chính là thứ làm cho "bấm
+     * một cửa ải, rơi vào một trận đấu" hoạt động được trên một socket còn lạnh.
      */
     private var pendingStart: String? = null
 
     /**
-     * Gives up on a `battle.start` that was never answered.
+     * Bỏ cuộc với một `battle.start` chưa bao giờ được trả lời.
      *
-     * Without it a socket that cannot come up leaves the screen on STARTING forever -- a spinner
-     * with no fight behind it and no way out, which is exactly what a server restart used to do.
+     * Không có nó, một socket không lên được sẽ để màn hình ở STARTING mãi mãi -- một vòng xoay mà
+     * phía sau không có trận đấu nào và không có đường ra, mà đó đúng là điều một lần khởi động
+     * lại server vẫn gây ra trước đây.
      */
     private var startWatchdog: Job? = null
 
@@ -173,12 +177,12 @@ class BattleRepository(
         scope.launch {
             socket.events.collect { event ->
                 if (event is BattleEvent.SocketOpen) flushPendingStart()
-                // The fight is open; nothing is waiting to be given up on any more.
+                // Trận đấu đã mở; không còn gì đang chờ để phải bỏ cuộc nữa.
                 if (event is BattleEvent.Started) cancelStartWatchdog()
                 _session.update { reduce(it, event) }
-                // A finished fight is the first-hand evidence that today has been studied, which
-                // is what lets the home-screen widget stop asking for a lesson the moment the
-                // result screen appears -- see WidgetSync.onSettlement.
+                // Một trận đấu đã xong là bằng chứng trực tiếp rằng hôm nay đã học, và đó là thứ
+                // cho phép widget ngoài màn hình chính thôi đòi một lesson ngay khi màn hình kết
+                // quả xuất hiện -- xem WidgetSync.onSettlement.
                 if (event is BattleEvent.Finished) {
                     event.data.streak?.let { widgetSync.onSettlement(it.dayStreak, it.bestDayStreak) }
                 }
@@ -186,14 +190,14 @@ class BattleRepository(
         }
     }
 
-    // --- Socket lifecycle --------------------------------------------------
+    // --- Vòng đời của socket -----------------------------------------------
 
     /**
-     * Asks for the socket, unless it is already up.
+     * Xin socket, trừ khi nó đã lên rồi.
      *
-     * Guarded on the socket rather than on [BattleSession.connection]: the session field is a copy
-     * of what the last event said, and a copy that has drifted out of date -- a socket that died
-     * without its close event being seen -- must not be what stops a reconnect.
+     * Canh theo chính socket chứ không theo [BattleSession.connection]: trường trong session là
+     * một bản sao của những gì event cuối nói, và một bản sao đã trôi khỏi thực tại -- một socket
+     * chết mà không ai thấy event đóng của nó -- thì không được là thứ chặn một lần kết nối lại.
      */
     fun connect() {
         if (socket.isConnected) return
@@ -201,7 +205,7 @@ class BattleRepository(
         socket.connect()
     }
 
-    /** Full teardown -- used on logout, where the token the socket authenticated with is revoked. */
+    /** Dẹp hoàn toàn -- dùng lúc đăng xuất, khi token mà socket đã xác thực bằng nó bị thu hồi. */
     fun disconnect() {
         pendingStart = null
         cancelStartWatchdog()
@@ -209,14 +213,14 @@ class BattleRepository(
         _session.value = BattleSession()
     }
 
-    // --- Actions -----------------------------------------------------------
+    // --- Các hành động -----------------------------------------------------
 
     /**
-     * Opens a fight against whatever guards this lesson.
+     * Mở một trận đấu với bất cứ ai canh lesson này.
      *
-     * Sent as soon as the socket is up; until then it is held as [pendingStart]. There is no
-     * per-question time limit to ask for any more: the only clock in the fight belongs to the
-     * monster.
+     * Gửi ngay khi socket lên; cho tới lúc đó nó được giữ lại dưới dạng [pendingStart]. Không còn
+     * giới hạn thời gian cho mỗi câu hỏi nào để mà xin nữa: đồng hồ duy nhất trong trận đấu thuộc
+     * về monster.
      */
     fun startBattle(lessonId: String) {
         _session.value = BattleSession(
@@ -230,8 +234,8 @@ class BattleRepository(
         cancelStartWatchdog()
         startWatchdog = scope.launch {
             delay(START_TIMEOUT_MS)
-            // Anything else already moved the session on -- the fight opened, the server refused
-            // it, or the player walked out -- and none of those is this watchdog's business.
+            // Mọi thứ khác đều đã đẩy session đi tiếp -- trận đấu đã mở, server đã từ chối nó,
+            // hoặc người chơi đã bỏ đi -- và không cái nào trong số đó là việc của con chó canh này.
             if (_session.value.phase != BattlePhase.STARTING) return@launch
             pendingStart = null
             _session.update {
@@ -241,16 +245,16 @@ class BattleRepository(
     }
 
     /**
-     * Answers the question on screen.
+     * Trả lời câu hỏi đang trên màn hình.
      *
-     * [optionIds] is one option for a single-choice question, and every word tile in the order it
-     * was laid down for an ORDER one. Which of the two shapes goes on the wire is decided by the
-     * question's own type rather than by how many ids came in: a one-word sentence is still a
-     * sentence, and the server takes either shape but never both at once.
+     * [optionIds] là một option với câu hỏi chọn một, và là mọi ô từ theo thứ tự đã xếp xuống với
+     * câu hỏi ORDER. Dạng nào trong hai dạng đó lên đường truyền thì do chính kiểu của câu hỏi
+     * quyết định, chứ không do có bao nhiêu id đi vào: một câu một từ thì vẫn là một câu, và server
+     * nhận dạng nào cũng được nhưng không bao giờ nhận cả hai một lúc.
      *
-     * Fires on the tap that completes the answer: the server times it from the moment it pushed
-     * the question, so a confirm step would spend the speed bonus on a second thought. The token
-     * is the session's own -- a caller cannot answer a question that has already closed.
+     * Bắn ngay ở cú bấm hoàn tất câu trả lời: server tính giờ từ lúc nó đẩy câu hỏi ra, nên một
+     * bước xác nhận sẽ tiêu điểm thưởng tốc độ vào một lần đổi ý. Token là token của chính session
+     * -- phía gọi không thể trả lời một câu hỏi đã đóng.
      */
     fun submitAnswer(optionIds: List<String>) {
         val current = _session.value
@@ -272,10 +276,11 @@ class BattleRepository(
     }
 
     /**
-     * Casts an equipped skill.
+     * Niệm một skill đã trang bị.
      *
-     * Unlike answering, this is not tied to a question: a shield or a heal is worth casting while
-     * the player is reading the last explanation and the monster's cast bar is still filling.
+     * Khác với việc trả lời, chuyện này không gắn với một câu hỏi: một lá khiên hay một lần hồi
+     * máu vẫn đáng niệm trong lúc người chơi đang đọc phần giải thích vừa rồi và thanh niệm của
+     * monster thì vẫn đang đầy lên.
      */
     fun useSkill(skillCode: String) {
         if (!_session.value.isFighting) return
@@ -285,7 +290,7 @@ class BattleRepository(
         )
     }
 
-    /** Measures the round trip. The cast ring does not need it; a connection warning does. */
+    /** Đo một lượt đi về. Vòng niệm không cần tới nó; một cảnh báo kết nối thì cần. */
     fun ping(nowMs: Long) {
         socket.send(
             BattleClientEvent.PING,
@@ -294,10 +299,10 @@ class BattleRepository(
     }
 
     /**
-     * Walks out of a fight in progress.
+     * Bỏ đi khỏi một trận đấu đang diễn ra.
      *
-     * The server marks it ABANDONED and pays nothing -- but every answer already given keeps the
-     * progress it earned, which is the thing worth telling the player before they confirm.
+     * Server đánh dấu nó ABANDONED và không trả gì cả -- nhưng mọi câu trả lời đã đưa ra thì vẫn
+     * giữ phần tiến độ nó kiếm được, mà đó mới là điều đáng nói với người chơi trước khi họ xác nhận.
      */
     fun leaveBattle() {
         pendingStart = null
@@ -305,7 +310,7 @@ class BattleRepository(
         socket.send(BattleClientEvent.BATTLE_LEAVE)
     }
 
-    /** Called once the result screen has been seen, returning the session to idle. */
+    /** Gọi khi màn hình kết quả đã được xem, trả session về trạng thái rảnh. */
     fun acknowledgeResult() {
         cancelStartWatchdog()
         _session.update { BattleSession(connection = it.connection) }
@@ -346,16 +351,16 @@ class BattleRepository(
         const val DEFAULT_HISTORY_PAGE = 20
 
         /**
-         * How long a `battle.start` may go unanswered before the screen is let go.
+         * Một `battle.start` được phép không ai trả lời trong bao lâu trước khi màn hình được thả ra.
          *
-         * Generous on purpose: the first two rungs of the socket's backoff fit inside it, so a
-         * server that blinks is still ridden out rather than reported as a failure.
+         * Cố ý rộng tay: hai bậc đầu của backoff của socket nằm gọn trong đó, nên một server chớp
+         * một nhịp thì vẫn được chịu qua chứ không bị báo là một thất bại.
          */
         const val START_TIMEOUT_MS = 12_000L
 
         /**
-         * The one piece of real logic in this file, kept pure so it can be unit-tested on the JVM
-         * with no socket, no server and no Android framework.
+         * Mẩu logic thật duy nhất trong file này, giữ thuần khiết để có thể unit-test trên JVM mà
+         * không cần socket, không cần server và không cần framework Android.
          */
         fun reduce(state: BattleSession, event: BattleEvent): BattleSession = when (event) {
             BattleEvent.SocketOpen -> state.copy(connection = ConnectionState.CONNECTED)
@@ -394,9 +399,9 @@ class BattleRepository(
             )
 
             /**
-             * The snapshot is authoritative for every bar on screen, and it is also where the
-             * clock offset comes from -- recomputed on every frame rather than negotiated once,
-             * so a device that sleeps mid-fight corrects itself within a tenth of a second.
+             * Snapshot là nguồn chân lý cho mọi thanh trên màn hình, và nó cũng là nơi độ lệch
+             * đồng hồ đến từ đó -- tính lại ở mỗi frame chứ không đàm phán một lần, nên một chiếc
+             * máy ngủ giữa trận sẽ tự chỉnh lại trong vòng một phần mười giây.
              */
             is BattleEvent.StateTick -> state.copy(
                 phase = if (state.phase == BattlePhase.FINISHED) state.phase
@@ -422,14 +427,14 @@ class BattleRepository(
                 poolPass = event.data.poolPass,
                 myOptionIds = emptyList(),
                 answerResult = null,
-                // A skill's reveal only applies to the question it was cast on.
+                // Phần hé lộ của một skill chỉ áp cho đúng câu hỏi nó được niệm lên.
                 removedOptionIds = emptyList(),
             )
 
             /**
-             * Closes the question the moment the result lands. Note what is not copied: health.
-             * An answer cannot cost health any more, and taking it from here would let a stale
-             * frame undo a swing that has already landed.
+             * Đóng câu hỏi ngay khi kết quả về tới. Hãy để ý thứ không được sao lại: máu. Một câu
+             * trả lời không còn làm mất máu nữa, mà lấy nó từ đây sẽ cho phép một frame cũ xoá bỏ
+             * một cú đánh đã giáng xuống rồi.
              */
             is BattleEvent.AnswerResult -> state.copy(
                 questionToken = null,
@@ -451,8 +456,8 @@ class BattleRepository(
                 hp = event.data.yourHp,
                 mana = event.data.yourMana,
                 monsterHp = event.data.monsterHp,
-                // A clock-stealing skill moves this, and the ring must follow at once rather than
-                // wait up to a tenth of a second for the next snapshot to say so.
+                // Một skill ăn cắp đồng hồ sẽ dịch con số này, và cái vòng phải đi theo ngay thay
+                // vì chờ tới một phần mười giây cho snapshot kế tiếp nói ra điều đó.
                 castEndsAt = if (event.data.castEndsAt > 0) event.data.castEndsAt
                 else state.castEndsAt,
                 lastSkill = event.data,
@@ -473,12 +478,13 @@ class BattleRepository(
                 roundTripMs = (event.receivedAtMs - event.data.clientTimeMs).coerceAtLeast(0),
             )
 
-            // A refused `battle.start` leaves nothing running, so the session goes back to idle
-            // rather than sitting on a STARTING screen that will never receive a question.
+            // Một `battle.start` bị từ chối thì chẳng để lại gì đang chạy, nên session về lại
+            // trạng thái rảnh thay vì ngồi trên một màn hình STARTING sẽ không bao giờ nhận được
+            // câu hỏi nào.
             is BattleEvent.Failed -> state.copy(
                 phase = if (state.phase == BattlePhase.STARTING) BattlePhase.IDLE else state.phase,
-                // A refused answer never landed, so the option must be released or the player is
-                // stuck looking at a selected answer nothing will ever resolve.
+                // Một câu trả lời bị từ chối thì chưa từng giáng xuống, nên phải nhả option ra
+                // không thì người chơi mắc kẹt với một đáp án đã chọn mà chẳng có gì phân định nó.
                 myOptionIds = if (event.data.errorCode == BattleErrorCode.INVALID_OPTION ||
                     event.data.errorCode == BattleErrorCode.QUESTION_CLOSED
                 ) emptyList() else state.myOptionIds,
@@ -486,7 +492,7 @@ class BattleRepository(
             )
         }
 
-        /** Kept out of the composables so the warning text has one home. */
+        /** Giữ ngoài các composable để phần chữ cảnh báo có một chỗ ở duy nhất. */
         fun swingText(session: BattleSession): String = when {
             session.nextSwingDamage <= 0 -> ""
             session.enragedNext -> "Đang nổi giận: đòn tới ăn ${session.nextSwingDamage}"

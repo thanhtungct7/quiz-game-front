@@ -21,29 +21,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** How often the round trip is measured. The arena needs no ping; a warning banner does. */
+/** Lượt đi về được đo bao lâu một lần. Đấu trường không cần ping; một banner cảnh báo thì cần. */
 private const val PING_INTERVAL_MS = 5_000L
 
 /**
- * How long [BattleViewModel.leave] waits for the server to confirm the walk-out.
+ * [BattleViewModel.leave] chờ server xác nhận việc bỏ đi trong bao lâu.
  *
- * Long enough for a healthy socket to answer with `battle.finished`, which is the better exit --
- * it carries the result screen. Short enough that a dead one does not trap the player.
+ * Đủ dài để một socket còn khoẻ trả lời bằng `battle.finished`, mà đó là đường ra tốt hơn -- nó
+ * mang theo cả màn hình kết quả. Đủ ngắn để một socket đã chết không giam người chơi lại.
  */
 private const val LEAVE_GRACE_MS = 2_000L
 
 /**
- * Drives the battle screen off [BattleRepository.session], and the arena off the same flow.
+ * Dẫn màn hình battle từ [BattleRepository.session], và dẫn đấu trường từ cùng cái flow đó.
  *
- * It owns no fight state of its own -- the repository does -- so the screen can be recreated by a
- * configuration change without dropping the fight. Created per lesson id, because the fight it
- * starts is the fight for that gate.
+ * Nó không sở hữu state trận đấu nào của riêng mình -- repository mới sở hữu -- nên màn hình có thể
+ * bị tạo lại vì một lần đổi cấu hình mà không làm rơi trận đấu. Tạo riêng cho mỗi lesson id, vì
+ * trận đấu nó khởi động chính là trận đấu của cửa ải đó.
  *
- * The one thing it does own is [arena]: the bridge to the GL thread. Every session update is
- * republished to it whole, and the handful of things that happen *once* -- a blow landed, a blow
- * taken, a skill cast -- are diffed out of consecutive sessions and emitted as events, because a
- * snapshot cannot express "this just happened" and a flash that is missed is a flash that never
- * happened.
+ * Thứ duy nhất nó sở hữu là [arena]: cái cầu nối tới luồng GL. Mỗi lần session cập nhật là nó được
+ * công bố lại cả khối sang đó, còn một nhúm thứ chỉ xảy ra *một lần* -- một cú đánh giáng xuống,
+ * một cú chịu đòn, một lần niệm skill -- thì được so hiệu giữa các session liên tiếp rồi phát ra
+ * thành sự kiện, vì một snapshot không diễn tả được "điều này vừa xảy ra" và một lần nháy bị bỏ
+ * sót là một lần nháy chưa bao giờ xảy ra.
  */
 class BattleViewModel(
     private val lessonId: String,
@@ -63,7 +63,7 @@ class BattleViewModel(
     init {
         battleRepository.connect()
         battleRepository.startBattle(lessonId)
-        // The same three equipped skills a duo match fights with -- one game layer, two modes.
+        // Đúng ba skill đã trang bị mà một match duo đánh nhau với -- một tầng game, hai chế độ.
         viewModelScope.launch { gameRepository.refreshLoadout() }
 
         viewModelScope.launch {
@@ -71,15 +71,15 @@ class BattleViewModel(
             battleRepository.session.collect { session ->
                 emitArenaEvents(previous, session)
                 trackCooldown(previous, session)
-                // A new question is a new sentence: whatever was laid out for the last one has to
-                // go, or its tiles would be waiting under the next question's word bank.
+                // Một câu hỏi mới là một cái câu mới: bất cứ thứ gì đã xếp ra cho câu trước đều
+                // phải đi, không thì các ô của nó sẽ nằm chờ dưới kho từ của câu hỏi kế tiếp.
                 val token = session.questionToken
                 if (token != null && token != previous?.questionToken) {
                     local.update { it.copy(placedOptionIds = emptyList()) }
                 }
-                // Read at publish time rather than combined into the flow: the profile is a
-                // StateFlow that rarely changes, and folding it in would restart this collector
-                // -- and with it the event diffing above -- every time gold ticked over.
+                // Đọc ở thời điểm công bố chứ không combine vào flow: profile là một StateFlow ít
+                // khi đổi, mà gộp nó vào sẽ khởi động lại cái collector này -- và cùng với nó là
+                // phép so hiệu sự kiện ở trên -- mỗi lần số vàng nhích lên.
                 val profile = gameRepository.profile.value
                 arena.publish(
                     session.toArenaState(
@@ -100,11 +100,11 @@ class BattleViewModel(
     }
 
     /**
-     * The three things that happen rather than hold.
+     * Ba thứ xảy ra chứ không phải nằm đó.
      *
-     * Each is recognised by an identity that only moves forward -- the answered token, the swing
-     * index, the skill's own recharge stamp -- so a snapshot re-delivered for any other reason
-     * cannot replay a flash that already played.
+     * Mỗi cái được nhận ra bằng một danh tính chỉ đi về phía trước -- token đã trả lời, chỉ số cú
+     * vung, chính dấu thời gian hồi chiêu của skill -- nên một snapshot được chuyển lại vì bất cứ
+     * lý do nào khác cũng không thể phát lại một lần nháy vốn đã nháy rồi.
      */
     private fun emitArenaEvents(previous: BattleSession?, session: BattleSession) {
         val result = session.answerResult
@@ -138,10 +138,10 @@ class BattleViewModel(
         local.update { it.copy(skillReadyAt = it.skillReadyAt + (skill.skillCode to skill.readyAgainAt)) }
     }
 
-    /** Answers the question on screen. The token is the repository's, so a stale tap cannot land. */
+    /** Trả lời câu hỏi đang trên màn hình. Token là của repository, nên một cú bấm cũ không giáng được. */
     fun selectOption(optionId: String) = battleRepository.submitAnswer(listOf(optionId))
 
-    /** ORDER questions: lay one word tile down at the end of the sentence. */
+    /** Câu hỏi ORDER: đặt một ô từ xuống ở cuối câu. */
     fun placeWord(optionId: String) {
         val session = battleRepository.session.value
         if (!session.hasQuestion || session.hasAnswered) return
@@ -150,10 +150,10 @@ class BattleViewModel(
     }
 
     /**
-     * ORDER questions: take a word back out of the sentence.
+     * Câu hỏi ORDER: lấy một từ ra khỏi câu.
      *
-     * The tiles after it keep their relative order, so pulling the wrong word out of the middle
-     * does not cost the rest of the sentence.
+     * Các ô sau nó giữ thứ tự tương đối của mình, nên rút nhầm một từ ở giữa ra thì không mất luôn
+     * phần còn lại của câu.
      */
     fun removeWord(optionId: String) {
         val session = battleRepository.session.value
@@ -162,11 +162,11 @@ class BattleViewModel(
     }
 
     /**
-     * ORDER questions: answer with the sentence as it stands.
+     * Câu hỏi ORDER: trả lời bằng cái câu ở trạng thái hiện tại.
      *
-     * Guarded on the sentence being finished for the same reason the button is greyed out until
-     * then: a partial sentence is not an answer, and the server refuses one rather than marking it
-     * wrong -- so sending it would cost the player a round trip and tell them nothing.
+     * Canh theo việc câu đã dựng xong vì đúng cái lý do mà cái nút bị xám đi cho tới lúc đó: một
+     * câu dở dang thì không phải một câu trả lời, và server từ chối nó chứ không chấm nó là sai --
+     * nên gửi nó đi sẽ làm người chơi tốn một lượt đi về mà chẳng biết thêm gì.
      */
     fun checkSentence() {
         val session = battleRepository.session.value
@@ -177,13 +177,13 @@ class BattleViewModel(
     }
 
     /**
-     * Casts an equipped skill.
+     * Niệm một skill đã trang bị.
      *
-     * Guarded locally on mana and on the cooldown this client has seen, for the same reason duo
-     * guards: the refusal would be instant and certain, and a round trip that can only come back as
-     * an error is wasted time in a fight measured in seconds. Everything else stays the server's
-     * call -- and unlike the old engine, a cast does not need a question on screen: a shield is
-     * worth raising while reading the last explanation.
+     * Canh cục bộ theo mana và theo thời gian hồi mà client này đã thấy, vì đúng cái lý do duo
+     * canh: lần từ chối sẽ là tức thì và chắc chắn, mà một lượt đi về chỉ có thể về dưới dạng một
+     * lỗi là thời gian bị phí trong một trận đấu đo bằng giây. Mọi thứ khác vẫn là quyền của server
+     * -- và khác với engine cũ, một lần niệm không cần có câu hỏi trên màn hình: một lá khiên vẫn
+     * đáng dựng lên trong lúc đọc phần giải thích vừa rồi.
      */
     fun castSkill(slot: LoadoutSlotDto) {
         val state = uiState.value
@@ -194,16 +194,16 @@ class BattleViewModel(
 
     fun setExitDialogVisible(visible: Boolean) = local.update { it.copy(showExitDialog = visible) }
 
-    /** Walking out is scored as abandoned -- and pays nothing, though the answers already given
-     * keep the progress they earned. */
+    /** Bỏ đi thì bị tính là bỏ dở -- và không trả gì cả, dù những câu trả lời đã đưa ra vẫn giữ
+     * phần tiến độ chúng kiếm được. */
     fun leave() {
         setExitDialogVisible(false)
         battleRepository.leaveBattle()
         viewModelScope.launch {
             delay(LEAVE_GRACE_MS)
-            // A server that answered has already moved the session to FINISHED, and the result
-            // screen this ViewModel's owner navigated to is showing it. Nothing answered, so the
-            // walk-out has to be honoured here.
+            // Một server đã trả lời thì đã đẩy session sang FINISHED rồi, và cái màn hình kết quả
+            // mà chủ của ViewModel này điều hướng tới đang hiện nó ra. Còn nếu không ai trả lời thì
+            // việc bỏ đi phải được tôn trọng ngay ở đây.
             if (uiState.value.session.phase != BattlePhase.FINISHED) {
                 local.update { it.copy(hasLeft = true) }
             }
@@ -211,7 +211,7 @@ class BattleViewModel(
     }
 }
 
-/** The fight as the renderer needs it: no DTOs, no nulls, nothing the GL thread has to unwrap. */
+/** Trận đấu ở dạng mà bộ render cần: không DTO nào, không null nào, không gì mà luồng GL phải mở ra. */
 private fun BattleSession.toArenaState(classCode: String, skinCode: String): ArenaState = ArenaState(
     artCode = monster?.artCode.orEmpty(),
     leftClassCode = classCode,

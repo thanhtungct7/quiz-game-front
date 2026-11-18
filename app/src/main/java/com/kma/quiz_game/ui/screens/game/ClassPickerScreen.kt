@@ -45,21 +45,22 @@ import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The class picker: the stat block a player brings into every fight, PvP and PvE alike.
+ * Màn chọn class: khối chỉ số mà một người chơi mang vào mọi trận đấu, PvP và PvE như nhau.
  *
- * The three classes are shown side by side rather than one at a time because the choice is
- * entirely a comparison -- more health against more damage against more opening mana -- and a
- * carousel would hide the very numbers being traded off. They sit in one row now (not stacked)
- * so the same layout fits both the old full-screen deep link and the "Trường phái" sub-tab of
- * the Character Hub (see `duo-game-back/android.md` §6.2) without two designs to maintain.
+ * Ba class được hiện cạnh nhau chứ không phải mỗi lần một cái vì lựa chọn này hoàn toàn là một
+ * phép so sánh -- nhiều máu hơn, so với nhiều sát thương hơn, so với nhiều mana mở đầu hơn -- và
+ * một băng chuyền sẽ ẩn đi đúng những con số đang được đem ra đánh đổi. Giờ chúng nằm trên một
+ * hàng (không xếp dọc) để cùng một layout vừa với cả cái deep link toàn màn hình cũ lẫn tab con
+ * "Trường phái" của Character Hub (xem `duo-game-back/android.md` §6.2) mà không phải bảo trì hai
+ * thiết kế.
  *
- * The confirmation is not boilerplate. The first pick is free, but every later one costs gold
- * *and clears the equipped skills*, and losing a carefully built bar to a mistap is not something
- * an undo can fix.
+ * Phần xác nhận không phải thủ tục cho có. Lần chọn đầu thì miễn phí, nhưng mọi lần sau đều tốn
+ * vàng *và xoá sạch các skill đã trang bị*, mà mất một thanh skill dựng công phu vì một cú bấm lỡ
+ * thì không phải thứ một lệnh hoàn tác sửa được.
  *
- * [onBack] is `null` when this is embedded in a tab rather than pushed as its own route: there is
- * no back stack to pop, so the trailing "Xong" button -- which exists only to leave that route --
- * is left out rather than wired to a no-op.
+ * [onBack] là `null` khi cái này được nhúng trong một tab chứ không phải được đẩy lên như một route
+ * riêng: không có back stack nào để pop, nên cái nút "Xong" ở cuối -- thứ chỉ tồn tại để rời khỏi
+ * route đó -- được bỏ ra chứ không nối vào một hàm rỗng.
  */
 @Composable
 fun ClassPickerScreen(
@@ -120,9 +121,9 @@ fun ClassPickerScreen(
         state.errorMessage?.let { message ->
             Spacer(Modifier.height(12.dp))
             Text(text = message, color = Rose500, style = MaterialTheme.typography.bodyMedium)
-            // "Tải lại" as well as "Đã hiểu", the same pair the shop and the wardrobe offer: the
-            // failure that lands here is a failed fetch, and dismissing it left the screen empty
-            // with no way back other than leaving the tab.
+            // Có cả "Tải lại" chứ không chỉ "Đã hiểu", đúng cặp nút mà shop và tủ đồ cung cấp:
+            // thất bại rơi vào đây là một lần tải thất bại, và đóng nó đi sẽ để màn hình trống
+            // trơn mà không có đường về nào khác ngoài rời tab.
             Row {
                 TextButton(onClick = viewModel::dismissError) { Text("Đã hiểu") }
                 TextButton(onClick = viewModel::load) { Text("Tải lại") }
@@ -185,16 +186,17 @@ private fun ClassCard(gameClass: GameClassDto, onClick: () -> Unit, modifier: Mo
             )
             Spacer(Modifier.height(2.dp))
         }
-        // The character, not just the numbers. A school is a sprite before it is a stat block, and
-        // until this was here the only way to find out what you had picked was to start a fight.
+        // Nhân vật, không chỉ là các con số. Một môn phái là một sprite trước khi nó là một khối
+        // chỉ số, và tới khi có đoạn này thì cách duy nhất để biết mình đã chọn gì là bắt đầu một
+        // trận đấu.
         HeroPortrait(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(PORTRAIT_HEIGHT),
             glow = classGlow(gameClass.code),
             classCode = gameClass.code,
-            // Idle only on the current pick: three sprite loops on one screen is a lot of motion
-            // for a decision that wants a calm read.
+            // Chỉ cái đang chọn mới chạy vòng lặp đứng im: ba vòng lặp sprite trên một màn hình là
+            // quá nhiều chuyển động cho một quyết định cần được đọc trong tĩnh lặng.
             animated = gameClass.isCurrent,
         )
         Spacer(Modifier.height(4.dp))
@@ -219,17 +221,16 @@ private fun ClassCard(gameClass: GameClassDto, onClick: () -> Unit, modifier: Mo
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             StatCell("Máu", "${gameClass.maxHp}", Green500)
-            // The damage a correct answer really deals, not the multiplier behind it: this is the
-            // number a player weighs against the HP on the line above, and "x0,90" cannot be
-            // weighed against anything. Same colours and same pairing as the profile card, so the
-            // two screens read as one system. `damagePermille` is deliberately not drawn: it is
-            // the same fact in a form nobody picking a class can use.
+            // Sát thương mà một câu trả lời đúng thực sự gây ra, không phải hệ số nhân đứng sau nó:
+            // đây là con số mà người chơi đem cân với HP ở dòng trên, mà "x0,90" thì chẳng cân được
+            // với gì cả. Cùng màu và cùng cách ghép đôi như card profile, để hai màn hình đọc ra
+            // như một hệ thống. `damagePermille` cố ý không được vẽ: nó là cùng dữ kiện đó nhưng ở
+            // một dạng mà không ai đang chọn class dùng được.
             //
-            // The labels are one short word each because three cards share a phone's width: about
-            // 76dp of text per card, which "Sát thương" overflowed, wrapping onto a second line and
-            // leaving that one row taller than the three around it. The sentence at the top of the
-            // screen names all four stats in this same order, so the short words have somewhere to
-            // be read in full.
+            // Các nhãn mỗi cái chỉ một từ ngắn vì ba cái card chia nhau chiều rộng một chiếc điện
+            // thoại: khoảng 76dp chữ cho mỗi card, mà "Sát thương" thì tràn, xuống dòng thứ hai và
+            // để cái hàng đó cao hơn ba hàng quanh nó. Câu ở đầu màn hình gọi tên cả bốn chỉ số
+            // theo đúng thứ tự này, nên các từ ngắn vẫn có một chỗ để đọc ra đầy đủ.
             StatCell("Công", "${gameClass.atk}", Rose500)
             StatCell("Giáp", "${gameClass.defence}", Sky500)
             StatCell("Mana", "${gameClass.startingMana}", Indigo500)
@@ -237,7 +238,7 @@ private fun ClassCard(gameClass: GameClassDto, onClick: () -> Unit, modifier: Mo
     }
 }
 
-/** One colour per school, so the three plinths do not all glow the same. */
+/** Mỗi môn phái một màu, để ba cái bệ không cùng phát ra một thứ ánh sáng. */
 private fun classGlow(code: String): Color = when (code.uppercase()) {
     "WARRIOR" -> Rose500
     "MAGE" -> Indigo500
@@ -245,15 +246,15 @@ private fun classGlow(code: String): Color = when (code.uppercase()) {
 }
 
 /**
- * One stat, label left and figure right.
+ * Một chỉ số, nhãn bên trái và con số bên phải.
  *
- * Both halves are held to a single line. In a card a third of a phone wide there is no width to
- * spare, and a label that wraps does not merely look cramped: it pushes its own row taller than
- * the three beside it, so the four figures stop lining up across the three cards and the
- * comparison the screen exists for gets harder to read. The label is the half that gives way --
- * it takes what the figure leaves (`fill = false`, so a short label still sits against the left
- * edge) and ellipsises rather than wrapping, because a truncated word is still readable next to
- * an intact number, while a truncated number would be a lie.
+ * Cả hai nửa đều bị giữ trong một dòng. Trong một cái card rộng một phần ba chiếc điện thoại thì
+ * chẳng có chiều rộng nào để thừa, và một cái nhãn xuống dòng thì không chỉ trông chật chội: nó
+ * đẩy chính cái hàng của mình cao hơn ba hàng bên cạnh, nên bốn con số thôi thẳng hàng với nhau
+ * qua ba cái card và cái phép so sánh mà màn hình này tồn tại để làm thì trở nên khó đọc hơn. Nhãn
+ * là nửa chịu nhường -- nó lấy phần mà con số để lại (`fill = false`, nên một nhãn ngắn vẫn tựa
+ * vào rìa bên trái) và bị cắt bằng dấu ba chấm chứ không xuống dòng, vì một từ bị cắt thì vẫn đọc
+ * được khi đặt cạnh một con số còn nguyên, còn một con số bị cắt thì sẽ là một lời nói dối.
  */
 @Composable
 private fun StatCell(label: String, value: String, color: Color) {
@@ -281,5 +282,5 @@ private fun StatCell(label: String, value: String, color: Color) {
     }
 }
 
-/** Tall enough to read the silhouette, short enough that three fit in one row on a phone. */
+/** Đủ cao để đọc được cái bóng người, đủ thấp để ba cái vừa một hàng trên một chiếc điện thoại. */
 private val PORTRAIT_HEIGHT = 96.dp

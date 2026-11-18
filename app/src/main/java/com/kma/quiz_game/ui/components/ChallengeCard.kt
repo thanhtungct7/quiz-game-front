@@ -32,10 +32,10 @@ import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * [REMOVED] is an option a skill has taken off the table for this player only.
+ * [REMOVED] là một option mà một skill đã gạt khỏi bàn, và chỉ với riêng người chơi này.
  *
- * It is a state rather than a filter: dropping the card out of the list would reflow the grid
- * mid-round, under a thumb already moving towards an answer.
+ * Nó là một trạng thái chứ không phải một phép lọc: bỏ cái card ra khỏi danh sách sẽ làm lưới chảy
+ * lại giữa vòng đấu, ngay dưới một ngón tay đang trên đường bấm vào một đáp án.
  */
 enum class ChallengeOptionState { NONE, SELECTED, CORRECT, WRONG, REMOVED }
 
@@ -50,10 +50,10 @@ private fun colorsFor(state: ChallengeOptionState): OptionColors = when (state) 
 }
 
 /**
- * A single answer option, used both for SELECT (grid) and ASSIST (single column) challenges.
+ * Một option trả lời đơn lẻ, dùng cho cả challenge SELECT (lưới) lẫn ASSIST (một cột).
  *
- * An option with an [imagePath] is answered by its picture, and its word stays hidden until the
- * answer is graded. [onPlayAudio] adds a speaker to an option that carries a recording.
+ * Một option có [imagePath] thì được trả lời bằng hình của nó, và từ của nó vẫn ẩn cho tới khi câu
+ * trả lời được chấm. [onPlayAudio] thêm một cái loa vào option nào mang theo bản ghi âm.
  */
 @Composable
 fun ChallengeOptionCard(
@@ -113,7 +113,7 @@ fun ChallengeOptionCard(
     }
 }
 
-/** Speech-bubble prompt used above ASSIST-type challenges. */
+/** Bong bóng thoại dùng phía trên các challenge kiểu ASSIST. */
 @Composable
 fun QuestionBubble(question: String, modifier: Modifier = Modifier) {
     Box(

@@ -56,8 +56,8 @@ fun LearnScreen(
     val quests by viewModel.quests.collectAsState()
     var practiceLessonId by remember { mutableStateOf<String?>(null) }
 
-    // Re-runs when the screen re-enters composition on the way back from a lesson, refreshing the
-    // completed/active markers. The path itself is served from cache and revalidated with an ETag.
+    // Chạy lại khi màn hình vào lại composition trên đường về từ một lesson, làm mới các dấu
+    // hoàn thành/đang học. Bản thân lộ trình thì phục vụ từ cache và kiểm tra lại bằng một ETag.
     LaunchedEffect(Unit) { viewModel.sync() }
 
     if (uiState.isLoading) {
@@ -67,7 +67,8 @@ fun LearnScreen(
         return
     }
 
-    // Nothing cached and the refresh failed -- the only case where there is no path to draw.
+    // Không có gì trong cache mà lần làm mới cũng thất bại -- trường hợp duy nhất không có lộ
+    // trình nào để vẽ.
     if (uiState.units.isEmpty()) {
         EmptyPath(message = uiState.errorMessage, onRetry = viewModel::sync)
         return
@@ -90,9 +91,9 @@ fun LearnScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            // Above the path rather than beside the level chip: a capped learner keeps earning
-            // experience that stops turning into levels, and the banner is the only thing on the
-            // whole screen that explains why.
+            // Trên lộ trình chứ không cạnh cái chip level: một người học bị chặn vẫn tiếp tục kiếm
+            // kinh nghiệm mà kinh nghiệm thì thôi biến thành level, và cái banner là thứ duy nhất
+            // trên cả màn hình giải thích vì sao.
             uiState.pendingBenchmarkLevel?.let { capLevel ->
                 item(key = "benchmark-$capLevel") {
                     BenchmarkBanner(
@@ -128,7 +129,7 @@ fun LearnScreen(
                                 LessonNodeStatus.LOCKED -> Unit
                             }
                         },
-                        // Room for the "BẮT ĐẦU" tooltip, which sits above the first node.
+                        // Chừa chỗ cho tooltip "BẮT ĐẦU", thứ ngồi phía trên nút đầu tiên.
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 32.dp),
@@ -139,8 +140,9 @@ fun LearnScreen(
         }
     }
 
-    // Ahead of the practice dialog: a first-run learner has completed nothing, so the two can
-    // never be up together -- but if that ever changed, the one explaining the screen should win.
+    // Đặt trước hộp thoại luyện tập: một người học lần đầu thì chưa hoàn thành gì cả, nên hai cái
+    // không bao giờ có thể cùng lên một lúc -- nhưng nếu điều đó có bao giờ đổi, thì cái giải thích
+    // màn hình nên là cái thắng.
     if (uiState.showIntro) {
         LearnIntroDialog(onDismiss = viewModel::dismissIntro)
     }
@@ -157,10 +159,10 @@ fun LearnScreen(
 }
 
 /**
- * The Benchmark Exam prompt: shown exactly while a cap is holding the level back.
+ * Lời mời thi Benchmark Exam: hiện ra đúng khi một mốc trần đang giữ level lại.
  *
- * Names the band on offer rather than the cap number -- "bậc B1" is what the learner is working
- * towards, while "level 25" is the implementation detail that happens to gate it.
+ * Gọi tên cái bậc đang được mời chứ không gọi con số mốc trần -- "bậc B1" là thứ người học đang
+ * hướng tới, còn "level 25" là chi tiết hiện thực tình cờ đang chắn đường nó.
  */
 @Composable
 private fun BenchmarkBanner(capLevel: Int, onStart: () -> Unit, modifier: Modifier = Modifier) {
@@ -191,7 +193,7 @@ private fun BenchmarkBanner(capLevel: Int, onStart: () -> Unit, modifier: Modifi
     }
 }
 
-/** The way into AI conversation practice: everyday English, away from the lesson path. */
+/** Đường vào phần luyện hội thoại với AI: tiếng Anh thường ngày, rời khỏi lộ trình lesson. */
 @Composable
 private fun ConversationBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Card(
@@ -258,8 +260,9 @@ private fun UnitBanner(title: String, description: String) {
 }
 
 /**
- * The description without the band the title already names: units come from the server as
- * "TOEIC 250-450 · Chặng 1" over "TOEIC 250-450 · CEFR A1-A2 · …", and the banner said the band twice.
+ * Phần mô tả bỏ đi cái bậc mà tiêu đề vốn đã gọi tên: các unit về từ server dưới dạng
+ * "TOEIC 250-450 · Chặng 1" thay cho "TOEIC 250-450 · CEFR A1-A2 · …", vì cái banner đã nói bậc đó
+ * hai lần.
  */
 internal fun unitSubtitle(title: String, description: String): String {
     val band = title.substringBefore(UNIT_SEPARATOR, missingDelimiterValue = "")

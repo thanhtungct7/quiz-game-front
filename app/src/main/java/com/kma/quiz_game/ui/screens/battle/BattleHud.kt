@@ -50,15 +50,17 @@ import com.kma.quiz_game.ui.components.game.effectDescription
 import com.kma.quiz_game.ui.components.game.effectSymbol
 
 /**
- * The fight's own HUD: the same controls the shared ones offer, cut from stone instead of paper.
+ * HUD của riêng trận đấu: đúng những điều khiển mà bộ dùng chung cung cấp, nhưng tạc từ đá thay vì
+ * từ giấy.
  *
- * These are copies rather than parameters on the shared components under `ui/components/game`,
- * and that is the point. Those are drawn by the duo match, the leaderboard and the duo home screen
- * in the app's light theme; threading a palette through them would put every one of those screens
- * one careless default away from turning dark. Nothing in this file is used outside a PVE fight.
+ * Đây là các bản sao chứ không phải thêm tham số vào các component dùng chung dưới
+ * `ui/components/game`, và đó chính là chủ ý. Những cái đó được match duo, bảng xếp hạng và màn
+ * hình duo home vẽ trong theme sáng của app; luồn một bảng màu xuyên qua chúng sẽ đặt từng màn hình
+ * đó chỉ cách một giá trị mặc định cẩu thả là hoá tối. Không thứ gì trong file này được dùng ngoài
+ * một trận đấu PVE.
  */
 
-/** How much health is left, framed. Animated so a blow that lands is worth watching. */
+/** Còn lại bao nhiêu máu, có khung. Có hoạt ảnh để một cú đánh giáng xuống xứng đáng được xem. */
 @Composable
 fun BattleHpBar(
     fraction: Float,
@@ -81,7 +83,7 @@ fun BattleHpBar(
     )
 }
 
-/** Mana, out of the hundred the server caps it at. Thinner than health: it is the lesser bar. */
+/** Mana, trên mức một trăm mà server chặn trần. Mảnh hơn thanh máu: nó là cái thanh thứ yếu. */
 @Composable
 fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 8.dp) {
     BattleMeter(
@@ -93,10 +95,11 @@ fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 8.dp) {
 }
 
 /**
- * One bar: a sunken track, a lit fill, a hairline frame.
+ * Một cái thanh: một đường rãnh lún xuống, một phần đầy có ánh sáng, một cái khung mảnh như sợi chỉ.
  *
- * The frame is what does the work. A flat rectangle of colour on a dark panel reads as a coloured
- * rectangle; the same rectangle inside a darker socket reads as a gauge with something in it.
+ * Chính cái khung mới là thứ làm nên việc. Một hình chữ nhật màu phẳng trên một panel tối thì đọc
+ * ra là một hình chữ nhật có màu; đúng cái hình chữ nhật đó nằm trong một hốc tối hơn thì đọc ra
+ * là một cái đồng hồ đo có thứ gì trong đó.
  */
 @Composable
 private fun BattleMeter(fraction: Float, color: Color, height: Dp, modifier: Modifier = Modifier) {
@@ -121,11 +124,12 @@ private fun BattleMeter(fraction: Float, color: Color, height: Dp, modifier: Mod
 }
 
 /**
- * An answer, as a stone tile. Same five states the shared card has, read at a glance by colour.
+ * Một đáp án, dưới dạng một phiến đá. Vẫn năm trạng thái mà card dùng chung có, đọc được bằng màu
+ * trong một cái nhìn.
  *
- * An option with an [imagePath] is answered by its picture, and its word stays hidden until the
- * answer is graded -- the word is what the question names. [onPlayAudio] adds a speaker to an
- * option that carries a recording.
+ * Một option có [imagePath] thì được trả lời bằng hình của nó, và từ của nó vẫn ẩn cho tới khi câu
+ * trả lời được chấm -- từ đó chính là thứ câu hỏi đang gọi tên. [onPlayAudio] thêm một cái loa vào
+ * option nào mang theo bản ghi âm.
  */
 @Composable
 fun BattleOptionCard(
@@ -203,17 +207,17 @@ fun BattleOptionCard(
 }
 
 /**
- * The three equipped skills, as rune slots along the foot of the panel.
+ * Ba skill đã trang bị, dưới dạng các ô rune dọc chân panel.
  *
- * Behaviour is deliberately identical to the shared dock: a tap always reaches the caller even
- * when the skill cannot be cast, because that tap is how a player asks why, and a long press
- * explains what the skill does.
+ * Hành vi cố ý giống hệt thanh skill dùng chung: một cú bấm luôn tới được phía gọi kể cả khi skill
+ * không niệm được, vì chính cú bấm đó là cách một người chơi hỏi vì sao, và một lần nhấn giữ thì
+ * giải thích skill đó làm gì.
  *
- * [isPvp] narrows what can actually be cast to the three "Trợ Lực Tri Thức" ([PVP_LIFELINE_EFFECTS])
- * without hiding the other equipped skills -- a slot outside that set still shows, greyed with a
- * lock, so a player who built a combat loadout for PvE sees where it went rather than a bar that
- * mysteriously shrank. PvE (`BattleScreen`) leaves this at its default and keeps all eight effects
- * castable, per `duo-game-back/android.md` §6.3.
+ * [isPvp] thu hẹp phần thực sự niệm được lại còn ba "Trợ Lực Tri Thức"
+ * ([PVP_LIFELINE_EFFECTS]) mà không ẩn các skill đã trang bị khác -- một ô ngoài tập đó thì vẫn
+ * hiện, xám đi kèm một cái ổ khoá, để một người chơi đã dựng một loadout chiến đấu cho PvE thấy nó
+ * đi đâu chứ không thấy một cái thanh teo lại một cách bí ẩn. PvE (`BattleScreen`) để tham số này
+ * ở mặc định và giữ cả tám hiệu ứng niệm được, theo `duo-game-back/android.md` §6.3.
  */
 @Composable
 fun BattleSkillDock(
@@ -362,19 +366,19 @@ private fun BattleSkillSlot(
 }
 
 /**
- * The word-ordering ("ghép câu") answer surface, in stone.
+ * Mặt trả lời của dạng xếp từ ("ghép câu"), bằng đá.
  *
- * A local counterpart to `ui/components/SentenceBuilder`, not a call into it: that one is drawn by
- * the lesson screen in the app's light theme, and the same rule the bubble above follows applies
- * here -- this screen is the only place a word tile has to be stone.
+ * Là một bản tương ứng cục bộ của `ui/components/SentenceBuilder`, không phải một lời gọi vào đó:
+ * cái kia được màn hình lesson vẽ trong theme sáng của app, và cùng cái luật mà bong bóng thoại ở
+ * trên tuân theo cũng áp ở đây -- màn hình này là chỗ duy nhất mà một ô từ buộc phải là đá.
  *
- * Three bands, in the shape every language app builds a sentence in. The answer sits on ruled
- * lines, laid out behind the words rather than around them: the lines are always there, so an
- * empty answer still reads as somewhere to put words, and the sentence does not change shape as it
- * fills. The word bank is under it, and a word already used keeps its slot there -- an empty
- * outline -- so nothing reflows under a thumb already travelling towards the next word. The check
- * button closes the answer, and only lights up once every tile has been placed: a partial sentence
- * is not a sentence, and the server refuses one rather than marking it wrong.
+ * Ba dải, theo đúng hình dáng mà mọi app học ngôn ngữ dựng một câu. Câu trả lời ngồi trên các dòng
+ * kẻ, dàn ra phía sau các từ chứ không phải quanh chúng: các dòng kẻ lúc nào cũng ở đó, nên một
+ * câu trả lời trống vẫn đọc ra là một chỗ để đặt từ vào, và cái câu không đổi hình khi nó đầy dần.
+ * Kho từ nằm dưới nó, và một từ đã dùng thì giữ ô của nó ở đó -- một đường viền rỗng -- nên không
+ * gì chảy lại dưới một ngón tay đang trên đường tới từ kế tiếp. Nút kiểm tra đóng câu trả lời, và
+ * chỉ sáng lên khi mọi ô đã được đặt xuống: một câu dở dang thì không phải một câu, và server từ
+ * chối nó chứ không chấm nó là sai.
  */
 @Composable
 fun BattleSentenceBuilder(
@@ -402,8 +406,8 @@ fun BattleSentenceBuilder(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // The ruled lines, behind the words: drawn at exactly one word's height apiece, so a
-            // word laid down lands on a line instead of floating between two.
+            // Các dòng kẻ, nằm sau các từ: vẽ cao đúng bằng một từ mỗi dòng, nên một từ đặt xuống
+            // sẽ rơi đúng lên một dòng thay vì lơ lửng giữa hai dòng.
             Column(modifier = Modifier.fillMaxWidth()) {
                 repeat(SENTENCE_LINES) {
                     Box(modifier = Modifier.fillMaxWidth().height(SENTENCE_LINE_HEIGHT)) {
@@ -443,8 +447,8 @@ fun BattleSentenceBuilder(
         ) {
             tiles.forEach { tile ->
                 val used = tile.id in placedIds
-                // The used word keeps its slot -- invisible, but still measured -- so the bank
-                // never reflows mid-answer.
+                // Từ đã dùng thì giữ ô của nó -- vô hình, nhưng vẫn được đo -- nên cái kho không
+                // bao giờ chảy lại giữa lúc đang trả lời.
                 Box {
                     BattleWordChip(
                         text = tile.text,
@@ -474,7 +478,7 @@ fun BattleSentenceBuilder(
     }
 }
 
-/** Closes a built sentence. Dark and unlit until every word is down. */
+/** Đóng một câu đã dựng. Tối và chưa sáng cho tới khi mọi từ đã xuống. */
 @Composable
 private fun BattleCheckButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -529,13 +533,14 @@ private fun BattleWordChip(
     }
 }
 
-/** One word tile, and the ruled line it sits on: the line is a word tall plus the gap under it. */
+/** Một ô từ, và dòng kẻ nó ngồi trên: dòng kẻ cao bằng một từ cộng với khoảng trống dưới nó. */
 private val SENTENCE_WORD_HEIGHT = 38.dp
 private val SENTENCE_LINE_GAP = 6.dp
 private val SENTENCE_LINE_HEIGHT = SENTENCE_WORD_HEIGHT + SENTENCE_LINE_GAP
 
-/** How many lines the answer is ruled for. Two holds the longest sentence in the bank. */
+/** Câu trả lời được kẻ bao nhiêu dòng. Hai dòng là đủ cho câu dài nhất trong kho. */
 private const val SENTENCE_LINES = 2
 
-/** Where the server caps mana; the bar needs a maximum and the session only carries the amount. */
+/** Mốc trần mana của server; cái thanh cần một giá trị cực đại mà session thì chỉ mang theo lượng
+ * hiện có. */
 private const val MAX_MANA = 100

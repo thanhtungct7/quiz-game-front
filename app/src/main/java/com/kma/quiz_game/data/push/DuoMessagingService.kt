@@ -17,9 +17,9 @@ import kotlinx.coroutines.launch
 class DuoMessagingService : FirebaseMessagingService() {
 
     /**
-     * Firebase rotated this install's token. Signed in, the new one replaces the old on the
-     * server; signed out there is no account to register it for, and the next sign-in's
-     * [PushRepository.syncToken] picks it up.
+     * Firebase vừa cấp lại token cho bản cài này. Nếu đang đăng nhập, token mới thay token cũ
+     * trên server; nếu đã đăng xuất thì không có tài khoản nào để đăng ký nó, và
+     * [PushRepository.syncToken] của lần đăng nhập kế tiếp sẽ nhặt nó lên.
      */
     override fun onNewToken(token: String) {
         val app = application as DuoGameApplication
@@ -27,9 +27,9 @@ class DuoMessagingService : FirebaseMessagingService() {
     }
 
     /**
-     * Only reached while the app is in the foreground: in the background the system draws a
-     * notification message by itself and never calls this. Drawn here the same way, so a push is
-     * not swallowed just because the app happened to be open.
+     * Chỉ chạy tới đây khi app đang ở foreground: ở background hệ thống tự vẽ notification message
+     * và không bao giờ gọi vào đây. Ở đây cũng vẽ theo đúng cách đó, để một push không bị nuốt
+     * chỉ vì app tình cờ đang mở.
      */
     override fun onMessageReceived(message: RemoteMessage) {
         val notification = message.notification ?: return

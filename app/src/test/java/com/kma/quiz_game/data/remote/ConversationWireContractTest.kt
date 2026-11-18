@@ -17,13 +17,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The AI conversation endpoints, read with the app's serializer settings. The bodies below were
- * produced by the backend's own response models (`app/schemas/conversation/conversation.py`), so a
- * field renamed on either side fails here rather than on a device.
+ * Các endpoint hội thoại với AI, đọc bằng thiết lập serializer của app. Các body bên dưới do chính
+ * các model phản hồi của backend sinh ra (`app/schemas/conversation/conversation.py`), nên một
+ * trường bị đổi tên ở bên nào cũng sẽ fail ở đây chứ không fail trên một chiếc máy thật.
  */
 class ConversationWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase

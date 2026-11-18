@@ -55,7 +55,7 @@ import com.kma.quiz_game.ui.theme.Rose500
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
-    /** Message carried over from another screen in the auth flow, e.g. a completed reset. */
+    /** Thông điệp mang sang từ một màn hình khác trong luồng auth, ví dụ một lần đặt lại đã xong. */
     notice: String? = null,
 ) {
     val context = LocalContext.current
@@ -73,7 +73,7 @@ fun LoginScreen(
         GoogleSignIn.getClient(context, options)
     }
 
-    /** Handles the result of the Google account picker activity, launched below. */
+    /** Xử lý kết quả của activity chọn tài khoản Google, khởi chạy ở bên dưới. */
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -97,7 +97,7 @@ fun LoginScreen(
         }
     }
 
-    // Scrolls, and moves up with the keyboard, so the button stays reachable on a small screen.
+    // Cuộn được, và đi lên cùng bàn phím, nên cái nút vẫn với tới được trên một màn hình nhỏ.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -194,8 +194,8 @@ fun LoginScreen(
             enabled = !uiState.isSubmitting,
             onClick = {
                 viewModel.onGoogleSignInStarted()
-                // Sign out first so the account picker shows every time, instead of silently
-                // reusing whichever account was last selected.
+                // Đăng xuất trước để màn chọn tài khoản hiện ra mỗi lần, thay vì âm thầm dùng lại
+                // bất cứ tài khoản nào được chọn lần cuối.
                 googleSignInClient.signOut().addOnCompleteListener {
                     googleSignInLauncher.launch(googleSignInClient.signInIntent)
                 }

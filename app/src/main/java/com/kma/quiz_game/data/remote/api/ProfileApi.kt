@@ -8,38 +8,38 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 
 /**
- * The aggregated player profile: identity, level, CEFR band, PvP record and study totals, all in
- * one round trip.
+ * Profile tổng hợp của người chơi: danh tính, level, bậc CEFR, thành tích PvP và tổng lượng học,
+ * tất cả trong một lượt đi về.
  *
- * Distinct from [UsersApi], which owns the account -- reading and *changing* the name, bio and
- * avatar. This one only reads, and it reads across every module.
+ * Khác với [UsersApi], nơi nắm tài khoản -- đọc và *đổi* tên, bio cùng avatar. Chỗ này chỉ đọc,
+ * và nó đọc xuyên qua mọi module.
  */
 interface ProfileApi {
     @GET("profile/me")
     suspend fun getMyProfile(): SelfProfileDto
 
     /**
-     * Where each of the four combat numbers on the card came from.
+     * Mỗi con số trong bốn chỉ số chiến đấu trên card đến từ đâu.
      *
-     * Self only, and deliberately not folded into the card: the totals ride along on every
-     * profile, and the itemised version is a player who tapped a bar to ask about their build.
+     * Chỉ cho chính mình, và cố ý không gộp vào card: phần tổng thì đi kèm mọi profile, còn bản
+     * chi tiết là chuyện của một người chơi vừa bấm vào một thanh để hỏi về build của họ.
      */
     @GET("profile/me/combat")
     suspend fun getMyCombatBreakdown(): CombatBreakdownDto
 
     /**
-     * The whole shelf -- earned and still to earn, each with how far off it is.
+     * Cả cái giá -- đã đạt và còn phải đạt, mỗi cái kèm theo còn cách bao xa.
      *
-     * The one read path on the server that also syncs, so an account older than an achievement
-     * picks it up the first time this is opened. The card's three featured badges never sync,
-     * which is why opening this tab can reveal badges the card did not show.
+     * Là lối đọc duy nhất trên server đồng thời cũng đồng bộ, nên một tài khoản có trước một
+     * thành tích sẽ nhận được nó ngay lần đầu mở chỗ này. Ba badge nổi bật trên card thì không
+     * bao giờ đồng bộ, và đó là lý do mở tab này có thể làm lộ ra những badge mà card chưa hiện.
      */
     @GET("profile/me/achievements")
     suspend fun getMyAchievements(): AchievementListDto
 
     /**
-     * Another player's public card. Needs a bearer token like everything else, but any signed-in
-     * player may read any other player's public half.
+     * Card công khai của một người chơi khác. Cần bearer token như mọi thứ khác, nhưng người chơi
+     * nào đã đăng nhập cũng được đọc nửa công khai của bất cứ người chơi nào.
      */
     @GET("profile/{userId}")
     suspend fun getPublicProfile(@Path("userId") userId: String): PublicProfileDto

@@ -28,15 +28,14 @@ private const val WARNING_FRACTION = 0.5f
 private const val DANGER_FRACTION = 0.25f
 
 /**
- * A health bar for any fighter in either mode: the player or the monster in a lesson battle, and
- * both sides of a duo match.
+ * Một thanh máu cho bất cứ đấu sĩ nào ở cả hai chế độ: người chơi hay monster trong một battle
+ * bài học, và cả hai phía của một match duo.
  *
- * Animated on purpose: a blow that lands is the one moment of the fight worth seeing, and a bar
- * that snaps makes ten damage and forty damage look the same.
+ * Có hoạt ảnh là cố ý: một cú đánh giáng xuống là khoảnh khắc duy nhất của trận đấu đáng được xem,
+ * và một cái thanh giật thẳng sang thì làm mười sát thương và bốn mươi sát thương trông như nhau.
  *
- * [mirrored] empties the bar towards the left instead of the right. In a duo header the two bars
- * face each other, and both draining the same way would read as one long bar rather than two
- * opposed ones.
+ * [mirrored] làm thanh vơi về bên trái thay vì bên phải. Trong một header duo thì hai thanh đối
+ * mặt nhau, và cả hai cùng vơi một hướng sẽ đọc ra như một thanh dài chứ không phải hai thanh đối nhau.
  */
 @Composable
 fun HpBar(
@@ -46,8 +45,9 @@ fun HpBar(
     color: Color? = null,
     mirrored: Boolean = false,
     /**
-     * Delays the bar to match the moment a lunging blow actually connects in the arena. Duo has no
-     * lunge, so it stays 0; PvE passes the same wind-up time the arena uses.
+     * Làm chậm cái thanh lại cho khớp khoảnh khắc một cú đánh lao tới thực sự chạm vào nhau trong
+     * đấu trường. Duo không có cú lao, nên nó để 0; PvE thì truyền vào đúng thời gian lấy đà mà
+     * đấu trường dùng.
      */
     impactDelayMillis: Int = 0,
 ) {

@@ -10,10 +10,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The seed-then-replace rule that lets the sheet open with content instead of a spinner.
+ * Cái luật gieo-mầm-rồi-thay cho phép cái sheet mở ra là có nội dung chứ không phải một vòng xoay.
  *
- * Getting this wrong is not a crash, it is a modal that flashes empty for a moment on every tap,
- * which is exactly the impression a sub-100ms endpoint was meant to avoid.
+ * Làm sai chuyện này thì không phải một lần sập, mà là một modal nháy ra trống trơn một thoáng ở
+ * mỗi cú bấm, mà đó đúng là cái ấn tượng mà một endpoint dưới 100ms vốn được dựng để tránh.
  */
 class PublicProfileUiStateTest {
 
@@ -56,8 +56,8 @@ class PublicProfileUiStateTest {
     }
 
     /**
-     * A failure *over a seed* is not worth an error banner: the player is looking at a real name,
-     * avatar and rating, and the card is merely incomplete rather than broken.
+     * Một thất bại *trên một hạt mầm* thì không đáng một banner lỗi: người chơi đang nhìn một cái
+     * tên thật, một avatar và một rating, và card chỉ là chưa đầy đủ chứ không phải hỏng.
      */
     @Test
     fun `a failure over a seed keeps drawing the seed`() {

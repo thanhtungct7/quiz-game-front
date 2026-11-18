@@ -16,7 +16,8 @@ data class RegisterUiState(
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    /** Mirrors backend RegisterRequest constraints: password 8-128 chars, username optional 1-50. */
+    /** Phản chiếu các ràng buộc của RegisterRequest ở backend: mật khẩu 8-128 ký tự, username tuỳ
+     * chọn 1-50. */
     val canSubmit: Boolean
         get() = !isSubmitting && email.isNotBlank() && password.length in 8..128 &&
             username.length <= 50

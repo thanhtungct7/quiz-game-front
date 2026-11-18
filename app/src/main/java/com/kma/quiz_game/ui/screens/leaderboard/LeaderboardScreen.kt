@@ -55,7 +55,7 @@ import com.kma.quiz_game.ui.theme.Sky500
 private val PODIUM_HEIGHTS = listOf(96.dp, 72.dp, 56.dp)
 private val PODIUM_COLORS = listOf(Orange400, Neutral100, Color(0xFFCD7F32))
 
-/** Top players by Elo. Only players with a finished match are on the board at all. */
+/** Những người chơi đứng đầu theo Elo. Chỉ người chơi có một match đã xong mới có trên bảng. */
 @Composable
 fun LeaderboardScreen(
     onPlayDuo: () -> Unit,
@@ -63,16 +63,16 @@ fun LeaderboardScreen(
 ) {
     val viewModel: LeaderboardViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
-    // Which player's card is open, or null. Held here rather than in the ViewModel: it is screen
-    // state that dies with the screen, and the sheet owns its own loading.
+    // Card của người chơi nào đang mở, hoặc null. Giữ ở đây chứ không trong ViewModel: nó là state
+    // của màn hình và chết cùng màn hình, còn cái sheet thì tự lo phần tải của nó.
     var openedPlayer by remember { mutableStateOf<DuoLeaderboardEntryDto?>(null) }
 
     openedPlayer?.let { entry ->
         PublicProfileSheet(
             userId = entry.userId,
             onDismiss = { openedPlayer = null },
-            // The row already carries the name, avatar, rating and tier, so the sheet opens with
-            // those drawn and fills in the rest when the request lands.
+            // Cái hàng vốn đã mang theo tên, avatar, rating và bậc, nên cái sheet mở ra là đã có
+            // những thứ đó được vẽ rồi, và điền phần còn lại khi request về tới.
             seed = entry.asProfileSeed(),
         )
     }
@@ -113,11 +113,11 @@ fun LeaderboardScreen(
 }
 
 /**
- * The two boards, named for what they actually are.
+ * Hai cái bảng, gọi tên theo đúng bản chất của chúng.
  *
- * The distinction matters more than a tab usually does: a new season opens every player at 70% of
- * their previous rating, so a player whose number dropped without losing a match needs to be able
- * to see that the season board is not the same thing as their rating.
+ * Sự phân biệt ở đây quan trọng hơn mức một cái tab thường thấy: mỗi mùa mới mở ra ở mức 70%
+ * rating trước đó của mọi người chơi, nên một người chơi thấy con số của mình tụt mà không thua
+ * match nào cần phải thấy được rằng bảng mùa giải không phải cùng một thứ với rating của họ.
  */
 @Composable
 private fun ScopeTabs(scope: String, seasonCode: String?, onSelect: (String) -> Unit) {
@@ -196,7 +196,8 @@ private fun LeaderboardList(
             }
         }
 
-        // Ranked but off the page -- pin the row so the player can always find themselves.
+        // Có xếp hạng nhưng nằm ngoài trang -- hãy ghim cái hàng đó lại để người chơi luôn tìm
+        // thấy chính mình.
         if (state.needsPinnedSelfRow) {
             HorizontalDivider()
             Text(
@@ -213,7 +214,7 @@ private fun LeaderboardList(
     }
 }
 
-/** Top three, tallest in the middle. */
+/** Ba người đứng đầu, người ở giữa cao nhất. */
 @Composable
 private fun Podium(
     top: List<DuoLeaderboardEntryDto>,
@@ -362,11 +363,11 @@ private fun LeaderboardMessage(
 }
 
 /**
- * What a leaderboard row already knows, in the shape the profile card draws.
+ * Những gì một hàng bảng xếp hạng vốn đã biết, ở dạng mà card profile vẽ.
  *
- * Everything the row does not carry -- level, band, study totals -- stays at its default and is
- * replaced when the full card arrives a moment later. This exists so the sheet opens with content
- * rather than a spinner; it is never presented as a complete profile.
+ * Mọi thứ cái hàng đó không mang theo -- level, bậc, tổng lượng học -- đều giữ giá trị mặc định và
+ * được thay khi card đầy đủ tới một lát sau. Thứ này tồn tại để cái sheet mở ra là đã có nội dung
+ * chứ không phải một vòng xoay; nó không bao giờ được trình ra như một profile hoàn chỉnh.
  */
 private fun DuoLeaderboardEntryDto.asProfileSeed() = PublicProfileDto(
     id = userId,

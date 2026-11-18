@@ -33,12 +33,12 @@ import com.kma.quiz_game.ui.theme.Indigo500
 import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 /**
- * HP, ATK and DEF on one line, each chip a tap away from where its number came from.
+ * HP, ATK và DEF trên một dòng, mỗi chip chỉ cách một cú bấm là tới chỗ con số của nó đến từ đó.
  *
- * The profile is an academic record first -- `android.md` §1.1/§3A -- so the fighting build gets a
- * line here instead of a third of the card. It used to have a full-width bar per stat, drawn
- * against the server's ceilings; those were dropped once no screen was left that wanted a third of
- * the card spent on the build.
+ * Profile trước hết là một bảng thành tích học tập -- `android.md` §1.1/§3A -- nên phần build
+ * chiến đấu được một dòng ở đây thay vì một phần ba cái card. Trước đây nó có một thanh chiếm hết
+ * chiều rộng cho mỗi chỉ số, vẽ đối chiếu với các mức trần của server; những cái đó đã bị bỏ khi
+ * chẳng còn màn hình nào muốn dành một phần ba cái card cho phần build nữa.
  */
 @Composable
 fun CombatStatSummary(
@@ -80,10 +80,11 @@ fun CombatStatSummary(
 }
 
 /**
- * One stat as a tappable chip.
+ * Một chỉ số dưới dạng một chip bấm được.
  *
- * The tap is labelled rather than left to the icon: a screen reader announces "HP 118, xem nguồn
- * điểm HP", which is the whole of what the row used to need a separate info icon to say.
+ * Cú bấm được dán nhãn chứ không phó cho cái icon: một trình đọc màn hình sẽ đọc "HP 118, xem
+ * nguồn điểm HP", mà đó đúng là toàn bộ những gì cái hàng này trước đây phải cần một icon thông
+ * tin riêng mới nói được.
  */
 @Composable
 private fun StatChip(
@@ -119,7 +120,7 @@ private fun StatChip(
     }
 }
 
-/** The mana figure, drawn as a chip beside the bars rather than as one of them. */
+/** Con số mana, vẽ thành một chip bên cạnh các thanh chứ không phải thành một trong số chúng. */
 @Composable
 fun ManaChip(mana: Int, modifier: Modifier = Modifier, onSurface: Color = Color.White) {
     Row(

@@ -17,27 +17,27 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * The signed-in user's profile. Separate from [AuthRepository], which owns the session rather
- * than what the account looks like.
+ * Profile của người dùng đang đăng nhập. Tách khỏi [AuthRepository], nơi nắm session chứ không
+ * nắm việc tài khoản trông ra sao.
  *
- * Two views of the same person are cached here, and they are not redundant:
+ * Có hai góc nhìn về cùng một con người được cache ở đây, và chúng không dư thừa:
  *
- * - [profile] is the **account** -- name, bio, avatar, email. It is what the edit screen writes
- *   to, and every mutation below returns the server's new copy and republishes it, so a rename
- *   or a new avatar reaches anything observing it without a refetch.
- * - [selfProfile] is the **aggregated card** -- that identity plus level, CEFR band, PvP record
- *   and study totals, assembled server-side in one round trip.
+ * - [profile] là **tài khoản** -- tên, bio, avatar, email. Đó là thứ màn hình chỉnh sửa ghi vào,
+ *   và mọi phép đổi bên dưới đều trả về bản mới của server rồi công bố lại, nên một lần đổi tên
+ *   hay một avatar mới sẽ tới được mọi nơi đang quan sát nó mà không cần tải lại.
+ * - [selfProfile] là **card tổng hợp** -- danh tính đó cộng với level, bậc CEFR, thành tích PvP
+ *   và tổng lượng học, lắp lại phía server trong một lượt đi về.
  *
- * They live together rather than in two repositories because the card embeds the identity: a
- * rename that refreshed only [profile] would leave the RPG card showing the old name until the
- * next cold start. Every mutation therefore refreshes both.
+ * Chúng ở cùng nhau chứ không nằm trong hai repository vì card có nhúng phần danh tính: một lần
+ * đổi tên mà chỉ làm mới [profile] sẽ để card RPG hiện tên cũ cho tới lần khởi động lạnh kế tiếp.
+ * Nên mọi phép đổi đều làm mới cả hai.
  */
 class ProfileRepository(
     private val usersApi: UsersApi,
     private val profileApi: ProfileApi,
-    /** Where the home-screen widget's snapshot is written from. The card is the only request that
-     * carries the streak, level and band the widget draws, so every refresh of it is also the
-     * widget's chance to stop being stale. */
+    /** Nơi snapshot của widget ngoài màn hình chính được ghi ra từ đó. Card là request duy nhất
+     * mang theo chuỗi ngày, level và bậc mà widget vẽ, nên mỗi lần làm mới nó cũng là cơ hội để
+     * widget thôi bị cũ. */
     private val widgetSync: WidgetSync,
 ) {
 
@@ -59,38 +59,38 @@ class ProfileRepository(
     }
 
     /**
-     * The itemised build behind the four combat numbers, fetched on demand.
+     * Phần chi tiết đứng sau bốn con số chiến đấu, tải khi cần.
      *
-     * Not cached and not fetched with the card: it is what a player sees after tapping a bar to
-     * ask where a number came from, and it is the same request either way -- caching it would only
-     * add a way to show a breakdown that no longer adds up to the total beside it.
+     * Không cache và không tải cùng với card: đó là thứ một người chơi thấy sau khi bấm vào một
+     * thanh để hỏi một con số từ đâu ra, mà đằng nào cũng là đúng một request đó -- cache nó chỉ
+     * thêm một cách để hiện một bản chi tiết cộng lại không còn khớp với phần tổng bên cạnh.
      */
     suspend fun combatBreakdown(): Result<CombatBreakdownDto> =
         runCatching { profileApi.getMyCombatBreakdown() }
 
     /**
-     * The whole achievement shelf.
+     * Cả cái giá thành tích.
      *
-     * This request syncs server-side, which is why it is worth making even when the card already
-     * carries three featured badges: an account that passed a threshold before the achievement
-     * existed unlocks it here.
+     * Request này đồng bộ phía server, và đó là lý do nó đáng thực hiện kể cả khi card đã mang
+     * theo ba badge nổi bật: một tài khoản vượt qua một ngưỡng từ trước khi thành tích đó tồn tại
+     * sẽ mở được nó ở đây.
      */
     suspend fun achievements(): Result<AchievementListDto> =
         runCatching { profileApi.getMyAchievements() }
 
     /**
-     * Another player's card, fetched fresh every time and deliberately not cached.
+     * Card của một người chơi khác, tải mới mỗi lần và cố ý không cache.
      *
-     * It is opened from a leaderboard row or a lobby, where the point is what that player looks
-     * like *now*; a cache would show a stale rating to the one person most likely to check it
-     * again right after a match against them.
+     * Nó được mở từ một dòng bảng xếp hạng hay một phòng chờ, nơi điều đáng quan tâm là người chơi
+     * đó trông ra sao *ngay lúc này*; một bản cache sẽ hiện một rating cũ cho đúng người có khả
+     * năng xem lại nó nhất ngay sau một match với họ.
      */
     suspend fun publicProfile(userId: String): Result<PublicProfileDto> =
         runCatching { profileApi.getPublicProfile(userId) }
 
     /**
-     * [bio] must be `""` to clear it, not null: null fields are dropped from the request body,
-     * which the backend reads as "leave this field alone".
+     * [bio] phải là `""` để xoá nó, không phải null: các trường null bị bỏ khỏi body của request,
+     * mà backend đọc điều đó thành "cứ để yên trường này".
      */
     suspend fun updateProfile(username: String?, bio: String?): Result<UserRead> = runCatching {
         usersApi.updateProfile(UpdateProfileRequest(username = username, bio = bio))
@@ -98,7 +98,7 @@ class ProfileRepository(
     }
 
     suspend fun uploadAvatar(content: ByteArray, mimeType: String): Result<UserRead> = runCatching {
-        // The part name has to be "file" -- it is the name of the endpoint's parameter.
+        // Tên của part buộc phải là "file" -- đó là tên tham số của endpoint.
         val part = MultipartBody.Part.createFormData(
             "file",
             "avatar.jpg",

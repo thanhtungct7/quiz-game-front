@@ -8,16 +8,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Today's daily quests, cached in a flow for the two places that draw them: the banner on the
- * learn path and the quest screen itself.
+ * Nhiệm vụ hằng ngày của hôm nay, cache trong một flow cho hai chỗ có vẽ chúng: banner trên lộ
+ * trình học và chính màn hình nhiệm vụ.
  *
- * Nothing is counted here. The server moves quests at the end of every battle, match, lesson and
- * AI conversation, so the cached day is refreshed rather than patched -- after a claim from the
- * claim's own response, otherwise whenever a screen that shows it comes back into view.
+ * Không có gì được đếm ở đây. Server dịch tiến độ nhiệm vụ ở cuối mỗi battle, match, lesson và
+ * cuộc hội thoại với AI, nên ngày đang cache được làm mới chứ không vá -- sau một lần nhận thưởng
+ * thì lấy từ chính phản hồi của lần nhận đó, còn lại thì mỗi khi một màn hình có hiện nó trở lại
+ * tầm nhìn.
  *
- * A claim pays gold and experience, so the two cached standings that show those -- the game
- * profile (gold, level cap) and the aggregated card (level, CEFR band on the path header) -- are
- * refreshed after it, best effort.
+ * Một lần nhận thưởng trả vàng và kinh nghiệm, nên hai vị thế đang cache có hiện những thứ đó --
+ * game profile (vàng, mốc trần level) và card tổng hợp (level, bậc CEFR trên header lộ trình) --
+ * đều được làm mới sau đó, theo kiểu cố gắng hết sức.
  */
 class QuestRepository(
     private val questApi: QuestApi,
@@ -43,7 +44,7 @@ class QuestRepository(
         profileRepository.refreshSelfProfile()
     }
 
-    /** Logout: the next account must not see this one's quests. */
+    /** Đăng xuất: tài khoản kế tiếp không được thấy nhiệm vụ của tài khoản này. */
     fun clear() {
         _today.value = null
     }

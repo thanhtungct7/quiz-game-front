@@ -43,10 +43,11 @@ interface CourseContentDao {
     suspend fun clearLessons()
 
     /**
-     * Swap in a freshly fetched tree.
+     * Thay vào một cây vừa tải về.
      *
-     * Wiping first is what drops units and lessons the server no longer serves -- inserting alone
-     * would leave them behind. One transaction, so a reader never sees a half-replaced path.
+     * Xoá sạch trước mới là cách loại bỏ các unit và lesson server không còn phục vụ nữa -- chỉ
+     * insert thôi thì chúng vẫn nằm lại. Một transaction duy nhất, nên người đọc không bao giờ
+     * thấy một lộ trình mới thay được nửa.
      */
     @Transaction
     suspend fun replaceTree(

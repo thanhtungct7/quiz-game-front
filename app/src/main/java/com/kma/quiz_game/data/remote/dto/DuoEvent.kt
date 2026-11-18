@@ -7,18 +7,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Every duo frame, in both directions, is the envelope `{"type": "<name>", "data": {...}}`.
+ * Mọi frame duo, theo cả hai chiều, đều là envelope `{"type": "<name>", "data": {...}}`.
  *
- * Decoding reads `type` first and then picks the payload serializer by hand rather than using
- * kotlinx polymorphic serialization: the discriminator lives outside `data`, and a `when` over
- * plain strings is far easier to follow when a payload turns out not to match the server.
+ * Khi giải mã thì đọc `type` trước rồi chọn tay bộ serializer cho payload thay vì dùng
+ * serialization đa hình của kotlinx: cái discriminator nằm ngoài `data`, và một `when` trên chuỗi
+ * thuần thì dễ theo dõi hơn nhiều khi một payload hoá ra không khớp với server.
  */
 sealed interface DuoEvent {
 
-    /** Socket-level, synthesised by [com.kma.quiz_game.data.remote.DuoSocket] -- not server frames. */
+    /** Ở tầng socket, do [com.kma.quiz_game.data.remote.DuoSocket] tổng hợp ra -- không phải frame từ server. */
     data object SocketOpen : DuoEvent
 
-    /** [willRetry] false means the socket is gone for good and the UI must say so. */
+    /** [willRetry] false nghĩa là socket mất hẳn và UI phải nói ra điều đó. */
     data class SocketClosed(val willRetry: Boolean) : DuoEvent
 
     data class Connected(val data: ConnectedDto) : DuoEvent
@@ -33,12 +33,12 @@ sealed interface DuoEvent {
     data class OpponentAnswered(val data: OpponentAnsweredDto) : DuoEvent
 
     /**
-     * The whole match, ten times a second.
+     * Toàn bộ match, mười lần mỗi giây.
      *
-     * [receivedAtMs] is `SystemClock.elapsedRealtime()` at the moment the frame arrived on this
-     * device, stamped by the socket rather than the reducer. `data.t - receivedAtMs` is this
-     * device's offset from the server's clock, which is what turns every absolute stamp on the
-     * wire into something the arena can draw against.
+     * [receivedAtMs] là `SystemClock.elapsedRealtime()` ở thời điểm frame về tới máy này, do
+     * socket đóng dấu chứ không phải reducer. `data.t - receivedAtMs` là độ lệch của máy này so
+     * với đồng hồ của server, và đó mới là thứ biến mọi dấu thời gian tuyệt đối trên đường truyền
+     * thành cái mà đấu trường vẽ dựa vào được.
      */
     data class StateTick(val data: DuoStateTickDto, val receivedAtMs: Long) : DuoEvent
     data class MatchResume(val data: MatchResumeDto, val receivedAtMs: Long) : DuoEvent
@@ -51,7 +51,7 @@ sealed interface DuoEvent {
     data class Failed(val data: ErrorDto) : DuoEvent
 }
 
-/** Frame names the client may send. */
+/** Tên các frame mà client được phép gửi. */
 object DuoClientEvent {
     const val QUEUE_JOIN = "queue.join"
     const val QUEUE_LEAVE = "queue.leave"
@@ -68,11 +68,11 @@ object DuoClientEvent {
 private const val TAG = "DuoEvent"
 
 /**
- * Turns one raw text frame into a [DuoEvent], or null for anything unrecognised or malformed.
+ * Biến một frame văn bản thô thành một [DuoEvent], hoặc null với bất cứ thứ gì không nhận ra hoặc
+ * hỏng dạng.
  *
- * A bad frame is logged and dropped rather than thrown: the server does the same with our
- * malformed input, and tearing down a live match over one unparseable frame would be worse than
- * missing it.
+ * Một frame xấu thì ghi log rồi bỏ chứ không throw: server cũng làm đúng thế với dữ liệu hỏng dạng
+ * của ta, và dẹp một match đang diễn ra chỉ vì một frame không parse được thì còn tệ hơn là bỏ nó.
  */
 fun Json.decodeDuoEvent(raw: String, receivedAtMs: Long = 0L): DuoEvent? {
     val envelope = runCatching { parseToJsonElement(raw).jsonObject }.getOrElse {

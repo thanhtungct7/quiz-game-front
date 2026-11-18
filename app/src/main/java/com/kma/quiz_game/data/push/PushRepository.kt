@@ -23,10 +23,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 private val Context.pushDataStore by preferencesDataStore(name = "push")
 
 /**
- * This install's push registration with the backend.
+ * Phần đăng ký push của bản cài này với backend.
  *
- * Every call is best effort and does nothing in a build without a Firebase project (no
- * google-services.json): push is an extra, and nothing else in the app waits on it.
+ * Mọi lời gọi đều là cố gắng hết sức và không làm gì cả trong bản build không có Firebase project
+ * (thiếu google-services.json): push là phần thêm, và không thứ gì khác trong app phải chờ nó.
  */
 class PushRepository(
     private val context: Context,
@@ -37,7 +37,7 @@ class PushRepository(
         val ASKED_FOR_PERMISSION = booleanPreferencesKey("asked_for_notification_permission")
     }
 
-    /** False when the build carried no google-services.json, so Firebase never initialised. */
+    /** False khi bản build không mang google-services.json, nên Firebase chưa từng được khởi tạo. */
     val isAvailable: Boolean
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
@@ -48,22 +48,22 @@ class PushRepository(
         context.pushDataStore.edit { it[Keys.ASKED_FOR_PERMISSION] = true }
     }
 
-    /** Send this install's current token to the server. Called each time the signed-in app starts. */
+    /** Gửi token hiện tại của bản cài này lên server. Gọi mỗi lần app khởi động ở trạng thái đã đăng nhập. */
     suspend fun syncToken(): Result<Unit> = runCatching {
         if (isAvailable) register(FirebaseMessaging.getInstance().token.await())
     }
 
-    /** A token Firebase just rotated, which only matters while an account is signed in. */
+    /** Token mà Firebase vừa cấp lại, chỉ có ý nghĩa khi đang có một tài khoản đăng nhập. */
     suspend fun registerIfSignedIn(token: String): Result<Unit> = runCatching {
         if (isAvailable && authRepository.isLoggedIn.first()) register(token)
     }
 
     /**
-     * Stop the server pushing to this install. Called on sign-out, while the session still works.
+     * Chặn server push về bản cài này. Gọi lúc đăng xuất, khi session vẫn còn dùng được.
      *
-     * The token itself is kept rather than deleted: deleting makes Firebase mint a new one at once,
-     * and [registerIfSignedIn] could hand it to the account that is still signing out. The next
-     * sign-in registers the same token to whoever it belongs to by then.
+     * Bản thân token được giữ chứ không xoá: xoá là Firebase đúc ngay một token mới, và
+     * [registerIfSignedIn] có thể đem nó giao cho tài khoản vẫn đang đăng xuất. Lần đăng nhập kế
+     * tiếp sẽ đăng ký đúng token đó cho người sở hữu nó vào lúc ấy.
      */
     suspend fun unregister(): Result<Unit> = runCatching {
         if (!isAvailable) return@runCatching
@@ -78,7 +78,7 @@ class PushRepository(
     }
 }
 
-/** Play services' callback-style [Task] as a suspend call. */
+/** [Task] kiểu callback của Play services, gói lại thành một lời gọi suspend. */
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         val error = task.exception

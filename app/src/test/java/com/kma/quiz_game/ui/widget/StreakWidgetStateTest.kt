@@ -9,12 +9,13 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /**
- * The widget's only real logic: what a stored snapshot means at a given moment. Pure, so every
- * branch is tested here rather than by installing a launcher and waiting for 20:00.
+ * Logic thật duy nhất của widget: một snapshot đã lưu có nghĩa gì ở một thời điểm cho trước. Thuần
+ * khiết, nên mọi nhánh đều được test ở đây chứ không phải bằng cách cài một launcher rồi chờ tới 20:00.
  */
 class StreakWidgetStateTest {
 
-    /** A wall-clock moment in the streak timezone, which is the only clock this decision uses. */
+    /** Một thời điểm theo đồng hồ hệ thống trong múi giờ của chuỗi ngày, mà đó là đồng hồ duy nhất
+     * mà quyết định này dùng. */
     private fun at(date: String, hour: Int): Long =
         LocalDate.parse(date).atTime(hour, 0).toInstant(ZoneOffset.ofHours(7)).toEpochMilli()
 
@@ -110,8 +111,8 @@ class StreakWidgetStateTest {
         assertEquals(86, ui.streak)
     }
 
-    /** The number outlives the streak it described. Showing 86 two days later would be a figure
-     * the app has to take back the moment a lesson restarts the count at 1. */
+    /** Con số sống lâu hơn cái chuỗi ngày mà nó mô tả. Hiện ra 86 hai ngày sau sẽ là một con số mà
+     * app phải rút lại ngay khi một lesson bắt đầu đếm lại từ 1. */
     @Test
     fun `a streak whose day has passed is shown as gone`() {
         val ui = streakWidgetUi(
@@ -123,8 +124,8 @@ class StreakWidgetStateTest {
         assertFalse(ui.showStreak)
     }
 
-    /** A phone whose clock was moved backwards. An unknown gap is not evidence of a live streak,
-     * and it must not be read as "studied tomorrow". */
+    /** Một chiếc điện thoại bị đẩy đồng hồ lùi lại. Một khoảng trống không rõ thì không phải bằng
+     * chứng của một chuỗi ngày còn sống, và nó không được đọc thành "đã học ngày mai". */
     @Test
     fun `a last active day in the future does not keep the streak alive`() {
         val ui = streakWidgetUi(
@@ -135,8 +136,9 @@ class StreakWidgetStateTest {
         assertEquals(StreakMood.FRESH_START, ui.mood)
     }
 
-    /** A fresh install signed into an account with a streak: the number is the server's, the day
-     * is unknown, and nobody is told their streak is at risk on a day they may have finished. */
+    /** Một bản cài mới đăng nhập vào một tài khoản có chuỗi ngày: con số là của server, cái ngày
+     * thì không rõ, và không ai bị nói rằng chuỗi ngày của họ đang có nguy cơ vào một ngày mà có
+     * thể họ đã làm xong. */
     @Test
     fun `an unknown last active day shows the streak without a warning`() {
         val ui = streakWidgetUi(

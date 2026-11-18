@@ -26,20 +26,20 @@ private const val HTTP_NOT_MODIFIED = 304
 private const val HTTP_NOT_FOUND = 404
 
 /**
- * The learn path, cached on disk and revalidated in the background.
+ * Lộ trình học, cache trên đĩa và kiểm tra lại ở nền.
  *
- * The path is identical for every user and only changes when content is edited, so it is read
- * from Room -- the screen draws immediately on launch, offline included -- while [refreshTree]
- * checks the server with the stored ETag. An unchanged course answers 304 and nothing is
- * rewritten. Progress is per-user and deliberately not cached: [loadProgress] always asks the
- * server, in one request covering the whole course.
+ * Lộ trình giống hệt nhau với mọi người dùng và chỉ đổi khi nội dung được sửa, nên nó được đọc từ
+ * Room -- màn hình vẽ ra ngay lúc mở app, kể cả khi offline -- trong lúc [refreshTree] đi hỏi
+ * server kèm ETag đã lưu. Một khoá học không đổi thì trả 304 và không có gì bị viết lại. Tiến độ
+ * là của riêng từng người và cố ý không cache: [loadProgress] luôn đi hỏi server, trong một
+ * request phủ cả khoá học.
  */
 class LearnRepository(
     private val contentApi: ContentApi,
     private val progressApi: ProgressApi,
     private val dao: CourseContentDao,
 ) {
-    /** The cached path, or null until the first successful [refreshTree]. */
+    /** Lộ trình đang cache, hoặc null cho tới lần [refreshTree] thành công đầu tiên. */
     fun observeTree(): Flow<CourseTree?> =
         combine(
             dao.observeCourse(),
@@ -65,20 +65,20 @@ class LearnRepository(
         }
 
     /**
-     * Revalidate the cached path against the server, replacing it if it changed. Returns the
-     * course id (null only when the server has no course at all).
+     * Kiểm tra lại lộ trình đang cache với server, thay nó nếu có đổi. Trả về id của khoá học
+     * (null chỉ khi server chẳng có khoá học nào).
      *
-     * Failure is returned rather than thrown: an unreachable network is not an error when a
-     * usable cached path is already on screen.
+     * Thất bại thì trả về chứ không throw: mạng không tới được không phải một lỗi khi đã có một lộ
+     * trình cache dùng được nằm trên màn hình.
      */
     suspend fun refreshTree(): Result<String?> = runCatching {
         val cached = dao.getCourse()
         var response = cached?.let { contentApi.getCourseTree(it.id, it.etag) }
         if (response?.code() == HTTP_NOT_MODIFIED) return@runCatching cached!!.id
 
-        // No cache yet, or the cached course is gone (a re-import gives the course a new id, and
-        // without this the app would keep asking for the old one forever). Rediscover it: only
-        // one course is ever seeded server-side, so the first one is the course.
+        // Chưa có cache, hoặc khoá học trong cache đã mất (một lần nhập lại sẽ cho khoá học một id
+        // mới, và không có đoạn này thì app sẽ cứ đòi cái id cũ mãi mãi). Hãy dò lại nó: phía
+        // server chỉ bao giờ gieo đúng một khoá học, nên cái đầu tiên chính là khoá học đó.
         if (response == null || response.code() == HTTP_NOT_FOUND) {
             val courseId = contentApi.getCourses().firstOrNull()?.id ?: return@runCatching null
             response = contentApi.getCourseTree(courseId, null)
@@ -99,7 +99,7 @@ class LearnRepository(
         tree.id
     }
 
-    /** Lesson progress for the whole course, keyed by lesson id. Empty if the call fails. */
+    /** Tiến độ lesson của cả khoá học, khoá theo id lesson. Rỗng nếu lời gọi thất bại. */
     suspend fun loadProgress(courseId: String): Map<String, LessonProgressDto> =
         runCatching { progressApi.getCourseProgress(courseId) }
             .getOrNull()

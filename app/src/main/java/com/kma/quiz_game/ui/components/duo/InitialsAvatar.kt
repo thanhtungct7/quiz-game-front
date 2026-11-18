@@ -26,11 +26,11 @@ import com.kma.quiz_game.ui.theme.Sky500
 private val AVATAR_PALETTE = listOf(Green500, Sky500, Orange400, Indigo500, Rose500)
 
 /**
- * A player's avatar as their initial on a colour picked from their id.
+ * Avatar của một người chơi, dưới dạng chữ cái đầu của họ trên một màu chọn ra từ id của họ.
  *
- * The fallback half of [com.kma.quiz_game.ui.components.UserAvatar]: what a user without a
- * picture gets, and what is shown while one is loading. Prefer `UserAvatar` at call sites --
- * this is only the right thing directly when there is no avatar URL to be had.
+ * Là nửa dự phòng của [com.kma.quiz_game.ui.components.UserAvatar]: thứ mà một người dùng không
+ * có ảnh sẽ nhận được, và thứ được hiện trong lúc một ảnh đang tải. Ở các chỗ gọi thì nên ưu tiên
+ * `UserAvatar` -- cái này chỉ là thứ đúng đắn khi gọi trực tiếp nếu chẳng có URL avatar nào để mà dùng.
  */
 @Composable
 fun InitialsAvatar(

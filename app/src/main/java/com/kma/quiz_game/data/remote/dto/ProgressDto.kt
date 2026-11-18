@@ -19,7 +19,7 @@ data class UnitProgressDto(
     val lessons: List<LessonProgressDto>,
 )
 
-/** Progress for every path lesson of a course -- one request instead of one per unit. */
+/** Tiến độ của mọi lesson trên lộ trình của một khoá học -- một request thay vì một request mỗi unit. */
 @Serializable
 data class CourseProgressDto(
     val courseId: String,

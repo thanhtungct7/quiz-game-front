@@ -10,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The parts of the exam the client still owns: the button gate, the clock, and what a cap is
- * called. The pass mark is not here any more -- the server grades the paper and says whether it
- * passed, so there is no arithmetic on this side to get wrong.
+ * Những phần của bài thi mà client vẫn còn sở hữu: cái chốt canh cho nút bấm, cái đồng hồ, và một
+ * mốc trần được gọi là gì. Mức điểm đỗ thì không còn ở đây nữa -- server chấm bài và nói nó có đỗ
+ * hay không, nên ở phía này chẳng còn phép toán nào để làm sai.
  */
 class BenchmarkExamUiStateTest {
 
@@ -34,7 +34,7 @@ class BenchmarkExamUiStateTest {
         currentIndex = currentIndex,
     )
 
-    // --- The button gate ---------------------------------------------------
+    // --- Chốt canh cho nút bấm ---------------------------------------------
 
     @Test
     fun `a select question is answerable once an option is picked`() {
@@ -65,7 +65,7 @@ class BenchmarkExamUiStateTest {
         assertFalse(base.copy(selectedOptionId = "c1-o1").hasAnswer)
     }
 
-    // --- Position in the paper --------------------------------------------
+    // --- Vị trí trong bài thi ---------------------------------------------
 
     @Test
     fun `the last question is the one that hands the paper in`() {
@@ -79,7 +79,7 @@ class BenchmarkExamUiStateTest {
         assertEquals(0.5f, state(total = 30, currentIndex = 15).progressPercent, 0.001f)
     }
 
-    // --- The clock ---------------------------------------------------------
+    // --- Cái đồng hồ -------------------------------------------------------
 
     @Test
     fun `the clock counts whole seconds up and stops at zero`() {
@@ -105,7 +105,8 @@ class BenchmarkExamUiStateTest {
         assertEquals("00:00", BenchmarkExam.formatClock(-3))
     }
 
-    /** Only the gap between the server's instants matters, whatever offset it is written in. */
+    /** Chỉ khoảng cách giữa các mốc thời gian của server mới có ý nghĩa, dù nó được viết theo độ
+     * lệch múi giờ nào. */
     @Test
     fun `the sitting length is read off the server's two instants`() {
         assertEquals(
@@ -127,7 +128,7 @@ class BenchmarkExamUiStateTest {
         )
     }
 
-    // --- What the learner is sitting for ----------------------------------
+    // --- Người học đang thi để lấy gì -------------------------------------
 
     @Test
     fun `each cap names the band it opens`() {
@@ -138,8 +139,8 @@ class BenchmarkExamUiStateTest {
         assertEquals("C2", BenchmarkExam.bandUnlockedBy(92))
     }
 
-    /** Every cap the backend knows about must have a band to show, or the banner goes blank on
-     * the one screen that has to explain itself. */
+    /** Mọi mốc trần mà backend biết tới đều phải có một cái bậc để hiện ra, không thì cái banner
+     * sẽ trống trơn trên đúng cái màn hình phải tự giải thích về mình. */
     @Test
     fun `every level cap has a band`() {
         BenchmarkExam.LEVEL_CAPS.forEach { cap ->

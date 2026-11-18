@@ -5,8 +5,8 @@ import com.kma.quiz_game.data.widget.StreakClock
 import java.time.temporal.ChronoUnit
 
 /**
- * Which face the widget is wearing. The palette and the mascot follow from this rather than from
- * the copy, so a new line never silently changes the colour of the card.
+ * Widget đang mang bộ mặt nào. Bảng màu và linh vật đi theo giá trị này chứ không theo phần chữ,
+ * nên một câu mới không bao giờ âm thầm đổi màu của cái card.
  */
 enum class StreakMood {
     SIGNED_OUT,
@@ -18,7 +18,7 @@ enum class StreakMood {
     UNVERIFIED,
 }
 
-/** Everything the widget draws, with no clock and no storage left in it. */
+/** Mọi thứ widget vẽ ra, không còn đồng hồ và không còn phần lưu trữ nào trong đó. */
 data class StreakWidgetUi(
     val streak: Int,
     val message: String,
@@ -27,32 +27,34 @@ data class StreakWidgetUi(
     val cefr: String = "",
     val levelFraction: Float = 0f,
 ) {
-    /** A zero streak is not worth a flame -- same call `UserProgressBar` makes in the app. */
+    /** Một chuỗi ngày bằng không thì chẳng đáng một ngọn lửa -- cùng quyết định mà
+     * `UserProgressBar` đưa ra trong app. */
     val showStreak: Boolean get() = streak > 0
 }
 
-/** From when the evening reminder goes out. Deliberately the backend's own
- * `streak_reminder_hour` default, so the widget turns urgent at the hour the push arrives rather
- * than an hour of its own. */
+/** Từ lúc lời nhắc buổi tối được gửi đi. Cố ý dùng đúng giá trị mặc định `streak_reminder_hour`
+ * của backend, để widget trở nên gấp gáp đúng vào giờ mà push tới chứ không vào một giờ riêng
+ * của nó. */
 private const val REMINDER_HOUR = 20
 private const val MORNING_ENDS_HOUR = 12
 
 /**
- * What to draw, given what the app last knew and what time it is now.
+ * Vẽ gì, dựa trên những gì app biết lần cuối và bây giờ là mấy giờ.
  *
- * Pure on purpose -- the widget's only real logic is this decision, and it is worth being able to
- * test every branch of it without a launcher, a DataStore or a clock.
+ * Thuần khiết là cố ý -- logic thật duy nhất của widget chính là cái quyết định này, và nó đáng
+ * được kiểm thử ở mọi nhánh mà không cần một launcher, một DataStore hay một cái đồng hồ.
  *
- * Two things make it less obvious than a `when` on the streak number:
+ * Có hai điều làm nó ít hiển nhiên hơn một `when` trên con số chuỗi ngày:
  *
- * - **A stored streak expires.** The number is whatever the server last said, and it stays in the
- *   store while the days roll on. A streak whose last active day is older than yesterday is
- *   already broken -- the server will restart it at 1 on the next lesson (`streak_after`) -- so
- *   it is shown as gone rather than as a number the app would have to retract.
- * - **The last active day can be unknown.** Only a settlement seen on this device records it, so a
- *   fresh install signed into an account with a long streak has the number and no idea whether
- *   today counts. That is [StreakMood.UNVERIFIED]: the streak is shown, but nobody is told their
- *   streak is at risk on a day they may well have finished already.
+ * - **Một chuỗi ngày đã lưu thì hết hiệu lực.** Con số đó là bất cứ thứ gì server nói lần cuối, và
+ *   nó nằm trong store trong khi ngày tháng vẫn trôi. Một chuỗi ngày mà ngày hoạt động cuối còn cũ
+ *   hơn hôm qua thì đã đứt rồi -- server sẽ bắt đầu lại nó ở mức 1 ở lesson kế tiếp
+ *   (`streak_after`) -- nên nó được hiện ra là đã mất chứ không phải một con số mà app rồi sẽ phải rút lại.
+ * - **Ngày hoạt động cuối có thể không rõ.** Chỉ một lần kết toán được thấy trên máy này mới ghi
+ *   nhận nó, nên một bản cài mới đăng nhập vào một tài khoản có chuỗi ngày dài thì có con số mà
+ *   chẳng biết hôm nay có được tính hay không. Đó là [StreakMood.UNVERIFIED]: chuỗi ngày vẫn được
+ *   hiện, nhưng không ai bị nói rằng chuỗi ngày của họ đang có nguy cơ vào một ngày mà có thể họ đã
+ *   làm xong rồi.
  */
 fun streakWidgetUi(snapshot: StreakSnapshot, nowMillis: Long): StreakWidgetUi {
     val base = StreakWidgetUi(
@@ -71,8 +73,8 @@ fun streakWidgetUi(snapshot: StreakSnapshot, nowMillis: Long): StreakWidgetUi {
     val lastActive = StreakClock.parseOrNull(snapshot.lastActiveDate)
     val daysSince = lastActive?.let { ChronoUnit.DAYS.between(it, today) }
 
-    // A streak the store cannot vouch for any more. Includes a clock pushed backwards, where
-    // `daysSince` is negative: an unknown gap is not evidence of a live streak.
+    // Một chuỗi ngày mà store không còn bảo đảm được nữa. Tính cả trường hợp đồng hồ bị đẩy lùi, khi
+    // `daysSince` âm: một khoảng trống không rõ thì không phải bằng chứng của một chuỗi ngày còn sống.
     val expired = daysSince != null && (daysSince > 1 || daysSince < 0)
     if (snapshot.dayStreak <= 0 || expired) {
         return base.copy(mood = StreakMood.FRESH_START, message = "Bắt đầu chuỗi hôm nay!")

@@ -36,7 +36,8 @@ import com.kma.quiz_game.data.remote.dto.ConversationStatus
 import com.kma.quiz_game.data.remote.dto.ConversationSummaryDto
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 
-/** Every practice conversation, newest first. A finished one opens its feedback, an open one resumes. */
+/** Mọi cuộc hội thoại luyện tập, mới nhất trước. Cuộc đã xong thì mở phần nhận xét, cuộc còn mở
+ * thì tiếp tục. */
 @Composable
 fun ConversationHistoryScreen(
     onBack: () -> Unit,

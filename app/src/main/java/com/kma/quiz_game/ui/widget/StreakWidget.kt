@@ -40,48 +40,48 @@ import com.kma.quiz_game.R
 import com.kma.quiz_game.data.local.WidgetStateStore
 import com.kma.quiz_game.data.push.PushRoute
 
-/** 2x1, the size the widget is offered at: streak, one line, mascot along the bottom. */
+/** 2x1, cỡ mà widget được mời ra: chuỗi ngày, một dòng, linh vật dọc cạnh dưới. */
 private val SHORT = DpSize(140.dp, 70.dp)
 
-/** 2x2 after a vertical resize: the streak, one line, and a larger mascot. */
+/** 2x2 sau một lần kéo giãn theo chiều dọc: chuỗi ngày, một dòng, và một linh vật to hơn. */
 private val COMPACT = DpSize(140.dp, 140.dp)
 
 /**
- * 2x2 where a launcher's rows are tall -- One UI gives two of its rows about 250dp, well over the
- * 140dp a square 2x2 suggests.
+ * 2x2 ở những launcher có hàng cao -- One UI cho hai hàng của nó khoảng 250dp, vượt xa mức 140dp mà
+ * một ô 2x2 vuông gợi ra.
  *
- * Without a size class this tall the card was composed for [COMPACT] and then stretched: the copy
- * sat at the top, a mascot sized from 140dp sat at the bottom, and a third of the card in between
- * was empty gradient. The sizes here exist so the mascot and the streak figure are measured
- * against the height the card really has.
+ * Không có một lớp kích thước cao thế này thì cái card bị compose cho [COMPACT] rồi bị kéo giãn:
+ * phần chữ ngồi ở trên, một linh vật tính cỡ theo 140dp ngồi ở dưới, và một phần ba cái card ở giữa
+ * là gradient trống trơn. Các kích thước ở đây tồn tại để linh vật và con số chuỗi ngày được đo
+ * theo đúng chiều cao mà cái card thực sự có.
  */
 private val TALL = DpSize(140.dp, 200.dp)
 
-/** 4x2. The extra width is spent on the level badge and the EXP bar, not on bigger type. */
+/** 4x2. Phần rộng thêm được dùng cho badge level và thanh EXP, không dùng để chữ to hơn. */
 private val WIDE = DpSize(250.dp, 140.dp)
 
 private const val CARD_RADIUS_DP = 24
 
 /**
- * The home-screen streak card.
+ * Card chuỗi ngày ngoài màn hình chính.
  *
- * Reads a snapshot the app wrote ([com.kma.quiz_game.data.widget.WidgetSync] ->
- * [WidgetStateStore]) and never talks to the server: an update pass can happen with no session,
- * no network and the app not running, and the home screen is the last place that should show a
- * spinner.
+ * Đọc một snapshot mà app đã ghi ([com.kma.quiz_game.data.widget.WidgetSync] ->
+ * [WidgetStateStore]) và không bao giờ nói chuyện với server: một lượt cập nhật có thể xảy ra khi
+ * không có session, không có mạng và app không chạy, mà màn hình chính là nơi cuối cùng nên hiện
+ * một vòng xoay.
  *
- * The clock is read once per pass rather than observed. Everything time-dependent lives in
- * [streakWidgetUi], and `updatePeriodMillis` in `res/xml/streak_widget_info.xml` is what brings
- * the next pass around when only the hour has changed.
+ * Đồng hồ được đọc một lần mỗi lượt chứ không được quan sát. Mọi thứ phụ thuộc thời gian đều sống
+ * trong [streakWidgetUi], còn `updatePeriodMillis` trong `res/xml/streak_widget_info.xml` là thứ
+ * đem lượt kế tiếp tới khi chỉ có giờ là đã đổi.
  */
 class StreakWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SHORT, COMPACT, TALL, WIDE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Built on the context handed in rather than pulled off the Application: the launcher can
-        // start this process for an update alone, and the widget must not depend on anything the
-        // app sets up on its way to a screen.
+        // Dựng trên cái context được đưa vào chứ không lôi ra từ Application: launcher có thể khởi
+        // động tiến trình này chỉ để cập nhật, và widget không được phụ thuộc vào bất cứ thứ gì
+        // app dựng lên trên đường tới một màn hình.
         val snapshot = WidgetStateStore(context.applicationContext).current()
         val ui = streakWidgetUi(snapshot, System.currentTimeMillis())
         provideContent { StreakCard(ui) }
@@ -89,13 +89,13 @@ class StreakWidget : GlanceAppWidget() {
 }
 
 /**
- * One column over the gradient: the copy, then the mascot on the bottom edge, where the card crops
- * it the way the app's own dialogs crop it.
+ * Một cột duy nhất trên nền gradient: phần chữ, rồi linh vật ở cạnh dưới, nơi cái card cắt nó theo
+ * đúng cách các hộp thoại của chính app cắt nó.
  *
- * On 2x1 the copy sits at the top and the mascot at the bottom, both centered. On a taller resize
- * the slack is split by two weighted spacers so the copy stays between the top edge and the mascot
- * rather than sticking to one of them when the launcher stretches the layout past the size class
- * Glance composed for (One UI's 2x2 is about 250dp).
+ * Ở 2x1 thì phần chữ ngồi trên và linh vật ở dưới, cả hai canh giữa. Khi kéo giãn cao hơn thì phần
+ * thừa được chia bởi hai spacer có trọng số, để phần chữ nằm giữa cạnh trên và linh vật chứ không
+ * dính vào một trong hai cái khi launcher kéo layout vượt quá lớp kích thước mà Glance đã compose
+ * cho (ô 2x2 của One UI khoảng 250dp).
  */
 @Composable
 private fun StreakCard(ui: StreakWidgetUi) {
@@ -104,9 +104,9 @@ private fun StreakCard(ui: StreakWidgetUi) {
     val wide = size.width >= WIDE.width
     val tall = size.height >= TALL.height
     val short = size.height < COMPACT.height
-    // Tied to the card's height rather than fixed: a learner who resizes the widget down to one
-    // row must not end up with the mascot printed over the message, and one resized up should get
-    // a mascot that grows into the space instead of a hole where the gradient shows through.
+    // Gắn với chiều cao của card chứ không cố định: một người học kéo widget xuống còn một hàng thì
+    // không được kết thúc với linh vật in đè lên thông điệp, còn người kéo nó to lên thì nên có một
+    // linh vật lớn lên vào chỗ trống đó chứ không phải một cái lỗ để gradient lộ ra.
     val mascotSize = if (short) {
         56.dp
     } else {
@@ -116,8 +116,8 @@ private fun StreakCard(ui: StreakWidgetUi) {
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(CARD_RADIUS_DP.dp)
-            // The whole card, not a button: a widget is a shortcut first, and the tap lands on
-            // the learn path through the same extra a push notification uses.
+            // Cả cái card, không phải một cái nút: một widget trước hết là một đường tắt, và cú
+            // bấm rơi vào lộ trình học qua đúng cái extra mà một push notification dùng.
             .clickable(actionStartActivity(learnIntent(context))),
         contentAlignment = Alignment.Center,
     ) {
@@ -128,7 +128,7 @@ private fun StreakCard(ui: StreakWidgetUi) {
             modifier = GlanceModifier.fillMaxSize(),
         )
         Column(
-            // No bottom padding: the mascot is meant to meet the edge of the card.
+            // Không có đệm dưới: linh vật vốn được định là chạm vào cạnh của card.
             modifier = GlanceModifier
                 .fillMaxSize()
                 .padding(start = 10.dp, top = 10.dp, end = 10.dp),
@@ -155,8 +155,8 @@ private fun StreakCard(ui: StreakWidgetUi) {
             }
             Text(
                 text = ui.message,
-                // One line on a card one row high: there is no room for a second, and a message
-                // cut in half reads worse than one that ends in an ellipsis.
+                // Một dòng trên một cái card cao một hàng: không có chỗ cho dòng thứ hai, mà một
+                // thông điệp bị cắt làm đôi thì đọc ra tệ hơn một thông điệp kết thúc bằng ba chấm.
                 maxLines = if (short) 1 else 2,
                 style = TextStyle(
                     color = ColorProvider(Color.White),
@@ -184,8 +184,8 @@ private fun StreakCard(ui: StreakWidgetUi) {
 }
 
 /**
- * `Lv.34 · B1` over the EXP bar -- the same two figures the learn header and the RPG card show, so
- * the home screen cannot disagree with the app about what level the learner is.
+ * `Lv.34 · B1` trên thanh EXP -- đúng hai con số mà header học và card RPG hiện ra, nên màn hình
+ * chính không thể bất đồng với app về việc người học đang ở level nào.
  */
 @Composable
 private fun LevelStrip(ui: StreakWidgetUi) {
@@ -206,7 +206,7 @@ private fun LevelStrip(ui: StreakWidgetUi) {
     )
 }
 
-/** Where a tap goes. `MainActivity` is `singleTask` and already routes this extra, from pushes. */
+/** Một cú bấm đi đâu. `MainActivity` là `singleTask` và vốn đã định tuyến cái extra này, từ các push. */
 private fun learnIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -220,7 +220,7 @@ private fun backgroundFor(mood: StreakMood): Int = when (mood) {
     StreakMood.DONE_TODAY, StreakMood.DAYTIME, StreakMood.UNVERIFIED -> R.drawable.widget_bg_purple
 }
 
-/** The sad mascot is kept for the one state that has actually gone wrong; using it for every
- * reminder would make it mean nothing. */
+/** Linh vật buồn được giữ lại cho đúng cái trạng thái thực sự đã có gì sai; dùng nó cho mọi lời
+ * nhắc sẽ làm nó chẳng còn nghĩa gì. */
 private fun mascotFor(mood: StreakMood): Int =
     if (mood == StreakMood.AT_RISK) R.drawable.mascot_sad else R.drawable.mascot

@@ -7,15 +7,16 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Disposable
 
 /**
- * The arena's artwork, loaded once and held for the life of the fight.
+ * Hình vẽ của đấu trường, nạp một lần và giữ suốt đời trận đấu.
  *
- * A handful of pages, no atlas file. A [com.badlogic.gdx.graphics.g2d.TextureAtlas] would buy
- * nothing here -- there are at most four textures in a fight, each bound once per frame, and the
- * region table is already a compile-time constant in [BattleArt] -- while costing a generated
- * manifest that can drift out of step with the pages it describes.
+ * Một nhúm trang hình, không có file atlas nào. Một
+ * [com.badlogic.gdx.graphics.g2d.TextureAtlas] sẽ chẳng mua được gì ở đây -- một trận đấu có nhiều
+ * nhất bốn texture, mỗi cái bind một lần mỗi frame, và cái bảng region thì vốn đã là một hằng số
+ * biên dịch trong [BattleArt] -- trong khi phải trả giá bằng một manifest sinh tự động có thể trôi
+ * lệch khỏi các trang hình nó mô tả.
  *
- * [load] answers null rather than throwing. A missing or corrupt page is a reason to draw the old
- * silhouettes, not a reason to take down a fight the player is in the middle of.
+ * [load] trả về null chứ không throw. Một trang hình thiếu hoặc hỏng là lý do để vẽ lại những cái
+ * bóng người cũ, không phải lý do để dẹp một trận đấu người chơi đang dở.
  */
 class BattleSprites private constructor(
     private val monsterPage: Texture,
@@ -25,14 +26,15 @@ class BattleSprites private constructor(
     val backdrop: TextureRegion = TextureRegion(backdropPage)
 
     /**
-     * Hero pages, loaded the first time a fighter needs one and kept for the rest of the fight.
+     * Các trang hình anh hùng, nạp vào ở lần đầu một đấu sĩ cần tới một cái và giữ suốt phần còn
+     * lại của trận đấu.
      *
-     * Lazily rather than up front because a fight uses at most two of them -- one school per side
-     * -- and which two is not known when the surface is created. A page that fails to load is
-     * remembered as a failure so a broken file is not re-decoded on every single frame.
+     * Nạp kiểu lười chứ không nạp sẵn vì một trận đấu dùng nhiều nhất hai cái trong số đó -- mỗi
+     * phía một môn phái -- và lúc mặt vẽ được tạo ra thì chưa biết là hai cái nào. Một trang nạp
+     * thất bại thì được ghi nhớ là thất bại, để một file hỏng không bị giải mã lại ở từng frame.
      *
-     * Only ever touched from the GL thread, inside `render`, which is also the only thread allowed
-     * to create a [Texture].
+     * Chỉ bao giờ được chạm tới từ luồng GL, bên trong `render`, mà đó cũng là luồng duy nhất được
+     * phép tạo một [Texture].
      */
     private val heroPages = HashMap<String, HeroPage?>()
 
@@ -53,11 +55,11 @@ class BattleSprites private constructor(
         }
 
         /**
-         * Frames flipped to face the other way.
+         * Các frame lật lại để hướng về phía ngược lại.
          *
-         * Built once rather than flipped on the fly: a [TextureRegion] flip mutates the region's
-         * UVs, and doing that to a shared frame mid-draw would leave whichever fighter is drawn
-         * next facing backwards.
+         * Dựng một lần chứ không lật ngay lúc cần: một phép flip trên [TextureRegion] làm thay đổi
+         * UV của region, và làm thế với một frame dùng chung giữa lúc đang vẽ sẽ để đấu sĩ nào
+         * được vẽ kế tiếp quay mặt ra sau.
          */
         val mirrored: List<TextureRegion> =
             frames.map { frame -> TextureRegion(frame).apply { flip(true, false) } }
@@ -69,10 +71,10 @@ class BattleSprites private constructor(
         }
 
     /**
-     * One frame of one fighter. [mirrored] turns them around, for the duo opponent.
+     * Một frame của một đấu sĩ. [mirrored] quay họ lại, dành cho đối thủ duo.
      *
-     * Null when that school's page could not be loaded -- the caller draws a silhouette, exactly
-     * as it did when the whole artwork was missing.
+     * Null khi trang hình của môn phái đó không nạp được -- phía gọi sẽ vẽ một cái bóng người, đúng
+     * như nó đã làm hồi cả bộ hình vẽ còn thiếu.
      */
     fun hero(
         art: HeroArt,
@@ -95,16 +97,16 @@ class BattleSprites private constructor(
         null
     }
 
-    /** Null for an `art_code` this page was packed without -- the caller draws a silhouette. */
+    /** Null với một `art_code` mà trang này được đóng gói mà không có nó -- phía gọi sẽ vẽ một cái bóng người. */
     fun monster(artCode: String): TextureRegion? = monsterRegions[artCode]
 
     /**
-     * The archer's arrow, loaded on first use like a hero page.
+     * Mũi tên của cung thủ, nạp ở lần dùng đầu tiên như một trang hình anh hùng.
      *
-     * Its own texture rather than a corner of one of the pages: it belongs to the huntress pack,
-     * is 24x5, and packing a sliver that thin into a grid of 46x45 frames would waste more space
-     * than the extra bind costs. Null means the file is missing, and the caller falls back to
-     * drawing a dart.
+     * Có texture riêng của nó chứ không nằm ở một góc của một trong các trang hình: nó thuộc về
+     * pack huntress, có kích thước 24x5, và nhồi một mảnh mỏng thế vào một lưới các frame 46x45 sẽ
+     * phí nhiều chỗ hơn là cái giá của một lần bind thêm. Null nghĩa là file bị thiếu, và phía gọi
+     * lùi về việc vẽ một cái lao.
      */
     fun arrow(mirrored: Boolean): TextureRegion? {
         if (!arrowLoaded) {
@@ -137,10 +139,10 @@ class BattleSprites private constructor(
         private const val TAG = "BattleSprites"
 
         fun load(): BattleSprites? = try {
-            // Nearest on the sprites and linear on the backdrop, because they are different kinds
-            // of picture: the sprites are pixel art drawn ten times their size and have to stay
-            // crisp, the backdrop is a smooth painting and would band if it were not filtered.
-            // Hero pages are not loaded here -- see [heroPages].
+            // Nearest cho sprite và linear cho phông nền, vì chúng là hai loại tranh khác nhau:
+            // sprite là pixel art vẽ to gấp mười lần và buộc phải giữ nét, còn phông nền là một
+            // bức tranh mượt và sẽ bị vằn nếu không được lọc. Các trang hình anh hùng thì không
+            // nạp ở đây -- xem [heroPages].
             val monsters = Texture(Gdx.files.internal(BattleArt.MONSTER_PAGE)).apply {
                 setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
             }

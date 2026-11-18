@@ -28,15 +28,15 @@ import com.kma.quiz_game.data.remote.BUNDLED_IMAGE_DIR
 import com.kma.quiz_game.data.remote.bundledImageAsset
 import com.kma.quiz_game.data.remote.storageMediaUrl
 
-/** The vocabulary deck's pictures are 390x260. */
+/** Ảnh của bộ từ vựng có kích thước 390x260. */
 private const val OPTION_IMAGE_ASPECT_RATIO = 3f / 2f
 
 /**
- * The picture files the build ships under [BUNDLED_IMAGE_DIR], listed once.
+ * Các file ảnh mà bản build đóng kèm dưới [BUNDLED_IMAGE_DIR], liệt kê đúng một lần.
  *
- * The pictures are bundled because Firebase serves them from us-east1, about a second per picture
- * from Vietnam, and a question on a clock cannot wait for that. One the build lacks still loads
- * from Firebase.
+ * Ảnh được đóng kèm vì Firebase phục vụ chúng từ us-east1, khoảng một giây mỗi ảnh tính từ Việt
+ * Nam, mà một câu hỏi đang chạy đồng hồ thì không chờ được như thế. Ảnh nào bản build không có thì
+ * vẫn tải từ Firebase.
  */
 private object BundledImages {
     @Volatile
@@ -57,11 +57,11 @@ private val remoteLoading: @Composable SubcomposeAsyncImageScope.(AsyncImagePain
 }
 
 /**
- * An answer drawn as a picture, from the storage path its option carries.
+ * Một đáp án vẽ ra bằng hình, dựng từ đường dẫn storage mà option của nó mang theo.
  *
- * A bundled picture decodes in a frame, so it gets no spinner to flash. [fallback] replaces a
- * picture that cannot be loaded at all: a round runs on a clock, so the option must stay
- * answerable.
+ * Một ảnh đóng kèm thì giải mã trong một frame, nên nó không cần vòng xoay nào để mà nháy lên.
+ * [fallback] thay cho một ảnh không tải được chút nào: một vòng đấu chạy trên đồng hồ, nên option
+ * vẫn phải trả lời được.
  */
 @Composable
 fun OptionImage(
@@ -89,8 +89,8 @@ fun OptionImage(
 }
 
 /**
- * Plays the recordings options carry. One per screen: starting a recording stops the one before,
- * and [rememberOptionAudioPlayer] releases it when the screen goes.
+ * Phát các bản ghi âm mà option mang theo. Mỗi màn hình một cái: bắt đầu một bản ghi là dừng bản
+ * trước đó, và [rememberOptionAudioPlayer] giải phóng nó khi màn hình đi.
  */
 class OptionAudioPlayer {
     private var player: MediaPlayer? = null
@@ -106,7 +106,7 @@ class OptionAudioPlayer {
         )
         next.setOnPreparedListener { it.start() }
         next.setOnCompletionListener { done -> if (player === done) release() }
-        // A recording that will not play is not worth an error in the middle of a timed round.
+        // Một bản ghi không chịu phát thì chẳng đáng một thông báo lỗi giữa một vòng đấu có đồng hồ.
         next.setOnErrorListener { failed, _, _ ->
             if (player === failed) release()
             true
@@ -135,11 +135,11 @@ fun rememberOptionAudioPlayer(): OptionAudioPlayer {
 }
 
 /**
- * Plays a word. A touch target of its own, so listening to an option never selects it.
+ * Phát một từ. Là một vùng chạm riêng, nên nghe một option không bao giờ đồng thời chọn nó.
  *
- * 48dp because that is the smallest target Material considers reachable, and this one sits inside
- * an option the player is trying *not* to hit. The glyph stays at 20dp, so the button grew without
- * the icon getting louder.
+ * 48dp vì đó là vùng chạm nhỏ nhất mà Material còn coi là với tới được, mà cái này lại nằm trong
+ * một option người chơi đang cố *không* bấm vào. Phần hình icon vẫn ở 20dp, nên cái nút to lên mà
+ * icon không ồn ào hơn.
  */
 @Composable
 fun SpeakerButton(onClick: () -> Unit, tint: Color, modifier: Modifier = Modifier) {

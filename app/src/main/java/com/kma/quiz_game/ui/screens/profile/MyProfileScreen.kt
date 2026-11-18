@@ -71,20 +71,20 @@ import com.kma.quiz_game.ui.theme.Sky500
 import kotlinx.coroutines.launch
 
 /**
- * The player's own profile: one RPG card, and three tabs of what is behind it.
+ * Profile của chính người chơi: một card RPG, và ba tab của những gì đứng sau nó.
  *
- * Built as a single [LazyColumn] rather than a card above a pager. Both the identity card and the
- * tab body scroll as one column, which is what the design asks for, and a pager would have to
- * nest a scroll container inside a scrolling parent to get it -- the arrangement that makes a
- * fling stall at the seam.
+ * Dựng thành một [LazyColumn] duy nhất chứ không phải một card bên trên một pager. Cả card danh
+ * tính lẫn phần thân tab đều cuộn như một cột, mà đó là điều thiết kế đòi, còn một pager thì sẽ
+ * phải lồng một container cuộn vào trong một cha đang cuộn để có được điều đó -- chính là cách bày
+ * biện làm một cú đẩy bị dừng ngay ở đường ghép.
  *
- * That choice is also what makes switching tabs cheap. The card, the tab row and the header are
- * separate items with stable keys, so changing tab recycles only the items below the row: the
- * character keeps idling, its bars keep their animated values, and nothing above the tab row is
- * measured again.
+ * Lựa chọn đó cũng là thứ làm cho việc đổi tab trở nên rẻ. Cái card, hàng tab và phần header là các
+ * item riêng với khoá ổn định, nên đổi tab chỉ tái sử dụng những item bên dưới cái hàng đó: nhân
+ * vật vẫn tiếp tục đứng im nhún nhịp, các thanh của nó giữ các giá trị hoạt ảnh của chúng, và không
+ * gì phía trên hàng tab bị đo lại.
  *
- * Data follows the same rule. The card arrives with the profile; the breakdown is fetched when a
- * bar is tapped and the shelf when the wardrobe is opened. A tab nobody visits costs nothing.
+ * Dữ liệu cũng theo đúng cái luật đó. Card tới cùng với profile; bản chi tiết được tải khi một
+ * thanh bị bấm và cái giá thành tích thì khi tủ đồ được mở. Một tab không ai ghé thì chẳng tốn gì.
  */
 @Composable
 fun MyProfileScreen(
@@ -98,12 +98,12 @@ fun MyProfileScreen(
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    // Re-read on every visit: a skin put on in the Nhân vật tab is what colours the character
-    // below, and this view model survives the tab swap that would otherwise have reloaded it.
+    // Đọc lại ở mỗi lần vào: một skin mặc vào ở tab Nhân vật là thứ tô màu cho nhân vật bên dưới,
+    // mà view model này thì sống sót qua cú đổi tab vốn sẽ tải lại nó.
     LaunchedEffect(Unit) { viewModel.load() }
 
-    // The system photo picker: it hands back a single image without the app ever holding
-    // READ_MEDIA_IMAGES, so there is no runtime permission to ask for.
+    // Bộ chọn ảnh của hệ thống: nó trả về đúng một bức ảnh mà app chưa bao giờ phải giữ
+    // READ_MEDIA_IMAGES, nên chẳng có quyền lúc chạy nào phải xin.
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -137,9 +137,9 @@ fun MyProfileScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "card") {
-            // Absent until the aggregated card arrives, and absent for good if it fails: identity
-            // comes from a different endpoint, and a player whose card does not load must still
-            // be able to see their name and edit it.
+            // Vắng mặt cho tới khi card tổng hợp tới, và vắng mặt luôn nếu nó thất bại: danh tính
+            // đến từ một endpoint khác, và một người chơi mà card không tải được thì vẫn phải thấy
+            // được tên mình và chỉnh được nó.
             uiState.card?.let { card ->
                 RpgIdentityCard(
                     profile = card.asPublic(),
@@ -148,9 +148,9 @@ fun MyProfileScreen(
             }
         }
 
-        // Above the tab row rather than inside the overview tab. Level, the bar towards the next
-        // one and the CEFR band on offer are what `android.md` §3A says this screen is for, so
-        // they must not sit one tab away behind a card about combat.
+        // Trên hàng tab chứ không nằm trong tab tổng quan. Level, cái thanh hướng tới level kế tiếp
+        // và bậc CEFR đang được mời chính là những gì `android.md` §3A nói màn hình này tồn tại để
+        // làm, nên chúng không được nằm cách một tab, phía sau một cái card nói về chiến đấu.
         item(key = "level") {
             uiState.card?.let { card ->
                 SectionCard(title = "Cấp độ") {
@@ -185,9 +185,9 @@ fun MyProfileScreen(
             }
         }
 
-        // The app has no settings screen, and this is the only screen about the player themselves.
-        // It also earns its place at a demo: both palettes can be shown without leaving the app
-        // for the system settings.
+        // App không có màn hình cài đặt, và đây là màn hình duy nhất nói về chính người chơi. Nó
+        // cũng xứng đáng có chỗ ở một buổi demo: cả hai bảng màu đều được trình ra mà không phải
+        // rời app sang cài đặt hệ thống.
         item(key = "theme") {
             SectionCard(title = "Giao diện") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,8 +212,8 @@ fun MyProfileScreen(
             ProfileTabRow(selected = uiState.selectedTab, onSelect = viewModel::onTabSelected)
         }
 
-        // Only these items change when a tab does. Everything above keeps its slot, which is why
-        // the switch costs a relayout of the body rather than of the screen.
+        // Chỉ những item này đổi khi một tab đổi. Mọi thứ phía trên giữ ô của mình, mà đó là lý do
+        // cú đổi chỉ tốn một lần dàn lại phần thân chứ không phải cả màn hình.
         when (uiState.selectedTab) {
             ProfileTab.OVERVIEW -> overviewTab(uiState)
             ProfileTab.STATISTICS -> statisticsTab(uiState)
@@ -244,12 +244,12 @@ fun MyProfileScreen(
     }
 }
 
-// --- tab 1: overview --------------------------------------------------------
+// --- tab 1: tổng quan -------------------------------------------------------
 
 /**
- * Level, the bar towards the next one, the ladder, and the three most recent badges.
+ * Level, cái thanh hướng tới level kế tiếp, bảng xếp hạng, và ba badge gần đây nhất.
  *
- * The answer to "how am I doing", in the order a player asks it.
+ * Câu trả lời cho "tôi đang làm ăn thế nào", theo đúng thứ tự một người chơi hỏi nó.
  */
 private fun androidx.compose.foundation.lazy.LazyListScope.overviewTab(state: ProfileUiState) {
     val card = state.card ?: return
@@ -334,9 +334,9 @@ private fun LevelProgress(card: SelfProfileDto) {
     }
 }
 
-// --- tab 2: statistics ------------------------------------------------------
+// --- tab 2: thống kê --------------------------------------------------------
 
-/** The study record as figures, then the same account as a shape. */
+/** Thành tích học tập dưới dạng các con số, rồi cũng tài khoản đó dưới dạng một hình. */
 private fun androidx.compose.foundation.lazy.LazyListScope.statisticsTab(state: ProfileUiState) {
     val card = state.card ?: return
 
@@ -363,8 +363,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statisticsTab(state: 
 
     item(key = "radar") {
         SectionCard(title = "Biểu đồ năng lực") {
-            // Built once per card rather than on every recomposition: the axes are pure arithmetic
-            // over four fields, and the chart animates on the values it is handed.
+            // Dựng một lần cho mỗi card chứ không ở mỗi lần recomposition: các trục là số học
+            // thuần trên bốn trường, và biểu đồ thì chạy hoạt ảnh trên các giá trị được đưa cho nó.
             val axes = remember(card) {
                 defaultRadarAxes(card.learning, card.pvp, card.bestDayStreak)
             }
@@ -399,14 +399,14 @@ private fun FigureRow(label: String, value: String) {
     }
 }
 
-// --- tab 3: wardrobe --------------------------------------------------------
+// --- tab 3: tủ đồ -----------------------------------------------------------
 
 /**
- * What the player owns rather than what they have done.
+ * Những gì người chơi sở hữu, chứ không phải những gì họ đã làm.
  *
- * Skins and collectible cards come from the same inventory as equipment -- this is the half that
- * is worn rather than fought with, so the equipment screen and this tab never show the same item.
- * Titles have no source yet and say so; nothing is invented to fill the section.
+ * Skin và card sưu tập đến từ cùng cái túi đồ với trang bị -- đây là nửa được mặc chứ không phải
+ * nửa được dùng để đánh nhau, nên màn hình trang bị và cái tab này không bao giờ hiện cùng một vật
+ * phẩm. Danh hiệu thì chưa có nguồn nào và nói thẳng ra như vậy; không gì được bịa ra để lấp phần đó.
  */
 private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: ProfileUiState) {
     item(key = "skins") {
@@ -459,8 +459,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: Pr
         }
     }
 
-    // Flattened into the list rather than nested in a column inside one item: a shelf of twenty
-    // badges is exactly the kind of thing lazy layout exists for.
+    // Dàn phẳng vào danh sách chứ không lồng trong một cột bên trong một item: một cái giá hai mươi
+    // badge đúng là loại việc mà layout kiểu lazy tồn tại để làm.
     state.achievements?.let { shelf ->
         ACHIEVEMENT_CATEGORIES.forEach { category ->
             val items = shelf.byCategory(category)
@@ -518,7 +518,7 @@ private val ACHIEVEMENT_CATEGORIES = listOf(
     AchievementCategory.PVE,
 )
 
-// --- shared chrome ----------------------------------------------------------
+// --- phần khung dùng chung --------------------------------------------------
 
 @Composable
 private fun ProfileTabRow(selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
@@ -549,7 +549,8 @@ private val ProfileTab.label: String
         ProfileTab.WARDROBE -> "Tủ đồ"
     }
 
-/** The one container every block on this screen sits in, so a tab is a list of the same card. */
+/** Cái vỏ duy nhất mà mọi khối trên màn hình này ngồi trong, để một tab là một danh sách của cùng
+ * một loại card. */
 @Composable
 private fun SectionCard(
     title: String?,
@@ -586,7 +587,8 @@ private fun SectionCard(
     }
 }
 
-/** One of the three palette choices. Same shape as the leaderboard's scope chips, on purpose. */
+/** Một trong ba lựa chọn bảng màu. Cùng hình dáng với các chip chọn phạm vi của bảng xếp hạng, và
+ * đó là cố ý. */
 @Composable
 private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(

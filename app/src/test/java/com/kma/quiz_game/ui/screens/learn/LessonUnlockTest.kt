@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LessonUnlockTest {
-    /** Two units of three lessons: a1 a2 a3 | b1 b2 b3. */
+    /** Hai unit mỗi unit ba lesson: a1 a2 a3 | b1 b2 b3. */
     private val tree = CourseTree(
         courseId = "course",
         courseTitle = "Course",
@@ -49,7 +49,7 @@ class LessonUnlockTest {
 
     @Test
     fun `lessons woven in behind the learner open without locking what they already finished`() {
-        // a2 and a3 arrived after the learner had cleared a1 and the whole of unit b.
+        // a2 và a3 tới sau khi người học đã vượt qua a1 và cả unit b.
         assertEquals(
             listOf(COMPLETE, ACTIVE, LOCKED, COMPLETE, COMPLETE, COMPLETE),
             statuses("a1", "b1", "b2", "b3"),

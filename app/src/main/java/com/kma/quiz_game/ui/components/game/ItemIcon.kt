@@ -21,16 +21,16 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
- * The picture for one catalog item, looked up by its `code`.
+ * Hình cho một vật phẩm trong danh mục, tra theo `code` của nó.
  *
- * Bundled in assets and keyed by code rather than fetched from `game_items.image_src`: the
- * catalog is a fixed set that ships with the app, so a URL would buy nothing but a round trip and
- * a blank square whenever the network is down.
+ * Đóng kèm trong assets và khoá theo code chứ không tải từ `game_items.image_src`: danh mục là một
+ * tập cố định đi cùng app, nên một URL sẽ chẳng mua được gì ngoài một lượt đi về và một ô vuông
+ * trống mỗi khi mạng chết.
  *
- * Drawn on a Canvas with [FilterQuality.None] for the same reason [HeroPortrait] is -- these are
- * 32x32 pixel-art tiles, and letting the density machinery resample them turns a crisp sword into
- * a smudge. Skins are the exception at 50x50: their icon is frame 0 of the sheet the character
- * will actually be drawn from, so the shop shows you the thing you are buying.
+ * Vẽ trên một Canvas với [FilterQuality.None] vì đúng cái lý do của [HeroPortrait] -- đây là các ô
+ * pixel-art 32x32, và để cho bộ máy mật độ điểm ảnh lấy mẫu lại chúng thì một thanh kiếm sắc nét
+ * sẽ thành một vệt nhoè. Skin là ngoại lệ ở 50x50: icon của nó là frame 0 của chính trang hình mà
+ * nhân vật sẽ được vẽ ra từ đó, nên shop cho bạn thấy đúng thứ bạn đang mua.
  */
 @Composable
 fun ItemIcon(code: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
@@ -38,8 +38,9 @@ fun ItemIcon(code: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
 }
 
 /**
- * Any bundled pixel-art tile under `assets/`, drawn the way [ItemIcon] draws items. [alpha] and
- * [colorFilter] are for the states a tile has to look unavailable in, like a locked chest.
+ * Bất cứ ô pixel-art nào được đóng kèm dưới `assets/`, vẽ theo cách [ItemIcon] vẽ vật phẩm.
+ * [alpha] và [colorFilter] dành cho những trạng thái mà một ô phải trông như không dùng được, ví
+ * dụ một cái hòm bị khoá.
  */
 @Composable
 fun PixelTile(
@@ -58,7 +59,7 @@ fun PixelTile(
 }
 
 private fun DrawScope.drawTile(tile: ImageBitmap, alpha: Float, colorFilter: ColorFilter?) {
-    // Contain rather than stretch: the pack's tiles are square, a skin's is not.
+    // Contain chứ không kéo giãn: các ô trong pack thì vuông, còn ô của một skin thì không.
     val scale = minOf(size.width / tile.width, size.height / tile.height)
     val width = (tile.width * scale).roundToInt()
     val height = (tile.height * scale).roundToInt()
@@ -83,8 +84,9 @@ private object PixelTiles {
 
     fun load(context: Context, path: String): ImageBitmap? {
         cached[path]?.let { return it }
-        // An item with no artwork draws nothing rather than crashing a list: the catalog can grow
-        // server-side without the app shipping a tile for the new row on the same day.
+        // Một vật phẩm không có hình vẽ thì vẽ ra chẳng gì cả chứ không làm sập một danh sách:
+        // danh mục có thể mọc thêm phía server mà app không cần ra kèm một ô hình cho dòng mới
+        // ngay trong ngày.
         if (path in missing) return null
 
         val decoded = runCatching {

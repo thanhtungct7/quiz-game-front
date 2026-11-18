@@ -49,16 +49,17 @@ import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The skill tree.
+ * Cây skill.
  *
- * Laid out as tier bands rather than as a drawn graph with edges. A tier *is* the depth of a node,
- * so banding puts every parent above its children already; each node then names the parent it
- * opens from. On a phone that reads better than a pannable canvas, and it keeps the long
- * descriptions -- which are the actual content -- at full width.
+ * Dàn ra thành các dải theo bậc chứ không phải thành một đồ thị vẽ ra với các cạnh. Một bậc *chính
+ * là* độ sâu của một nút, nên chia dải đã đặt mọi nút cha lên trên các nút con của nó rồi; rồi mỗi
+ * nút tự gọi tên nút cha mà nó mở ra từ đó. Trên một chiếc điện thoại thì cách đó đọc tốt hơn một
+ * canvas kéo qua lại được, và nó giữ các phần mô tả dài -- thứ vốn là nội dung thật -- ở trọn
+ * chiều rộng.
  *
- * The five lock reasons are worded as five different sentences on purpose. "Chưa mở khoá" for all
- * of them would hide the one that matters most: an ultimate bought with study rather than gold,
- * which needs a unit finished and cannot be bought at any price.
+ * Năm lý do khoá được viết thành năm câu khác nhau, và đó là cố ý. Dùng "Chưa mở khoá" cho tất cả
+ * sẽ ẩn đi cái quan trọng nhất: một chiêu cuối mua bằng việc học chứ không bằng vàng, thứ cần một
+ * unit đã hoàn thành và không mua được ở bất cứ giá nào.
  */
 @Composable
 fun SkillTreeScreen(
@@ -239,10 +240,10 @@ private fun SkillNodeCard(node: SkillNodeDto, isUnlocking: Boolean, onUnlock: ()
 }
 
 /**
- * Why this node is shut, in the player's own terms.
+ * Vì sao nút này đang đóng, nói theo đúng ngôn từ của người chơi.
  *
- * `NEEDS_UNIT` is the one that must not be flattened into the others: it is not a price, it is a
- * unit of the course, and the way to it is study rather than gold.
+ * `NEEDS_UNIT` là cái không được phép gộp chung với những cái khác: nó không phải một cái giá, nó
+ * là một unit của khoá học, và đường tới nó là việc học chứ không phải vàng.
  */
 private fun SkillNodeDto.lockNote(): String = when (lockedReason) {
     SkillLockReason.WRONG_CLASS -> "Chỉ dành cho lớp khác"

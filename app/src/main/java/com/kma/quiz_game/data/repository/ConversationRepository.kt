@@ -12,9 +12,9 @@ import com.kma.quiz_game.data.remote.dto.ScenarioDto
 import com.kma.quiz_game.data.remote.throwIfUnsuccessful
 
 /**
- * AI conversation practice. Nothing is cached: a conversation is only ever open on one screen, and
- * the server's copy -- turns used, whether the last line got its reply -- is what decides what that
- * screen may do next.
+ * Luyện hội thoại với AI. Không cache gì cả: một cuộc hội thoại chỉ mở trên đúng một màn hình, và
+ * bản lưu của server -- đã dùng bao nhiêu lượt, câu cuối đã có lời đáp chưa -- mới là thứ quyết
+ * định màn hình đó được làm gì tiếp.
  */
 class ConversationRepository(private val api: ConversationApi) {
 

@@ -27,7 +27,7 @@ data class DuoHomeUiState(
     val season: SeasonDto? = null,
     val showOutOfEnergy: Boolean = false,
     val isLoadingStats: Boolean = true,
-    /** The draft settings the next match will be opened with. */
+    /** Thiết lập nháp mà match kế tiếp sẽ được mở với. */
     val settings: DuoSettingsDto = DuoSettingsDto(),
     val showSettingsSheet: Boolean = false,
     val showJoinDialog: Boolean = false,
@@ -41,11 +41,11 @@ data class DuoHomeUiState(
         get() = roomCodeInput.length == DuoRepository.ROOM_CODE_LENGTH && !isPreviewingRoom
 
     /**
-     * False only when the profile has actually loaded and says the bar is empty.
+     * Chỉ false khi profile thực sự đã tải xong và nói rằng thanh năng lượng rỗng.
      *
-     * Erring towards "let them try" is deliberate: energy is taken server-side after the question
-     * draw succeeds, so a client that guesses wrong costs nothing, while a client that blocks on a
-     * profile it failed to load would lock a player out of a match they can afford.
+     * Nghiêng về phía "cứ để họ thử" là cố ý: năng lượng bị trừ phía server sau khi rút câu hỏi
+     * thành công, nên một client đoán sai thì chẳng tốn gì, còn một client chặn lại vì một profile
+     * nó tải thất bại sẽ khoá người chơi khỏi một match mà họ hoàn toàn trả được.
      */
     val hasEnergy: Boolean get() = profile?.energy?.isEmpty != true
 }
@@ -63,8 +63,8 @@ class DuoHomeViewModel(
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            // Same reason as DuoMatchViewModel: a blank seed reports IDLE for one frame, which
-            // re-keys the lobby's phase effect and fires `onMatchStarting` a second time.
+            // Cùng lý do như DuoMatchViewModel: một hạt mầm trống báo IDLE trong một frame, thứ
+            // khoá lại cái effect theo pha của phòng chờ và bắn `onMatchStarting` lần thứ hai.
             DuoHomeUiState(
                 session = duoRepository.session.value,
                 profile = gameRepository.profile.value,
@@ -72,13 +72,13 @@ class DuoHomeViewModel(
         )
 
     init {
-        // Opening the socket up front means the lobby already knows who we are, and picks up an
-        // `active_match_id` if a match from a previous run of the app is still waiting for us.
+        // Mở socket ngay từ đầu nghĩa là phòng chờ đã biết ta là ai, và nhặt được một
+        // `active_match_id` nếu một match từ một lần chạy app trước vẫn còn đang chờ ta.
         duoRepository.connect()
         refreshStats()
     }
 
-    /** Re-read on every visit: a match just played moves energy, level, gold and the ladder. */
+    /** Đọc lại ở mỗi lần vào: một match vừa chơi sẽ dịch năng lượng, level, vàng và bảng xếp hạng. */
     fun refreshProfile() {
         viewModelScope.launch {
             gameRepository.refreshProfile()
@@ -98,15 +98,15 @@ class DuoHomeViewModel(
         }
     }
 
-    /** Manual retry after the socket has exhausted its own reconnect attempts. */
+    /** Thử lại bằng tay sau khi socket đã dùng hết các lần tự kết nối lại của nó. */
     fun reconnect() = duoRepository.connect()
 
     /**
-     * Queueing costs one energy out of five.
+     * Xếp hàng tốn một điểm năng lượng trên năm.
      *
-     * Refused here rather than by the server so the answer is instant and, more importantly, so it
-     * can carry the way *out* of an empty bar: finishing a lesson refills two, which is the loop
-     * the whole energy system exists to push.
+     * Từ chối ở đây chứ không để server làm, để câu trả lời là tức thì và, quan trọng hơn, để nó
+     * mang theo được đường *ra* khỏi một thanh rỗng: xong một lesson thì đầy lại hai điểm, mà đó
+     * chính là vòng lặp mà cả hệ thống năng lượng tồn tại để đẩy tới.
      */
     fun findMatch() {
         if (!uiState.value.hasEnergy) {
@@ -132,10 +132,10 @@ class DuoHomeViewModel(
 
     fun startMatch() = duoRepository.startMatch()
 
-    /** Leaves a friend room the same way as any other match -- the room is a WAITING match. */
+    /** Rời một phòng bạn bè theo đúng cách như mọi match khác -- cái phòng chính là một match đang WAITING. */
     fun leaveRoom() = duoRepository.leaveMatch()
 
-    // --- Settings sheet ----------------------------------------------------
+    // --- Sheet thiết lập ---------------------------------------------------
 
     fun openSettings() = local.update { it.copy(showSettingsSheet = true) }
 
@@ -144,7 +144,7 @@ class DuoHomeViewModel(
     fun updateSettings(settings: DuoSettingsDto) =
         local.update { it.copy(settings = settings.coerced()) }
 
-    // --- Join by room code -------------------------------------------------
+    // --- Vào phòng bằng mã ------------------------------------------------
 
     fun openJoinDialog() =
         local.update { it.copy(showJoinDialog = true, roomCodeInput = "", roomPreview = null, joinErrorMessage = null) }
@@ -157,7 +157,7 @@ class DuoHomeViewModel(
         if (code.length == DuoRepository.ROOM_CODE_LENGTH) previewRoom(code)
     }
 
-    /** Shows who is hosting and on what settings before committing to the room. */
+    /** Cho thấy ai đang chủ phòng và với thiết lập nào, trước khi dấn thân vào phòng đó. */
     private fun previewRoom(code: String) {
         viewModelScope.launch {
             local.update { it.copy(isPreviewingRoom = true) }

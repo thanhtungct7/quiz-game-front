@@ -32,12 +32,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The combat half of the duo reducer: health, mana, combo, stuns and casts.
+ * Nửa chiến đấu của reducer duo: máu, mana, combo, các cú choáng và các lần niệm.
  *
- * Kept apart from `DuoReducerTest`, which covers matchmaking and phase transitions. These are the
- * paths that only exist because a duo match is a fight, and every one of them has a way of being
- * quietly wrong -- health taken from the frame that cannot know it, an incoming blow animated
- * twice, a reveal leaking into the next question.
+ * Giữ riêng khỏi `DuoReducerTest`, nơi phủ phần ghép cặp và các chuyển pha. Đây là những lối chỉ
+ * tồn tại vì một match duo là một trận đánh, và mỗi lối trong số đó đều có cách để sai một cách âm
+ * thầm -- máu bị lấy từ cái frame không thể biết về nó, một cú đánh tới được dựng hoạt ảnh hai lần,
+ * một phần hé lộ lọt sang câu hỏi kế tiếp.
  */
 class DuoCombatReducerTest {
 
@@ -59,7 +59,7 @@ class DuoCombatReducerTest {
         ),
     )
 
-    /** A match on its first question, with whatever health the two classes bring. */
+    /** Một match ở câu hỏi đầu tiên, với lượng máu mà hai class mang vào. */
     private fun opening(
         yourHp: Int = 130,
         opponentHp: Int = 80,
@@ -151,8 +151,8 @@ class DuoCombatReducerTest {
         assertEquals(22, state.answerResult?.blow?.damage)
         assertEquals(1, state.combo)
         assertEquals(35, state.mana)
-        // Our own health is untouched: an answer cannot cost health, and a frame that does not
-        // know it must not be allowed to guess.
+        // Máu của chính ta thì không bị chạm tới: một câu trả lời không thể làm mất máu, và một
+        // frame không biết về nó thì không được phép đoán.
         assertEquals(130, state.myHp)
     }
 
@@ -215,8 +215,8 @@ class DuoCombatReducerTest {
             DuoEvent.OpponentAnswered(OpponentAnsweredDto(correct = true, damage = 12, yourHp = 106)),
         )
 
-        // The payloads differ only in health here, but the counter is what the arena diffs on --
-        // two blows that happened to be identical still have to flash twice.
+        // Ở đây các payload chỉ khác nhau ở máu, nhưng chính bộ đếm mới là thứ đấu trường so hiệu
+        // theo -- hai cú đánh tình cờ y như nhau thì vẫn phải nháy hai lần.
         assertEquals(once.incomingSeq + 1, twice.incomingSeq)
     }
 
@@ -278,8 +278,8 @@ class DuoCombatReducerTest {
                     yourHp = 130,
                     opponentHp = 80,
                     yourMana = 5,
-                    // Zero for the side that did not cast it -- a recharge is the caster's
-                    // business, and greying our own slot on theirs would be wrong.
+                    // Bằng không với phía không niệm nó -- thời gian hồi chiêu là chuyện của người
+                    // niệm, và làm xám ô của chính ta vì lần niệm của họ thì sẽ sai.
                     readyAgainAt = 0,
                 ),
             ),
@@ -306,8 +306,8 @@ class DuoCombatReducerTest {
             ),
         )
 
-        // Waiting up to a tenth of a second for the next snapshot to say so would leave the screen
-        // claiming a question is about to arrive when it is not.
+        // Chờ tới một phần mười giây cho snapshot kế tiếp nói ra điều đó sẽ để màn hình khẳng định
+        // một câu hỏi sắp tới trong khi không hề.
         assertEquals(9_000, state.lockoutEndsAt)
         assertTrue(state.inLockout(localNowMs = 5_000))
     }
@@ -450,7 +450,7 @@ class DuoCombatReducerTest {
 
         assertEquals(DuoMatchEndReason.DECK_CLEARED, state.finished?.endReason)
         assertTrue(state.finished?.yourDeckCleared == true)
-        // Won the race while behind on health, which the old engine could not express at all.
+        // Thắng cuộc đua trong lúc đang kém về máu, thứ mà engine cũ hoàn toàn không diễn tả được.
         assertTrue(state.myHp < state.opponentHp)
     }
 

@@ -14,7 +14,7 @@ import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Rose500
 
-/** Elo movement for one match. K=32, so a delta lands roughly in ±16..32. */
+/** Mức dịch Elo của một match. K=32, nên một lượng chênh rơi vào khoảng ±16..32. */
 @Composable
 fun RatingDeltaBadge(delta: Int, modifier: Modifier = Modifier) {
     val color = when {

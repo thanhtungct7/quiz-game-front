@@ -83,11 +83,11 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * The daily quests as the learn path shows them: how far today has got, and a red dot while
- * something is waiting to be collected. Tapping it opens the quest screen.
+ * Nhiệm vụ hằng ngày theo cách lộ trình học hiện chúng ra: hôm nay đã đi tới đâu, và một chấm đỏ
+ * khi có thứ gì đang chờ được nhận. Bấm vào nó là mở màn hình nhiệm vụ.
  *
- * Drawn before the day has loaded too, as a plain way in, so the path does not shift when the
- * request lands.
+ * Cũng được vẽ cả khi ngày hôm đó chưa tải xong, như một đường vào đơn thuần, để lộ trình không
+ * bị dịch khi request về tới.
  */
 @Composable
 fun QuestBanner(day: DailyQuestsDto?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
@@ -146,7 +146,7 @@ fun QuestBanner(day: DailyQuestsDto?, onOpen: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** A rounded progress bar that animates to [fraction]. */
+/** Một thanh tiến độ bo góc chạy hoạt ảnh tới [fraction]. */
 @Composable
 fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Int = 8) {
     val animated by animateFloatAsState(
@@ -172,10 +172,10 @@ fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, 
 }
 
 /**
- * The quests a battle or a match just finished, on its result screen.
+ * Những nhiệm vụ mà một battle hay một match vừa làm xong, trên màn hình kết quả của nó.
  *
- * Only the names and the points: the gold and experience are collected on the quest screen, and
- * saying them here would read as already paid.
+ * Chỉ có tên và số điểm: vàng và kinh nghiệm thì được nhận ở màn hình nhiệm vụ, và nói chúng ra ở
+ * đây sẽ đọc ra như là đã trả rồi.
  */
 @Composable
 fun QuestsCompletedCard(quests: List<QuestCompletedDto>, onOpenQuests: (() -> Unit)? = null) {
@@ -201,10 +201,10 @@ fun QuestsCompletedCard(quests: List<QuestCompletedDto>, onOpenQuests: (() -> Un
 }
 
 /**
- * The in-game toast: a banner that slides down from the top for three seconds when a battle or a
- * match finished a quest, so the moment is noticed before the learner scrolls to the card.
+ * Cái toast trong game: một banner trượt xuống từ trên trong ba giây khi một battle hay một match
+ * làm xong một nhiệm vụ, để khoảnh khắc đó được để ý trước khi người học cuộn xuống tới card.
  *
- * Place it last in a [Box] over the screen's content.
+ * Đặt nó cuối cùng trong một [Box] phủ lên phần nội dung của màn hình.
  */
 @Composable
 fun QuestToast(quests: List<QuestCompletedDto>, modifier: Modifier = Modifier) {
@@ -254,11 +254,11 @@ fun QuestToast(quests: List<QuestCompletedDto>, modifier: Modifier = Modifier) {
 private const val TOAST_MILLIS = 3_000L
 
 /**
- * What a claim paid, made into a moment: the chest (or medal) pops in over turning rays,
- * confetti falls, and the gold and experience count up from zero.
+ * Những gì một lần nhận thưởng đã trả, dựng thành một khoảnh khắc: cái hòm (hoặc tấm huân chương)
+ * bật ra trên những tia sáng đang quay, giấy hoa rơi xuống, và vàng cùng kinh nghiệm đếm lên từ 0.
  *
- * Compose animation only -- no Lottie file to ship. [prize] draws what is being opened: a chest's
- * sprite, or a medal for a quest.
+ * Chỉ dùng hoạt ảnh của Compose -- không có file Lottie nào phải đóng kèm. [prize] vẽ ra thứ đang
+ * được mở: sprite của một cái hòm, hoặc một tấm huân chương cho một nhiệm vụ.
  */
 @Composable
 fun RewardCelebrationDialog(
@@ -303,7 +303,8 @@ fun RewardCelebrationDialog(
                     DuoButton(text = "Tuyệt vời!", onClick = onDismiss)
                 }
             }
-            // Over the card, the size of it; a bare Canvas takes no touches, so the button works.
+            // Phủ lên card, to bằng card; một Canvas trần thì không nhận cú chạm nào, nên cái nút
+            // vẫn hoạt động.
             ConfettiBurst(modifier = Modifier.matchParentSize())
         }
     }
@@ -343,7 +344,7 @@ private fun PopIn(content: @Composable () -> Unit) {
     Box(modifier = Modifier.scale(scale.value)) { content() }
 }
 
-/** The halo behind the prize: twelve soft wedges turning slowly. */
+/** Vầng sáng phía sau phần thưởng: mười hai cái nêm mềm đang quay chậm. */
 @Composable
 private fun TurningRays(color: Color, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "rays")
@@ -386,7 +387,7 @@ private data class Confetto(
     val color: Color,
 )
 
-/** One burst of falling paper, drawn once and left to settle below the card. */
+/** Một đợt giấy rơi, vẽ một lần rồi để nó lắng xuống dưới card. */
 @Composable
 private fun ConfettiBurst(modifier: Modifier = Modifier) {
     val pieces = remember {

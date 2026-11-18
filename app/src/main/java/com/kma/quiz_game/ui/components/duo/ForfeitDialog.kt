@@ -7,11 +7,11 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
 
 /**
- * Confirms walking out of a live match.
+ * Xác nhận việc bỏ đi khỏi một match đang diễn ra.
  *
- * Separate from [com.kma.quiz_game.ui.components.ExitDialog] because the stakes are different:
- * abandoning a lesson costs nothing, while the server scores a forfeited match as a loss and
- * takes the Elo for it regardless of the score at the time.
+ * Tách khỏi [com.kma.quiz_game.ui.components.ExitDialog] vì mức đặt cược thì khác: bỏ dở một
+ * lesson thì chẳng mất gì, còn server tính một match bỏ dở là một lần thua và lấy Elo cho điều đó
+ * bất kể tỷ số lúc ấy là bao nhiêu.
  */
 @Composable
 fun ForfeitDialog(

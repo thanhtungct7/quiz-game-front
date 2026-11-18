@@ -3,37 +3,39 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire types for 1v1 PvP -- both the REST endpoints under `/duo` and the WebSocket payloads.
+ * Các kiểu dữ liệu trên đường truyền của PvP 1v1 -- cả các endpoint REST dưới `/duo` lẫn payload
+ * WebSocket.
  *
- * Field names are plain camelCase: [com.kma.quiz_game.data.remote.NetworkModule.json] maps them
- * to the backend's snake_case, so no `@SerialName` is needed anywhere here.
+ * Tên trường để camelCase thuần: [com.kma.quiz_game.data.remote.NetworkModule.json] ánh xạ chúng
+ * sang snake_case của backend, nên ở đây không cần `@SerialName` ở đâu cả.
  *
- * The question carried by `question.push` is a `ChallengePublicRead`, which is exactly the existing
- * [ChallengeDto] -- it is reused rather than redeclared.
+ * Câu hỏi mà `question.push` mang theo là một `ChallengePublicRead`, tức đúng là [ChallengeDto]
+ * đang có -- dùng lại chứ không khai báo lần nữa.
  *
- * There are no rounds on this wire. Each player is pushed their own question, answers it on their
- * own clock, and is told separately what the other side just landed on them. Every instant is an
- * absolute millisecond stamp on the server's own clock, so the client can interpolate at 60 fps
- * from a feed that arrives ten times a second.
+ * Trên đường truyền này không có vòng (round). Mỗi người chơi được đẩy câu hỏi riêng của mình,
+ * trả lời theo đồng hồ của riêng mình, và được báo riêng rằng phía bên kia vừa giáng lên họ điều
+ * gì. Mọi mốc thời gian đều là dấu milli giây tuyệt đối trên đồng hồ của chính server, nên client
+ * có thể nội suy ở 60 fps từ một luồng về mười lần mỗi giây.
  *
- * Anything the server may add a value to later -- a rank tier, a strike kind, a skill effect, an
- * item rarity -- stays a raw [String] here rather than an enum. kotlinx throws on an unknown enum
- * constant, and one new balance row on the server must never be able to make a live match
- * undecodable. Enums are used only where the set is closed by the protocol itself.
+ * Bất cứ thứ gì server có thể thêm giá trị vào về sau -- một bậc rank, một kiểu đánh, một hiệu
+ * ứng skill, một độ hiếm vật phẩm -- đều để [String] thô ở đây chứ không phải enum. kotlinx throw
+ * khi gặp một hằng enum lạ, mà một dòng cân bằng mới trên server thì không bao giờ được phép làm
+ * một match đang diễn ra trở nên không giải mã được. Enum chỉ dùng ở chỗ nào mà chính giao thức
+ * đã đóng kín tập giá trị.
  */
 
-// --- Shared value types ---------------------------------------------------
+// --- Các kiểu giá trị dùng chung ------------------------------------------
 
 enum class DuoMatchMode { RANDOM, FRIEND }
 
 enum class DuoMatchStatus { WAITING, IN_PROGRESS, FINISHED, ABANDONED, CANCELLED }
 
 /**
- * How a match ended.
+ * Match đã kết thúc như thế nào.
  *
- * `KNOCKOUT` is a blow taking someone to 0 HP, `DECK_CLEARED` is a player answering every question
- * in their deck correctly, and `TIME_UP` is the match clock running out with neither. `COMPLETED`
- * belongs to the lock-step engine and only appears on old rows in history.
+ * `KNOCKOUT` là một cú đánh đưa ai đó về 0 HP, `DECK_CLEARED` là một người chơi trả lời đúng mọi
+ * câu trong bộ của mình, và `TIME_UP` là đồng hồ match hết giờ mà không có cái nào trong hai cái
+ * trên. `COMPLETED` thuộc về engine lock-step và chỉ còn xuất hiện ở các dòng cũ trong lịch sử.
  */
 enum class DuoMatchEndReason {
     COMPLETED,
@@ -50,11 +52,11 @@ enum class MatchOutcome { WIN, LOSE, DRAW }
 enum class DuoDifficulty { EASY, MEDIUM, HARD }
 
 /**
- * The public face of a player, sent identically everywhere somebody is drawn: the lobby, a live
- * match, a history row, a room preview.
+ * Bộ mặt công khai của một người chơi, gửi y như nhau ở mọi nơi có ai đó được vẽ ra: phòng chờ,
+ * một match đang diễn ra, một dòng lịch sử, một bản xem trước của phòng.
  *
- * [tier] is derived on the server from [rating], so the two can never disagree; a player with no
- * game profile yet still gets a card, at level 1 with no class.
+ * [tier] được suy ra trên server từ [rating], nên hai thứ không bao giờ có thể bất đồng; một
+ * người chơi chưa có game profile thì vẫn có card, ở level 1 và không có class.
  */
 @Serializable
 data class DuoPlayerDto(
@@ -65,17 +67,17 @@ data class DuoPlayerDto(
     /** BRONZE / SILVER / GOLD / PLATINUM / DIAMOND / MASTER. */
     val tier: String = "",
     val level: Int = 1,
-    /** The class code, not its name -- names come from `GET /game/classes`. */
+    /** Code của class, không phải tên của nó -- tên thì lấy từ `GET /game/classes`. */
     val classCode: String? = null,
     val dayStreak: Int = 0,
 )
 
 /**
- * Match settings. The bounds mirror `DuoSettingsRequest` on the backend; the client enforces them
- * too so a slider can never produce an `INVALID_PAYLOAD`.
+ * Thiết lập của match. Các giới hạn phản chiếu `DuoSettingsRequest` phía backend; client cũng áp
+ * chúng để một cái slider không bao giờ tạo ra được `INVALID_PAYLOAD`.
  *
- * Random matchmaking only pairs players whose settings are *identical*, so changing anything here
- * shrinks the pool you can be matched against.
+ * Ghép cặp ngẫu nhiên chỉ nối những người chơi có thiết lập *giống hệt nhau*, nên đổi bất cứ thứ
+ * gì ở đây là thu hẹp lại tập người bạn có thể được ghép với.
  */
 @Serializable
 data class DuoSettingsDto(
@@ -101,7 +103,7 @@ data class DuoSettingsDto(
 
 // --- REST: /duo/* ---------------------------------------------------------
 
-/** One row of match history, already told from the requesting player's side. */
+/** Một dòng lịch sử match, đã được kể từ phía người chơi gửi request. */
 @Serializable
 data class DuoMatchSummaryDto(
     val matchId: String,
@@ -121,10 +123,10 @@ data class DuoMatchSummaryDto(
 )
 
 /**
- * One cast, as the history reports it. [mine] separates my casts from the opponent's.
+ * Một lần niệm skill, theo cách lịch sử thuật lại. [mine] tách các lần niệm của tôi khỏi của đối thủ.
  *
- * [roundIndex] keeps its name from the lock-step engine and means what it always did -- how far
- * into the match this was -- which with no rounds left to count is the caster's answer count.
+ * [roundIndex] giữ cái tên từ thời engine lock-step và vẫn mang đúng nghĩa cũ -- chuyện này xảy ra
+ * ở đoạn nào của match -- mà khi không còn vòng nào để đếm thì nó là số câu trả lời của người niệm.
  */
 @Serializable
 data class DuoSkillUseDto(
@@ -155,7 +157,7 @@ data class DuoMatchDetailDto(
     val skillUses: List<DuoSkillUseDto> = emptyList(),
 )
 
-/** All-zero with `rating = 1000` for a player who has never finished a match. */
+/** Toàn số không với `rating = 1000` cho một người chơi chưa từng hoàn thành một match nào. */
 @Serializable
 data class DuoStatsDto(
     val rating: Int,
@@ -181,8 +183,8 @@ data class DuoLeaderboardEntryDto(
 )
 
 /**
- * [scope] says which board came back: the season resets, the all-time one never does, and a
- * player whose rating just soft-reset needs to be told which of the two they are looking at.
+ * [scope] nói bảng nào vừa về: bảng mùa giải thì reset, bảng mọi thời đại thì không bao giờ, và
+ * một người chơi vừa bị soft-reset rating cần được nói cho biết họ đang nhìn cái nào trong hai cái.
  */
 @Serializable
 data class DuoLeaderboardDto(
@@ -192,13 +194,13 @@ data class DuoLeaderboardDto(
     val seasonCode: String? = null,
 )
 
-/** The two values `GET /duo/leaderboard?season=` accepts. */
+/** Hai giá trị mà `GET /duo/leaderboard?season=` nhận. */
 object LeaderboardScope {
     const val CURRENT = "current"
     const val ALL_TIME = "all_time"
 }
 
-/** Reads the *in-memory* room registry, so it only answers while the room is live and WAITING. */
+/** Đọc sổ phòng *trong bộ nhớ*, nên nó chỉ trả lời khi phòng còn sống và đang WAITING. */
 @Serializable
 data class DuoRoomPreviewDto(
     val roomCode: String,
@@ -207,7 +209,7 @@ data class DuoRoomPreviewDto(
     val playerCount: Int,
 )
 
-// --- WebSocket payloads ---------------------------------------------------
+// --- Các payload WebSocket ------------------------------------------------
 
 @Serializable
 data class ConnectedDto(
@@ -237,17 +239,17 @@ data class MatchFoundDto(
     val opponent: DuoPlayerDto,
     val settings: DuoSettingsDto,
     val hostId: String,
-    /** True for the random queue (the match loop is already running); false in a friend room,
-     * where the host must send `match.start`. */
+    /** True với hàng đợi ngẫu nhiên (vòng lặp match đã chạy rồi); false trong phòng bạn bè, nơi
+     * chủ phòng phải gửi `match.start`. */
     val autoStart: Boolean,
 )
 
 /**
- * Built per player: health and mana differ between the two sides.
+ * Dựng riêng cho từng người chơi: máu và mana khác nhau giữa hai bên.
  *
- * [deadlineAt] is when the match is decided on health if neither player has fallen or cleared
- * their deck by then, and [speedReferenceSeconds] is what a correct answer is scored against --
- * not a deadline. Nothing cuts a player off mid-question any more.
+ * [deadlineAt] là lúc match được phân định bằng máu nếu tới đó không ai gục hay giải xong bộ câu
+ * hỏi của mình, còn [speedReferenceSeconds] là mốc để chấm một câu trả lời đúng -- không phải một
+ * hạn chót. Không còn gì cắt ngang một người chơi giữa câu hỏi nữa.
  */
 @Serializable
 data class MatchStartedDto(
@@ -266,38 +268,38 @@ data class MatchStartedDto(
 )
 
 /**
- * A question, opened by the token that answers it.
+ * Một câu hỏi, mở ra cùng với cái token dùng để trả lời nó.
  *
- * A token rather than an index because a wrong answer sends the same question back into the deck:
- * it can legitimately come round twice, and an index would no longer say which showing an answer
- * belongs to. [retry] marks that second showing, so the repeat reads as the rule it is rather than
- * as a bug.
+ * Dùng token chứ không phải chỉ số vì một câu trả lời sai sẽ đẩy chính câu hỏi đó về lại bộ: nó có
+ * thể đến lượt hai lần một cách hợp lý, và lúc đó một chỉ số không còn nói được câu trả lời thuộc
+ * về lần hiện nào. [retry] đánh dấu lần hiện thứ hai đó, để lần lặp lại đọc ra như một luật chơi
+ * đúng bản chất nó chứ không như một lỗi.
  */
 @Serializable
 data class QuestionPushDto(
     val token: String,
     val question: ChallengeDto,
     val pushedAt: Long = 0,
-    /** How many questions this player still has to get right, this one included. */
+    /** Người chơi này còn phải trả lời đúng bao nhiêu câu nữa, tính cả câu này. */
     val deckRemaining: Int = 0,
     val retry: Boolean = false,
 )
 
-/** One effect standing on a player, as the HUD needs to draw it. */
+/** Một hiệu ứng đang đứng trên một người chơi, ở dạng mà HUD cần để vẽ nó. */
 @Serializable
 data class DuoActiveEffectDto(
     val code: String = "",
-    /** The effect name from the server's catalog; shown, never branched on. */
+    /** Tên hiệu ứng lấy từ danh mục của server; chỉ để hiện, không bao giờ để rẽ nhánh. */
     val effect: String = "",
     val magnitude: Int = 0,
     val expiresAt: Long = 0,
 )
 
 /**
- * One player's attack, fully resolved by the server.
+ * Cú tấn công của một người chơi, đã được server phân định trọn vẹn.
  *
- * [strike] is QUICK / NORMAL / HEAVY and [damage] is already scaled by combo, criticals, the
- * topic element and any standing damage reduction -- the client only draws the number.
+ * [strike] là QUICK / NORMAL / HEAVY và [damage] thì đã được nhân lên theo combo, chí mạng, nguyên
+ * tố của chủ đề cùng mọi mức giảm sát thương đang có -- client chỉ việc vẽ con số ra.
  */
 @Serializable
 data class DuoBlowDto(
@@ -311,23 +313,23 @@ data class DuoBlowDto(
 )
 
 /**
- * What one answer did, sent only to the player who gave it.
+ * Một câu trả lời đã làm được gì, chỉ gửi cho người đã trả lời nó.
  *
- * Note what is absent: the player's own health. An answer cannot cost health -- being wrong costs
- * the combo and a beat of tempo, and the only thing that takes health off you is a blow the
- * opponent lands, which arrives as [OpponentAnsweredDto].
+ * Hãy để ý thứ vắng mặt: máu của chính người chơi. Một câu trả lời không thể làm mất máu -- trả
+ * lời sai thì mất combo và mất một nhịp tempo, còn thứ duy nhất lấy máu của bạn là một cú đánh đối
+ * thủ giáng được, mà cái đó tới dưới dạng [OpponentAnsweredDto].
  */
 @Serializable
 data class AnswerResultDto(
     val token: String,
     val correct: Boolean,
     val optionId: String = "",
-    /** Measured on the server from the moment it pushed this player the question. */
+    /** Đo trên server kể từ lúc nó đẩy câu hỏi cho người chơi này. */
     val elapsedMs: Int = 0,
     val correctOptionIds: List<String> = emptyList(),
     val explanation: String? = null,
     val points: Int = 0,
-    /** Null for an answer that missed: a wrong answer lands nothing at all. */
+    /** Null với một câu trả lời sai: trả lời sai thì chẳng giáng được gì cả. */
     val blow: DuoBlowDto? = null,
     val yourScore: Int = 0,
     val yourMana: Int = 0,
@@ -338,10 +340,11 @@ data class AnswerResultDto(
 )
 
 /**
- * The other side answered, and whatever it cost has already been applied.
+ * Phía bên kia đã trả lời, và cái giá của nó thì đã được áp vào rồi.
  *
- * This is how a blow is seen the instant it lands rather than at the end of a round; nothing here
- * is a prediction. [yourStunnedUntil] is set when that answer's combo stunned this player.
+ * Đây là cách một cú đánh được thấy ngay lúc nó giáng xuống chứ không phải ở cuối một vòng; không
+ * có gì ở đây là dự đoán. [yourStunnedUntil] được đặt khi combo của câu trả lời đó làm choáng
+ * người chơi này.
  */
 @Serializable
 data class OpponentAnsweredDto(
@@ -356,11 +359,11 @@ data class OpponentAnsweredDto(
 )
 
 /**
- * The whole match, ten times a second.
+ * Toàn bộ match, mười lần mỗi giây.
  *
- * [t] is the server's own clock at the moment the snapshot was made, and every other instant here
- * is on that same scale. Pairing them is what lets the client work out its offset from one frame
- * and animate at 60 fps off a 10 Hz feed, with no clock synchronisation of its own.
+ * [t] là đồng hồ của chính server ở thời điểm snapshot được tạo, và mọi mốc thời gian khác ở đây
+ * đều nằm trên cùng thang đó. Chính việc ghép chúng lại là thứ cho phép client suy ra độ lệch của
+ * mình chỉ từ một frame và dựng hoạt ảnh ở 60 fps từ một luồng 10 Hz, mà không cần tự đồng bộ đồng hồ.
  */
 @Serializable
 data class DuoStateTickDto(
@@ -377,18 +380,18 @@ data class DuoStateTickDto(
     val opponentScore: Int = 0,
     val opponentDeckRemaining: Int = 0,
     val deadlineAt: Long = 0,
-    /** Zero while no question is on screen and none is pending. */
+    /** Bằng không khi không có câu hỏi nào trên màn hình và cũng không có câu nào đang chờ. */
     val lockoutEndsAt: Long = 0,
     val stunnedUntil: Long = 0,
     val effects: List<DuoActiveEffectDto> = emptyList(),
 )
 
 /**
- * Everything needed to rebuild the match screen after reconnecting.
+ * Mọi thứ cần có để dựng lại màn hình match sau khi kết nối lại.
  *
- * [token] and [question] come back together: the question that was on screen is handed over with
- * the token that answers it, so a client that dropped mid-question carries on where it left off.
- * Both are null while the player was between two questions.
+ * [token] và [question] về cùng nhau: câu hỏi đang trên màn hình được giao lại kèm cái token dùng
+ * để trả lời nó, nên một client rớt giữa câu hỏi thì tiếp tục từ đúng chỗ nó bỏ dở. Cả hai đều
+ * null khi người chơi đang ở giữa hai câu hỏi.
  */
 @Serializable
 data class MatchResumeDto(
@@ -448,11 +451,11 @@ data class DuoGoldChangeDto(
 data class DuoLootDto(
     val code: String,
     val name: String,
-    /** COMMON / RARE / EPIC / LEGENDARY, kept as a string so a new rarity cannot break decoding. */
+    /** COMMON / RARE / EPIC / LEGENDARY, giữ ở dạng chuỗi để một độ hiếm mới không làm hỏng việc giải mã. */
     val rarity: String = "",
 )
 
-/** The season ladder moves separately from the all-time rating, and can promote a player. */
+/** Bảng xếp hạng mùa giải nhích riêng so với rating mọi thời đại, và có thể thăng bậc một người chơi. */
 @Serializable
 data class DuoSeasonChangeDto(
     val seasonCode: String,
@@ -492,30 +495,30 @@ data class MatchFinishedDto(
     val season: DuoSeasonChangeDto? = null,
     val streak: DuoStreakDto? = null,
     val energyLeft: Int? = null,
-    /** Daily quests this match finished for the player it was sent to. */
+    /** Những nhiệm vụ hằng ngày mà match này làm xong cho người chơi được gửi tới. */
     val questsCompleted: List<QuestCompletedDto> = emptyList(),
 )
 
 /**
- * Sent to *both* players, so each sees what the other cast. [private] is filled in only for the
- * caster -- drawing it for the wrong side would hand the opponent's reveal over.
+ * Gửi cho *cả hai* người chơi, để mỗi bên thấy bên kia niệm gì. [private] chỉ được điền cho người
+ * niệm -- vẽ nó cho phía sai thì sẽ đem phần hé lộ của đối thủ ra dâng cho người kia.
  */
 @Serializable
 data class DuoSkillUsedDto(
     val userId: String,
     val skillCode: String,
     val skillName: String,
-    /** The effect name from the server's catalog; shown, never branched on for correctness. */
+    /** Tên hiệu ứng lấy từ danh mục của server; chỉ để hiện, không bao giờ để rẽ nhánh tính đúng sai. */
     val effect: String = "",
     val magnitude: Int = 0,
     val manaSpent: Int = 0,
     val yourHp: Int = 0,
     val opponentHp: Int = 0,
     val yourMana: Int = 0,
-    /** When the caster may fire this again. Zero for the other side, which has no business
-     * knowing -- and what the dock greys the slot out until. */
+    /** Khi nào người niệm được bắn lại cái này. Bằng không với phía bên kia, vì họ chẳng có việc
+     * gì phải biết -- và là mốc mà thanh skill làm xám ô đó cho tới lúc đấy. */
     val readyAgainAt: Long = 0,
-    /** This player's own lockout, which a TIME_PENALTY landing on them pushes out. */
+    /** Thời gian khoá của chính người chơi này, bị một TIME_PENALTY giáng lên họ đẩy ra xa thêm. */
     val lockoutEndsAt: Long = 0,
     val private: DuoSkillPrivateDto? = null,
 )
@@ -525,14 +528,14 @@ data class DuoSkillPrivateDto(
     val removedOptionIds: List<String> = emptyList(),
 )
 
-/** Echoed back beside the server's own clock, so the client can work out its offset. */
+/** Dội lại cạnh đồng hồ của chính server, để client suy ra được độ lệch của mình. */
 @Serializable
 data class DuoPongDto(
     val clientTimeMs: Long = 0,
     val serverTimeMs: Long = 0,
 )
 
-/** Broadcast to both players, including whoever sent it. */
+/** Phát cho cả hai người chơi, kể cả người đã gửi nó. */
 @Serializable
 data class ChatMessageDto(
     val userId: String,
@@ -540,8 +543,8 @@ data class ChatMessageDto(
     val sentAt: String,
 )
 
-/** [code] stays a raw string on the wire so an error code added on the server later degrades to
- * [DuoErrorCode.UNKNOWN] instead of crashing the decoder. */
+/** [code] vẫn là chuỗi thô trên đường truyền, để một mã lỗi server thêm về sau thì xuống thành
+ * [DuoErrorCode.UNKNOWN] chứ không làm sập bộ giải mã. */
 @Serializable
 data class ErrorDto(
     val code: String = "",
@@ -551,11 +554,11 @@ data class ErrorDto(
         get() = DuoErrorCode.entries.firstOrNull { it.name == code } ?: DuoErrorCode.UNKNOWN
 }
 
-/** Stable error codes from `app/schemas/duo/events.py`, plus a client-side catch-all. */
+/** Các mã lỗi ổn định lấy từ `app/schemas/duo/events.py`, cộng thêm một mã hứng tất ở phía client. */
 enum class DuoErrorCode {
     INVALID_PAYLOAD,
 
-    /** Frames arrived faster than a person could send them; the server dropped the extra ones. */
+    /** Frame tới nhanh hơn mức một con người gửi được; server đã bỏ những cái thừa. */
     RATE_LIMITED,
     UNKNOWN_EVENT,
     ALREADY_IN_MATCH,
@@ -569,9 +572,9 @@ enum class DuoErrorCode {
     NOT_IN_MATCH,
 
     /**
-     * Answered a question that is no longer the one on screen -- a late frame, a replayed tap, or
-     * a tap during the pause after the previous answer. Replaces the lock-step engine's
-     * ROUND_CLOSED / ALREADY_ANSWERED pair, neither of which means anything without rounds.
+     * Đã trả lời một câu hỏi không còn là câu đang trên màn hình -- một frame tới muộn, một cú bấm
+     * bị phát lại, hoặc một cú bấm trong lúc tạm nghỉ sau câu trả lời trước. Thay cho cặp
+     * ROUND_CLOSED / ALREADY_ANSWERED của engine lock-step, mà cả hai đều vô nghĩa khi không có vòng.
      */
     QUESTION_CLOSED,
     INVALID_OPTION,
@@ -585,9 +588,9 @@ enum class DuoErrorCode {
     ;
 
     /**
-     * True for the codes that are ordinary play rather than something worth a dialog: a skill
-     * recharging, an empty mana bar, a stun. The match screen flashes these on the skill that was
-     * tapped instead of interrupting the fight.
+     * True với những mã thuộc về chuyện chơi bình thường chứ không phải chuyện đáng mở một hộp
+     * thoại: một skill đang hồi, một thanh mana rỗng, một cú choáng. Màn hình match nháy chúng
+     * ngay trên skill vừa được bấm thay vì cắt ngang trận đấu.
      */
     val isInMatchNudge: Boolean
         get() = this == STUNNED || this == SKILL_ON_COOLDOWN ||

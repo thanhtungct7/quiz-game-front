@@ -5,24 +5,24 @@ import java.net.URLEncoder
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * The download URL of a lesson image or recording, from the path a challenge option stores
+ * URL tải ảnh hoặc bản ghi âm của bài học, dựng từ đường dẫn mà một option của challenge lưu lại
  * (`vocab/images/01_0001.jpg`).
  *
- * The files live in Firebase Storage, where the whole path is a single URL segment -- its slashes
- * are escaped to `%2F`, and `alt=media` asks for the file rather than its metadata.
+ * Các file nằm trên Firebase Storage, nơi cả đường dẫn là một segment URL duy nhất -- các dấu
+ * gạch chéo của nó được escape thành `%2F`, và `alt=media` là để xin file chứ không xin metadata.
  */
 fun storageMediaUrl(path: String, baseUrl: String = BuildConfig.MEDIA_BASE_URL): String =
     baseUrl + URLEncoder.encode(path, Charsets.UTF_8) + "?alt=media"
 
-/** Where the vocabulary pictures sit inside the app's assets. */
+/** Nơi các ảnh từ vựng nằm trong assets của app. */
 const val BUNDLED_IMAGE_DIR = "vocab/images"
 
 /**
- * The asset a stored picture path ships as, or null for a path the app does not bundle:
+ * Asset tương ứng với một đường dẫn ảnh đã lưu, hoặc null với đường dẫn mà app không đóng kèm:
  * `vocab/images/01_0001.jpg` -> `vocab/images/01_0001.webp`.
  *
- * The pictures are re-encoded as WebP when bundled (the backend's scripts/export_vocab_images.py,
- * whose `asset_path` must agree with this).
+ * Ảnh được mã hoá lại thành WebP khi đóng kèm (bằng scripts/export_vocab_images.py của backend,
+ * mà `asset_path` trong đó phải khớp với chỗ này).
  */
 fun bundledImageAsset(path: String): String? {
     if (!path.startsWith("$BUNDLED_IMAGE_DIR/")) return null
@@ -30,13 +30,13 @@ fun bundledImageAsset(path: String): String? {
 }
 
 /**
- * Resolves an avatar URL against the API host.
+ * Phân giải một URL avatar dựa trên host của API.
  *
- * The backend hands back two shapes: an absolute `https://lh3.googleusercontent.com/...` for
- * accounts that signed in with Google, and a path on this API for an uploaded avatar. Both are
- * handled by one `resolve` call -- an absolute URL resolves to itself -- which also means the
- * server never has to know the host it is reachable at, and the LAN IP in
- * [BuildConfig.API_BASE_URL] stays the single place that changes.
+ * Backend trả về hai dạng: một URL tuyệt đối `https://lh3.googleusercontent.com/...` cho tài
+ * khoản đăng nhập bằng Google, và một đường dẫn trên API này cho avatar được tải lên. Cả hai đều
+ * được xử lý bằng một lời gọi `resolve` -- một URL tuyệt đối thì phân giải ra chính nó -- điều đó
+ * cũng có nghĩa là server không bao giờ phải biết nó đang được truy cập qua host nào, và IP LAN
+ * trong [BuildConfig.API_BASE_URL] vẫn là chỗ duy nhất cần đổi.
  */
 fun String.toAbsoluteMediaUrl(): String =
     BuildConfig.API_BASE_URL.toHttpUrlOrNull()?.resolve(this)?.toString() ?: this

@@ -3,18 +3,18 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /*
- * AI conversation practice: `duo-game-back/app/schemas/conversation/conversation.py`.
+ * Luyện hội thoại với AI: `duo-game-back/app/schemas/conversation/conversation.py`.
  *
- * Field names are camelCase here and snake_case on the wire through the app-wide
- * `JsonNamingStrategy.SnakeCase` -- `translationVi` is `translation_vi`.
+ * Tên trường ở đây là camelCase còn trên đường truyền là snake_case, nhờ
+ * `JsonNamingStrategy.SnakeCase` dùng chung toàn app -- `translationVi` là `translation_vi`.
  */
 
 enum class ConversationMessageRole { USER, ASSISTANT }
 
 enum class ConversationStatus { ACTIVE, FINISHED }
 
-/** One everyday situation to practise in. The `setting`/`aiRole`/`userRole` text is English: it is
- * what the AI is told, shown as-is for the learner to read. */
+/** Một tình huống thường ngày để luyện tập. Phần chữ `setting`/`aiRole`/`userRole` là tiếng Anh:
+ * đó là những gì được nói cho AI, hiện ra nguyên bản để người học đọc. */
 @Serializable
 data class ScenarioDto(
     val code: String,
@@ -24,13 +24,13 @@ data class ScenarioDto(
     val setting: String,
     val aiRole: String,
     val userRole: String,
-    /** Null for open conversation, which has nothing to complete. */
+    /** Null với hội thoại mở, vì nó chẳng có gì để hoàn thành. */
     val goalVi: String? = null,
     val usefulPhrases: List<String> = emptyList(),
     val maxTurns: Int,
 )
 
-/** No defaults on purpose: the app's JSON config does not encode default values. */
+/** Cố ý không có giá trị mặc định: cấu hình JSON của app không mã hoá các giá trị mặc định. */
 @Serializable
 data class ConversationStartRequest(val scenarioCode: String)
 
@@ -43,7 +43,7 @@ data class ConversationMessageDto(
     val seq: Int,
     val role: ConversationMessageRole,
     val content: String,
-    /** Filled the first time the learner asks for it, then served from the server's copy. */
+    /** Được điền vào lần đầu người học xin nó, rồi sau đó phục vụ từ bản lưu của server. */
     val translationVi: String? = null,
     val createdAt: String,
 )
@@ -78,7 +78,7 @@ data class BetterPhraseDto(
 @Serializable
 data class ConversationFeedbackDto(
     val score: Int,
-    /** Null for open conversation. */
+    /** Null với hội thoại mở. */
     val goalCompleted: Boolean? = null,
     val summaryVi: String,
     val corrections: List<CorrectionDto> = emptyList(),
@@ -94,9 +94,9 @@ data class ConversationDetailDto(
     val status: ConversationStatus,
     val userTurns: Int,
     val maxTurns: Int,
-    /** The AI marked the goal done, or the turns ran out: time to ask for feedback. */
+    /** AI đã đánh dấu mục tiêu là xong, hoặc đã hết lượt: tới lúc xin nhận xét. */
     val shouldFinish: Boolean,
-    /** The last message is the learner's and has no reply yet: it can only be retried. */
+    /** Tin cuối là của người học và chưa có lời đáp: chỉ có thể thử lại nó. */
     val awaitingReply: Boolean,
     val messages: List<ConversationMessageDto>,
     val feedback: ConversationFeedbackDto? = null,
@@ -104,7 +104,7 @@ data class ConversationDetailDto(
     val finishedAt: String? = null,
 )
 
-/** One exchange: the learner's line as stored, and the AI's reply to it. */
+/** Một lượt trao đổi: câu của người học như đã lưu, và lời AI đáp lại nó. */
 @Serializable
 data class ConversationTurnDto(
     val userMessage: ConversationMessageDto,

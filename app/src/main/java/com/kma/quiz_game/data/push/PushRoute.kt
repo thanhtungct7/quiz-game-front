@@ -1,13 +1,13 @@
 package com.kma.quiz_game.data.push
 
 /**
- * Where a tapped push notification should land.
+ * Nơi một push notification được bấm vào nên dẫn tới.
  *
- * The backend puts one of these in the message's `route` data field -- see
- * `duo-game-back/app/services/notification/messages.py`. When the system draws the notification
- * (app in the background) FCM hands data fields to the launched activity as intent extras, and
- * [DuoMessagingService] puts the same extra on the notifications it draws itself, so a tap
- * arrives at `MainActivity` the same way either way.
+ * Backend đặt một trong các giá trị này vào trường data `route` của message -- xem
+ * `duo-game-back/app/services/notification/messages.py`. Khi hệ thống tự vẽ notification (app ở
+ * background), FCM đưa các trường data cho activity được khởi chạy dưới dạng intent extra, và
+ * [DuoMessagingService] cũng đặt đúng extra đó lên những notification nó tự vẽ, nên dù đường nào
+ * thì một cú bấm cũng tới `MainActivity` theo cùng một lối.
  */
 enum class PushRoute(val wireName: String) {
     LEARN("learn"),
@@ -18,7 +18,7 @@ enum class PushRoute(val wireName: String) {
     companion object {
         const val EXTRA_KEY = "route"
 
-        /** Null for a missing or unknown route: a newer server must not crash an older app. */
+        /** Null cho route thiếu hoặc lạ: một server mới hơn không được làm sập một app cũ hơn. */
         fun fromWire(value: String?): PushRoute? = entries.firstOrNull { it.wireName == value }
     }
 }

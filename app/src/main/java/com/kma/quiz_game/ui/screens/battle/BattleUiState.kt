@@ -4,42 +4,42 @@ import com.kma.quiz_game.data.remote.dto.LoadoutSlotDto
 import com.kma.quiz_game.data.repository.BattleSession
 
 /**
- * What the battle screen draws: the live session plus the little that is presentation only.
+ * Những gì màn hình battle vẽ: session đang sống cộng với chút ít thứ chỉ thuộc về phần trình bày.
  *
- * There is no countdown here any more. The only clock in a fight belongs to the monster, it is
- * published as a deadline rather than a duration, and the arena interpolates it on the GL thread --
- * so nothing on this side has to tick.
+ * Ở đây không còn đồng hồ đếm ngược nào nữa. Đồng hồ duy nhất trong một trận đấu thuộc về monster,
+ * nó được công bố dưới dạng một hạn chót chứ không phải một khoảng thời gian, và đấu trường thì nội
+ * suy nó trên luồng GL -- nên ở phía này không có gì phải tích tắc.
  */
 data class BattleUiState(
     val session: BattleSession = BattleSession(),
     val showExitDialog: Boolean = false,
-    /** The three equipped skills, shared with duo -- one game layer, two modes. */
+    /** Ba skill đã trang bị, dùng chung với duo -- một tầng game, hai chế độ. */
     val loadout: List<LoadoutSlotDto> = emptyList(),
     /**
-     * When each cast skill may be cast again, on the server's clock.
+     * Mỗi skill đã niệm thì khi nào niệm lại được, theo đồng hồ của server.
      *
-     * Accumulated on the client from `skill.used`, because the server reports a cooldown only for
-     * the skill just cast. Purely to grey out a button: the server refuses an early cast whatever
-     * this map says.
+     * Tích lại ở phía client từ `skill.used`, vì server chỉ báo thời gian hồi cho đúng cái skill
+     * vừa niệm. Thuần để làm xám một cái nút: server từ chối một lần niệm quá sớm bất kể cái map
+     * này nói gì.
      */
     val skillReadyAt: Map<String, Long> = emptyMap(),
     /**
-     * Set once the player has walked out and the server has not said so.
+     * Được đặt khi người chơi đã bỏ đi mà server thì chưa nói gì.
      *
-     * Leaving is normally the server's word -- it answers `battle.leave` with `battle.finished`
-     * and the result screen takes over. On a socket that is down there is no answer to wait for,
-     * and a player who has confirmed they want out must not be held in the fight by it.
+     * Việc rời đi thường là lời của server -- nó trả lời `battle.leave` bằng `battle.finished` và
+     * màn hình kết quả tiếp quản. Trên một socket đã chết thì chẳng có câu trả lời nào để chờ, mà
+     * một người chơi đã xác nhận muốn ra thì không được bị nó giữ lại trong trận đấu.
      */
     val hasLeft: Boolean = false,
     /**
-     * ORDER questions only: the word tiles placed into the sentence so far, in that order.
+     * Chỉ với câu hỏi ORDER: các ô từ đã đặt vào câu tới giờ, theo đúng thứ tự đó.
      *
-     * Local to the screen because a half-built sentence is not an answer -- nothing goes to the
-     * server until the last tile lands. Cleared whenever a new question is pushed.
+     * Cục bộ trong màn hình vì một cái câu dựng nửa vời thì không phải một câu trả lời -- không gì
+     * đi lên server cho tới khi ô cuối cùng hạ xuống. Bị xoá mỗi khi một câu hỏi mới được đẩy ra.
      */
     val placedOptionIds: List<String> = emptyList(),
 ) {
-    /** Whether this skill can be cast right now, at this instant on the server's clock. */
+    /** Skill này có niệm được ngay lúc này hay không, tại đúng thời điểm này trên đồng hồ của server. */
     fun canCast(code: String, manaCost: Int, serverNowMs: Long): Boolean =
         session.isFighting &&
             session.mana >= manaCost &&

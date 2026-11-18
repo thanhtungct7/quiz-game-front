@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Today's four quests and three chests, and the two claim buttons.
+ * Bốn nhiệm vụ và ba cái hòm của hôm nay, cùng hai cái nút nhận thưởng.
  *
- * The day itself lives in [QuestRepository] -- the banner on the path reads the same flow -- so
- * this only adds what the screen needs on top: which claim is in flight, the popup after one, and
- * an error. A claim's response carries the day as it stands afterwards, so nothing is patched
- * locally.
+ * Bản thân cái ngày thì sống trong [QuestRepository] -- cái banner trên lộ trình đọc cùng flow đó
+ * -- nên chỗ này chỉ thêm những gì màn hình cần ở trên: lần nhận thưởng nào đang diễn ra, cái popup
+ * sau một lần nhận, và một lỗi. Phản hồi của một lần nhận thưởng mang theo cái ngày ở trạng thái
+ * sau đó, nên không có gì được vá ở cục bộ.
  */
 class DailyQuestsViewModel(private val questRepository: QuestRepository) : ViewModel() {
 
@@ -34,7 +34,7 @@ class DailyQuestsViewModel(private val questRepository: QuestRepository) : ViewM
         }
     }
 
-    /** Loaded by the screen on entering composition: quests move whenever a battle ends. */
+    /** Do màn hình tải lúc vào composition: nhiệm vụ nhích mỗi khi một battle kết thúc. */
     fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = it.day == null, errorMessage = null) }
@@ -89,7 +89,8 @@ class DailyQuestsViewModel(private val questRepository: QuestRepository) : ViewM
                     _uiState.update {
                         it.copy(claiming = null, errorMessage = cause.toUserMessage(CLAIM_ERRORS))
                     }
-                    // Whatever the server disagreed about, its view of the day is the one to show.
+                    // Server bất đồng về chuyện gì cũng vậy, góc nhìn của nó về cái ngày mới là
+                    // thứ nên hiện ra.
                     questRepository.refresh()
                 }
         }

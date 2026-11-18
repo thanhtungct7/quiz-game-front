@@ -5,18 +5,18 @@ import android.app.NotificationManager
 import android.content.Context
 
 /**
- * One channel per kind of push, so a learner can mute the season news in system settings and
- * keep the streak reminder -- or the other way round. That is the whole of the app's push
- * settings for now.
+ * Mỗi loại push một channel, để người học có thể tắt tiếng tin tức mùa giải trong cài đặt hệ
+ * thống mà vẫn giữ lời nhắc chuỗi ngày -- hoặc ngược lại. Hiện tại đó là toàn bộ phần cài đặt
+ * push của app.
  */
 object NotificationChannels {
-    /** Must match `STREAK_CHANNEL`, `SEASON_CHANNEL` and `QUEST_CHANNEL` in the backend's
-     * `messages.py`. */
+    /** Phải khớp `STREAK_CHANNEL`, `SEASON_CHANNEL` và `QUEST_CHANNEL` trong `messages.py` của
+     * backend. */
     const val STREAK = "streak"
     const val SEASON = "season"
     const val QUEST = "quest"
 
-    /** Safe on every start: creating a channel that exists only refreshes its name and text. */
+    /** An toàn ở mọi lần khởi động: tạo một channel đã tồn tại chỉ làm mới tên và mô tả của nó. */
     fun createAll(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(

@@ -14,13 +14,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * [seed] is what the caller already knows about this player -- the leaderboard row or lobby entry
- * they tapped. It is drawn immediately so the modal opens with content instead of a spinner, and
- * is replaced the moment the full card arrives.
+ * [seed] là những gì phía gọi vốn đã biết về người chơi này -- cái hàng bảng xếp hạng hay mục
+ * phòng chờ mà họ đã bấm. Nó được vẽ ra ngay để modal mở lên là có nội dung chứ không phải một
+ * vòng xoay, và bị thay ngay khi card đầy đủ tới.
  *
- * That is the whole reason this state has both a [seed] and a [profile]: the round trip is fast,
- * but it is not instant, and an empty sheet sliding up is the one thing that makes a fast
- * endpoint feel slow.
+ * Đó là toàn bộ lý do state này có cả [seed] lẫn [profile]: lượt đi về thì nhanh, nhưng không tức
+ * thì, và một cái sheet trống trơn trượt lên là thứ duy nhất làm một endpoint nhanh cảm giác chậm.
  */
 data class PublicProfileUiState(
     val userId: String = "",
@@ -29,11 +28,11 @@ data class PublicProfileUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
 ) {
-    /** What to draw right now: the full card once it lands, the seed until then. */
+    /** Vẽ gì ngay lúc này: card đầy đủ khi nó về tới, còn trước đó là hạt mầm. */
     val visible: PublicProfileDto? get() = profile ?: seed
 
-    /** A failure only matters when there is nothing at all to show; with a seed on screen the
-     * card is merely incomplete, and an error banner over it would be noise. */
+    /** Một thất bại chỉ có ý nghĩa khi hoàn toàn không có gì để hiện; với một hạt mầm trên màn
+     * hình thì card chỉ là chưa đầy đủ, và một banner lỗi phủ lên nó sẽ là nhiễu. */
     val showsError: Boolean get() = errorMessage != null && visible == null
 }
 
@@ -69,10 +68,10 @@ class PublicProfileViewModel(
 
     companion object {
         /**
-         * Keyed by the player being looked at, so opening a second card does not reuse the first
-         * one's state. Built inline rather than listed in `AppViewModelFactory` for the reason
-         * that factory documents: it only builds ViewModels whose dependencies are all
-         * application-scoped, and this one takes a route argument.
+         * Khoá theo người chơi đang được xem, nên mở một card thứ hai thì không dùng lại state của
+         * card thứ nhất. Dựng thẳng tại chỗ chứ không liệt kê trong `AppViewModelFactory` vì đúng
+         * cái lý do mà factory đó đã ghi: nó chỉ dựng những ViewModel mà phụ thuộc của chúng đều ở
+         * phạm vi application, còn cái này thì nhận một tham số route.
          */
         fun factory(
             repository: ProfileRepository,

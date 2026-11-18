@@ -1,16 +1,16 @@
 package com.kma.quiz_game.ui.components.battle
 
 /**
- * A glyph for a monster, keyed by the catalog's `art_code`.
+ * Một ký tự hình cho một monster, khoá theo `art_code` của danh mục.
  *
- * For the places a monster is *named* rather than fought: the gate on the learn path, and the
- * result screen after the fight. Inside the fight the monster is drawn by
- * [com.kma.quiz_game.ui.game.BattleArena] on the GL surface instead -- a glyph cannot squash when
- * it is hit.
+ * Dành cho những chỗ một monster được *gọi tên* chứ không phải bị đánh: cửa ải trên lộ trình học,
+ * và màn hình kết quả sau trận đấu. Còn trong trận đấu thì monster do
+ * [com.kma.quiz_game.ui.game.BattleArena] vẽ trên mặt GL -- một ký tự hình thì không bẹp xuống
+ * được khi bị đánh.
  *
- * Glyphs rather than drawables: the catalog can grow a monster at any time, and a code with no
- * artwork should still draw *something* rather than an empty gate. Swapping these for real assets
- * later is a change to this map alone.
+ * Dùng ký tự hình chứ không dùng drawable: danh mục có thể mọc thêm một monster bất cứ lúc nào, và
+ * một code không có hình vẽ thì vẫn nên vẽ ra *một thứ gì đó* chứ không phải một cửa ải trống.
+ * Đổi chúng sang asset thật về sau là một thay đổi chỉ gói trong cái map này.
  */
 private val ART_BY_CODE = mapOf(
     "SLIME" to "🟢",

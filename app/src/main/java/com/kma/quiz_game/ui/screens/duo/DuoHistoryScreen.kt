@@ -51,7 +51,7 @@ import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Rose500
 
-/** Every 1v1 you have played, newest first. */
+/** Mọi trận 1v1 bạn đã chơi, mới nhất trước. */
 @Composable
 fun DuoHistoryScreen(
     onBack: () -> Unit,
@@ -62,7 +62,7 @@ fun DuoHistoryScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
-    // Load the next page once the last few rows come into view.
+    // Tải trang kế tiếp khi vài dòng cuối vào tầm nhìn.
     val shouldLoadMore by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false

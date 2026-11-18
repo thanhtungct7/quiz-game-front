@@ -4,16 +4,16 @@ import androidx.compose.runtime.Composable
 import com.kma.quiz_game.R
 
 /**
- * The one-off explanation of the strip above the learn path.
+ * Lời giải thích một lần cho dải chip phía trên lộ trình học.
  *
- * It exists because nothing else on the screen says what ⚡, 🔥 or A1 mean, and all three are
- * spent or earned by the learner's own choices -- a player who does not know that a lesson refills
- * energy will queue duo matches until they run out and read that as the app breaking.
+ * Nó tồn tại vì chẳng có gì khác trên màn hình nói ⚡, 🔥 hay A1 nghĩa là gì, mà cả ba đều bị tiêu
+ * hoặc được kiếm bởi chính các lựa chọn của người học -- một người chơi không biết rằng một lesson
+ * làm đầy lại năng lượng sẽ cứ xếp hàng đấu duo cho tới khi hết, rồi đọc điều đó thành app bị lỗi.
  *
- * Deliberately one modal rather than a tour: the strip is four chips, and a multi-step overlay
- * would cost more attention than the thing it explains. It is shown once per install (see
- * `SettingsStore.hasSeenLearnIntro`) and dismissing it is the only way out, so it can never
- * stand between a returning learner and their first lesson.
+ * Cố ý là một modal chứ không phải một tour: cái dải đó có bốn chip, và một lớp phủ nhiều bước sẽ
+ * tốn nhiều chú ý hơn cả thứ nó giải thích. Nó được hiện một lần cho mỗi bản cài (xem
+ * `SettingsStore.hasSeenLearnIntro`) và đóng nó là đường ra duy nhất, nên nó không bao giờ có thể
+ * đứng giữa một người học quay lại và lesson đầu tiên của họ.
  */
 @Composable
 fun LearnIntroDialog(onDismiss: () -> Unit) {

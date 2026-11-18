@@ -6,9 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Which of the three things a row's button says, decided entirely client-side from the balance
- * and the price the shelf came with. Getting it wrong spends a round trip on a 400 or a 409 the
- * user could have been told about without one.
+ * Cái nút của một hàng nói ra cái nào trong ba thứ, quyết định hoàn toàn ở phía client từ số dư và
+ * cái giá mà kệ hàng mang tới. Làm sai thì tiêu một lượt đi về vào một lỗi 400 hay 409 mà người
+ * dùng vốn đã có thể được nói cho biết mà chẳng cần lượt đi về nào.
  */
 class ShopUiStateTest {
     private fun item(

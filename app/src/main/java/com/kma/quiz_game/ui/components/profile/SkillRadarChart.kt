@@ -34,22 +34,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * One axis of the radar: what it is called, and how far along it the player is.
+ * Một trục của biểu đồ radar: nó được gọi là gì, và người chơi đã đi tới đâu trên nó.
  *
- * [raw] is the number itself, kept beside the normalised [fraction] so the label can say "58%"
- * rather than leaving the player to guess what two thirds of an unnamed axis means.
+ * [raw] là chính con số đó, giữ bên cạnh [fraction] đã chuẩn hoá để cái nhãn có thể nói "58%" chứ
+ * không bỏ người chơi lại mà tự đoán hai phần ba của một cái trục không tên nghĩa là gì.
  */
 data class RadarAxis(val label: String, val raw: String, val fraction: Float)
 
 /**
- * Four measures of a player, on one shape.
+ * Bốn thước đo về một người chơi, trên một hình.
  *
- * These are **not** the four language skills. The app does not record listening, reading, speaking
- * or writing separately -- `user_challenge_progress` keeps one best-ever outcome per question and
- * nothing about which skill the question exercised -- so an L/R/S/W radar here would be four made-up
- * numbers drawn with the authority of a measurement. These four axes are things the server really
- * counts. When the content module starts tagging challenges by skill, this composable takes the
- * axes it is given and nothing else has to change.
+ * Đây **không phải** bốn kỹ năng ngôn ngữ. App không ghi nhận riêng nghe, đọc, nói hay viết --
+ * `user_challenge_progress` giữ một kết quả tốt nhất từng đạt cho mỗi câu hỏi và chẳng giữ gì về
+ * việc câu hỏi đó rèn kỹ năng nào -- nên một radar L/R/S/W ở đây sẽ là bốn con số bịa ra nhưng vẽ
+ * với vẻ uy tín của một phép đo. Bốn trục này là những thứ server thực sự có đếm. Khi module nội
+ * dung bắt đầu gắn thẻ kỹ năng cho challenge thì composable này nhận lấy đúng các trục được đưa
+ * cho và không gì khác phải đổi.
  */
 @Composable
 fun SkillRadarChart(
@@ -58,8 +58,8 @@ fun SkillRadarChart(
 ) {
     if (axes.size < 3) return
     val measurer = rememberTextMeasurer()
-    // One animation for the whole shape rather than one per axis: the polygon has to stay a
-    // polygon while it grows, and four independently-timed vertices would ripple.
+    // Một hoạt ảnh cho cả hình chứ không phải mỗi trục một cái: đa giác phải còn là đa giác trong
+    // lúc nó lớn lên, mà bốn đỉnh tính giờ độc lập nhau thì sẽ gợn sóng.
     val grown by animateFloatAsState(
         targetValue = 1f,
         animationSpec = tween(durationMillis = 700),
@@ -68,7 +68,7 @@ fun SkillRadarChart(
 
     Canvas(modifier = modifier) {
         val centre = Offset(size.width / 2f, size.height / 2f)
-        // Leave room for the labels drawn outside the outermost ring.
+        // Chừa chỗ cho các nhãn vẽ ở ngoài cái vành ngoài cùng.
         val radius = (size.minDimension / 2f) - LABEL_ROOM.toPx()
 
         drawWeb(centre, radius, axes.size)
@@ -77,7 +77,7 @@ fun SkillRadarChart(
     }
 }
 
-/** The grid: four rings and a spoke per axis. */
+/** Phần lưới: bốn cái vành và mỗi trục một nan hoa. */
 private fun DrawScope.drawWeb(centre: Offset, radius: Float, axisCount: Int) {
     repeat(RING_COUNT) { ring ->
         val ringRadius = radius * (ring + 1) / RING_COUNT
@@ -122,10 +122,10 @@ private fun DrawScope.drawValues(
 }
 
 /**
- * The axis names, nudged off the rim so they sit beside their spoke rather than on it.
+ * Tên các trục, hẩy ra khỏi vành để chúng ngồi cạnh nan hoa của mình chứ không đè lên nó.
  *
- * Each label is measured and then offset by half its own box, which is what keeps the left-hand
- * and right-hand labels from hanging off opposite edges of the canvas.
+ * Mỗi nhãn được đo rồi dịch đi nửa cái hộp của chính nó, và đó là thứ giữ cho các nhãn bên trái và
+ * bên phải khỏi thò ra ngoài hai rìa đối diện của canvas.
  */
 private fun DrawScope.drawLabels(
     centre: Offset,
@@ -158,7 +158,7 @@ private fun DrawScope.drawLabels(
     }
 }
 
-/** Vertex [index] of a regular polygon, first one straight up. */
+/** Đỉnh thứ [index] của một đa giác đều, cái đầu tiên chỉ thẳng lên. */
 private fun vertex(centre: Offset, radius: Float, index: Int, count: Int): Offset {
     val angle = -PI / 2 + 2.0 * PI * index / count
     return Offset(
@@ -168,11 +168,11 @@ private fun vertex(centre: Offset, radius: Float, index: Int, count: Int): Offse
 }
 
 /**
- * The four axes, built from what the server actually counts.
+ * Bốn cái trục, dựng từ những gì server thực sự có đếm.
  *
- * The denominators are the point where this stops being arithmetic and starts being a judgement,
- * so they are named: a full axis means "as far as this app expects anyone to get", not "the best
- * anyone has ever done". Accuracy is the only one already a percentage.
+ * Các mẫu số là chỗ mà chuyện này thôi còn là số học và bắt đầu thành một phán định, nên chúng
+ * được gọi tên ra: một trục đầy nghĩa là "xa hết mức app này trông đợi ai đó đi tới", không phải
+ * "thành tích tốt nhất mà ai đó từng đạt". Độ chính xác là cái duy nhất vốn đã là phần trăm.
  */
 fun defaultRadarAxes(learning: LearningStatsDto, pvp: PvpStatsDto, bestDayStreak: Int): List<RadarAxis> =
     listOf(
@@ -198,14 +198,14 @@ fun defaultRadarAxes(learning: LearningStatsDto, pvp: PvpStatsDto, bestDayStreak
         ),
     ).map { it.copy(fraction = it.fraction.coerceIn(0f, 1f)) }
 
-/** Roughly a full course's worth of questions. */
+/** Khoảng bằng lượng câu hỏi của trọn một khoá học. */
 private const val MASTERED_FULL = 500f
 
-/** The ladder's own floor and the rating the top tier opens at, from `services/game/season.py`. */
+/** Chính mức sàn của bảng xếp hạng và mức rating mà bậc cao nhất mở ra, lấy từ `services/game/season.py`. */
 private const val RATING_FLOOR = 1000f
 private const val RATING_FULL = 2000f
 
-/** A month of unbroken study, which is the longest streak the achievement catalog asks for. */
+/** Một tháng học không đứt đoạn, tức là chuỗi ngày dài nhất mà danh mục thành tích đòi tới. */
 private const val STREAK_FULL = 30f
 
 private const val RING_COUNT = 4

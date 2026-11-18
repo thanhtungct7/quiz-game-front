@@ -13,20 +13,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * `GET /game/profile` and the Benchmark Exam endpoints, at the field-name level.
+ * `GET /game/profile` và các endpoint Benchmark Exam, xét tới mức tên từng trường.
  *
- * The app decodes with `ignoreUnknownKeys`, which means a field the DTO spells differently from
- * the server does not fail -- it silently falls back to the default. That is exactly how
- * `pending_benchmark_level` went unread for as long as it did: the server had been sending it,
- * the app decoded a null, and a learner capped at level 10 saw no prompt and no explanation.
- * These assertions check values, not that decoding succeeded.
+ * App giải mã với `ignoreUnknownKeys`, nghĩa là một trường mà DTO viết khác với server thì không
+ * fail -- nó âm thầm lùi về giá trị mặc định. Đó đúng là cách `pending_benchmark_level` bị bỏ
+ * không đọc lâu như thế: server vẫn gửi nó, app giải mã ra một null, và một người học bị chặn ở
+ * level 10 thì chẳng thấy lời mời nào và chẳng thấy lời giải thích nào. Các phép assert này kiểm
+ * tra giá trị, không kiểm tra việc giải mã có thành công.
  *
- * The payloads mirror `duo-game-back/app/schemas/game/game.py` (`GameProfileRead`) and
+ * Các payload phản chiếu `duo-game-back/app/schemas/game/game.py` (`GameProfileRead`) và
  * `duo-game-back/app/schemas/game/benchmark_exam.py`.
  */
 class GameProfileWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase
@@ -66,7 +66,7 @@ class GameProfileWireContractTest {
         assertNull(profile.pendingBenchmarkLevel)
     }
 
-    /** Older servers predate the field entirely; absent must read the same as null, not crash. */
+    /** Các server cũ thì có trước cả cái trường đó; vắng mặt phải đọc ra như null, không được sập. */
     @Test
     fun `a payload without the field decodes as nothing pending`() {
         val withoutField = profileJson("null")
@@ -91,7 +91,7 @@ class GameProfileWireContractTest {
         assertEquals(4, profile.energy.current)
     }
 
-    /** The server field is `cap_level`; sending `capLevel` would be a 422 on every sitting. */
+    /** Trường của server là `cap_level`; gửi `capLevel` sẽ là một lỗi 422 ở mọi lượt thi. */
     @Test
     fun `a sitting is started with cap_level`() {
         val body = json.encodeToString(
@@ -102,7 +102,7 @@ class GameProfileWireContractTest {
         assertEquals("""{"cap_level":25}""", body)
     }
 
-    /** Exactly one option field goes out, and the unused one is dropped rather than sent as null. */
+    /** Đúng một trường option đi ra, và cái không dùng thì bị bỏ đi chứ không gửi dưới dạng null. */
     @Test
     fun `an answer carries only the shape its question takes`() {
         val single = json.encodeToString(
@@ -140,7 +140,8 @@ class GameProfileWireContractTest {
         assertEquals("2026-09-13T12:45:00Z", paper.expiresAt)
     }
 
-    /** The grade and the lifted profile arrive together; the profile must not decode to defaults. */
+    /** Điểm và profile đã được nhấc trần tới cùng nhau; profile không được giải mã ra toàn giá trị
+     * mặc định. */
     @Test
     fun `a graded paper decodes the grade and the profile after it`() {
         val result = json.decodeFromString(

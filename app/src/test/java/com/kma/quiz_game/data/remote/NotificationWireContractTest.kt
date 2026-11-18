@@ -10,13 +10,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The request bodies of `POST /notifications/register-device` and `/unregister-device`, encoded
- * with the app's serializer settings. The backend's `DeviceRegistrationRequest` rejects a body
- * without `fcm_token`, so a key that encodes under another name fails every registration.
+ * Các body request của `POST /notifications/register-device` và `/unregister-device`, mã hoá bằng
+ * thiết lập serializer của app. `DeviceRegistrationRequest` của backend từ chối một body không có
+ * `fcm_token`, nên một key mã hoá ra dưới một cái tên khác sẽ làm mọi lần đăng ký thất bại.
  */
 class NotificationWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase

@@ -22,11 +22,11 @@ import com.kma.quiz_game.ui.screens.profile.ProfileViewModel
 import com.kma.quiz_game.ui.screens.quests.DailyQuestsViewModel
 
 /**
- * Builds the ViewModels whose dependencies are all application-scoped singletons.
+ * Dựng những ViewModel mà phụ thuộc của chúng đều là singleton ở phạm vi application.
  *
- * ViewModels that need a route argument (a lesson id, a match id) are not listed here -- those use
- * an inline `viewModelFactory { initializer { ... } }` at their call site, keyed by the argument,
- * so each one gets its own instance.
+ * Các ViewModel cần một tham số route (một lesson id, một match id) thì không có trong danh sách
+ * này -- chúng dùng một `viewModelFactory { initializer { ... } }` viết thẳng tại chỗ gọi, khoá
+ * theo tham số, nên mỗi cái có instance riêng của mình.
  */
 class AppViewModelFactory(private val app: DuoGameApplication) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {

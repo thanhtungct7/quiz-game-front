@@ -38,7 +38,7 @@ data class ForgotPasswordRequest(
     val email: String,
 )
 
-/** [token] is the one-time token from the emailed `quizgame://reset-password?token=...` link. */
+/** [token] là token dùng một lần lấy từ link `quizgame://reset-password?token=...` gửi qua email. */
 @Serializable
 data class ResetPasswordRequest(
     val token: String,
@@ -51,18 +51,18 @@ data class UserRead(
     val email: String,
     val username: String? = null,
     val bio: String? = null,
-    /** Either an absolute googleusercontent link (Google sign-in) or a path on this API
-     * (uploaded avatar). Run it through `toAbsoluteMediaUrl()` before loading it. */
+    /** Hoặc là một link googleusercontent tuyệt đối (đăng nhập Google), hoặc là một đường dẫn
+     * trên API này (avatar tải lên). Cho nó qua `toAbsoluteMediaUrl()` trước khi tải. */
     val avatarUrl: String? = null,
-    /** Whether [avatarUrl] is an upload this app can delete. A Google account's picture
-     * comes with the account and is not removable here. */
+    /** [avatarUrl] có phải là một ảnh tải lên mà app này xoá được hay không. Ảnh của một tài
+     * khoản Google đi kèm với tài khoản đó và không xoá được ở đây. */
     val hasUploadedAvatar: Boolean = false,
     val isActive: Boolean,
     val createdAt: String,
 )
 
-/** PATCH body. A field left `null` is omitted by `explicitNulls = false`, which is exactly
- * the "leave it alone" the backend expects -- so clearing the bio needs `""`, not null. */
+/** Body của PATCH. Một trường để `null` sẽ bị `explicitNulls = false` bỏ đi, mà đó đúng là nghĩa
+ * "cứ để yên" mà backend mong đợi -- nên muốn xoá bio thì phải dùng `""`, không phải null. */
 @Serializable
 data class UpdateProfileRequest(
     val username: String? = null,

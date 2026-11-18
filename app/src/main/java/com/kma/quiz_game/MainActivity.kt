@@ -23,37 +23,37 @@ private const val RESET_PASSWORD_SCHEME = "quizgame"
 private const val RESET_PASSWORD_HOST = "reset-password"
 
 /**
- * A `FragmentActivity` rather than a `ComponentActivity` for one reason: the battle arena runs on
- * libGDX, whose only supported way to live inside an Activity it does not own is an
- * `AndroidFragmentApplication`, which is a Fragment and needs a fragment manager to be committed
- * into. Nothing else in the app uses fragments, and the whole UI is still Compose.
+ * Là `FragmentActivity` chứ không phải `ComponentActivity` chỉ vì một lẽ: đấu trường battle chạy
+ * trên libGDX, mà cách duy nhất libGDX hỗ trợ để sống trong một Activity nó không sở hữu là
+ * `AndroidFragmentApplication` -- một Fragment, nên cần fragment manager để commit vào. Ngoài chỗ
+ * này app không dùng fragment ở đâu nữa, và toàn bộ UI vẫn là Compose.
  *
- * [AndroidFragmentApplication.Callbacks] is not optional: the backend looks for it on the host
- * activity when the arena attaches and throws if it is missing.
+ * [AndroidFragmentApplication.Callbacks] không phải thứ tuỳ chọn: khi đấu trường gắn vào, backend
+ * của libGDX tìm nó trên activity chủ và sẽ throw nếu không thấy.
  */
 class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
     /**
-     * Token from a `quizgame://reset-password?token=...` link, held here rather than routed as a
-     * navigation deep link: [RootNavHost] swaps between two nav graphs with their own
-     * NavControllers, and a deep link cannot reliably reach across that swap.
+     * Token từ link `quizgame://reset-password?token=...`, giữ ở đây chứ không định tuyến như một
+     * deep link của navigation: [RootNavHost] đổi qua lại giữa hai nav graph với NavController
+     * riêng của mỗi bên, và một deep link không thể băng qua cú đổi đó một cách chắc chắn.
      */
     private val resetToken = mutableStateOf<String?>(null)
 
-    /** Where a tapped push notification asked to go. Held and handed down like [resetToken]. */
+    /** Nơi mà push notification vừa được bấm muốn đi tới. Giữ và truyền xuống như [resetToken]. */
     private val pushRoute = mutableStateOf<PushRoute?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         resetToken.value = intent?.resetTokenOrNull()
-        // A recreated activity still carries the intent it was launched with; the tap it came
-        // from has already been followed.
+        // Một activity bị tạo lại vẫn mang theo intent đã khởi chạy nó; cú bấm sinh ra intent đó
+        // thì đã được xử lý xong rồi.
         if (savedInstanceState == null) pushRoute.value = intent?.pushRouteOrNull()
         enableEdgeToEdge()
         setContent {
             val app = applicationContext as DuoGameApplication
-            // Read outside the theme, because it is what decides the theme. The stored default is
-            // ThemeMode.SYSTEM, which resolves to exactly what Quiz_gameTheme used to do on its
-            // own -- so an install that never touches the switch behaves as before.
+            // Đọc ở ngoài theme, vì chính nó là thứ quyết định theme. Giá trị mặc định lưu trong
+            // store là ThemeMode.SYSTEM, phân giải ra đúng hành vi mà Quiz_gameTheme vẫn tự làm
+            // trước đây -- nên bản cài nào không chạm vào cái switch thì vẫn như cũ.
             val themeMode by app.settingsStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
 
             Quiz_gameTheme(darkTheme = themeMode.isDark(isSystemInDarkTheme())) {
@@ -61,9 +61,9 @@ class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
                     val token by resetToken
                     val route by pushRoute
 
-                    // Finishing the reset revokes every refresh token server-side, so the session
-                    // on this device is spent either way -- ending it up front keeps the app from
-                    // running on credentials that are about to stop working.
+                    // Đặt lại mật khẩu xong là server thu hồi mọi refresh token, nên session trên
+                    // máy này kiểu gì cũng hết giá trị -- kết thúc nó ngay từ đầu giúp app không
+                    // chạy tiếp bằng chứng danh sắp hết tác dụng.
                     LaunchedEffect(token) {
                         if (token != null) app.logout()
                     }
@@ -80,16 +80,16 @@ class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
     }
 
     /**
-     * The arena asking to be shut down -- from a GL initialisation failure, in practice.
+     * Đấu trường xin được tắt -- trong thực tế là do khởi tạo GL thất bại.
      *
-     * Ignored on purpose. In a libGDX game this ends the process, but here the arena is a backdrop
-     * to a screen that is perfectly playable without it, and killing the app over a graphics
-     * problem would lose the fight the player is in the middle of.
+     * Cố ý bỏ qua. Trong một game libGDX thì đây là lúc kết thúc tiến trình, nhưng ở đây đấu
+     * trường chỉ là phông nền cho một màn hình vẫn chơi tốt khi không có nó, và giết app vì một
+     * sự cố đồ hoạ thì sẽ làm mất luôn trận đấu người chơi đang dở.
      */
     override fun exit() = Unit
 
-    /** The activity is `singleTask`, so a link or notification tapped while the app is already
-     * open lands here. */
+    /** Activity là `singleTask`, nên một link hay notification được bấm trong lúc app đang mở sẽ
+     * rơi vào đây. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

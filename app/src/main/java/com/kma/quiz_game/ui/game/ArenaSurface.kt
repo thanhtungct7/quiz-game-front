@@ -22,22 +22,22 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 
 /**
- * The libGDX surface, embedded in the Compose tree.
+ * Mặt vẽ của libGDX, nhúng trong cây Compose.
  *
- * libGDX offers exactly one way to run inside an Activity it does not own -- an
- * [AndroidFragmentApplication] -- so this hosts a [FragmentContainerView] and commits one into it.
- * That is why [com.kma.quiz_game.MainActivity] is a `FragmentActivity`, and why it implements
- * [AndroidFragmentApplication.Callbacks].
+ * libGDX cho đúng một cách để chạy bên trong một Activity nó không sở hữu -- một
+ * [AndroidFragmentApplication] -- nên chỗ này dựng một [FragmentContainerView] và commit một cái
+ * vào đó. Đó là lý do [com.kma.quiz_game.MainActivity] là một `FragmentActivity`, và là lý do nó
+ * hiện thực [AndroidFragmentApplication.Callbacks].
  *
- * The surface is transparent and sits *behind* the Compose HUD: the arena draws the fight, and the
- * question, the bars and the buttons are drawn over it by Compose.
+ * Mặt vẽ thì trong suốt và nằm *phía sau* HUD Compose: đấu trường vẽ trận đấu, còn câu hỏi, các
+ * thanh và các nút thì do Compose vẽ chồng lên nó.
  */
 @Composable
 fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
-    // Without a FragmentActivity there is nowhere to put the surface. The HUD is a complete,
-    // playable screen on its own, so the fight goes on without the arena rather than crashing.
+    // Không có FragmentActivity thì chẳng có chỗ nào để đặt cái mặt vẽ. HUD tự nó đã là một màn
+    // hình trọn vẹn và chơi được, nên trận đấu cứ tiếp tục mà không có đấu trường chứ không sập.
     if (activity == null) return
 
     val containerId = remember { View.generateViewId() }
@@ -57,8 +57,8 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
         fun attach() {
             if (manager.isStateSaved || manager.findFragmentByTag(tag) != null) return
             ArenaFragment.pending = bridge
-            // `commitNow` rather than `commit`: the container has just been added to the tree, and
-            // a posted transaction can land after the composable has already left it.
+            // Dùng `commitNow` chứ không `commit`: cái container vừa mới được thêm vào cây, và một
+            // transaction được post đi có thể về sau khi composable đã rời khỏi nó rồi.
             manager.commitNow { add(containerId, ArenaFragment(), tag) }
             ArenaFragment.pending = null
         }
@@ -70,20 +70,20 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
         }
 
         /**
-         * Tied to the screen's lifecycle rather than only to disposal, and that is a fix, not a
-         * refinement.
+         * Gắn với vòng đời của màn hình chứ không chỉ với lúc bị dispose, và đó là một bản sửa
+         * lỗi, không phải một sự tinh chỉnh.
          *
-         * libGDX pauses by queueing an event onto the GL thread and waiting for it; if it has not
-         * been answered in four seconds it assumes a deadlock and calls `Process.killProcess` --
-         * the app simply vanishes. `GLSurfaceView` shuts that thread down the moment its view
-         * leaves the window, so removing this fragment *after* Compose has detached the container
-         * means the answer can never come. Compose detaches the view before it runs `onDispose`,
-         * so navigating away from a fight used to be a coin flip on whether the process survived.
+         * libGDX tạm nghỉ bằng cách xếp một event lên luồng GL rồi chờ nó; nếu bốn giây không ai
+         * trả lời thì nó cho là đã deadlock và gọi `Process.killProcess` -- app đơn giản là biến
+         * mất. `GLSurfaceView` tắt cái luồng đó ngay khi view của nó rời khỏi window, nên bỏ
+         * fragment này đi *sau* khi Compose đã tách cái container ra nghĩa là câu trả lời không bao
+         * giờ tới được. Compose tách view ra trước khi nó chạy `onDispose`, nên trước đây điều
+         * hướng ra khỏi một trận đấu là một cú tung đồng xu xem tiến trình có sống sót hay không.
          *
-         * ON_PAUSE fires as the exit transition starts, while the surface is still attached, which
-         * is exactly the moment libGDX can still pause itself properly. The guard keeps this to
-         * navigation: when the whole activity is pausing, the fragment pauses on its own with the
-         * view still in place, and committing a transaction inside that dispatch would throw.
+         * ON_PAUSE bắn ra lúc hiệu ứng chuyển ra bắt đầu, khi cái mặt vẽ còn đang gắn, mà đó đúng
+         * là khoảnh khắc libGDX còn tự tạm nghỉ đúng cách được. Cái chốt canh giữ chuyện này chỉ
+         * cho việc điều hướng: khi cả activity đang tạm nghỉ, fragment tự tạm nghỉ với view vẫn
+         * còn tại chỗ, và commit một transaction trong lúc dispatch đó sẽ throw.
          */
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -94,8 +94,8 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        // A screen that is only STARTED -- mid entry transition -- still gets its arena now rather
-        // than a third of a second late.
+        // Một màn hình chỉ mới STARTED -- đang giữa hiệu ứng chuyển vào -- thì vẫn có đấu trường
+        // của nó ngay bây giờ chứ không muộn một phần ba giây.
         attach()
 
         onDispose {
@@ -107,17 +107,15 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
 }
 
 /**
- * The libGDX application, as a Fragment.
+ * Ứng dụng libGDX, dưới dạng một Fragment.
  *
- * [AndroidFragmentApplication] *is* a Fragment -- it owns the GL surface, the render thread and the
- * lifecycle callbacks that pause them -- so this subclasses it rather than wrapping it. Wrapping
- * would leave the render thread with no lifecycle to follow and keep it spinning after the screen
- * had gone.
+ * [AndroidFragmentApplication] *chính là* một Fragment -- nó nắm mặt GL, luồng render và các
+ * callback vòng đời để tạm nghỉ chúng -- nên chỗ này kế thừa nó chứ không bọc nó. Bọc lại sẽ để
+ * luồng render không có vòng đời nào để đi theo và giữ nó xoay tiếp sau khi màn hình đã đi.
  *
- * The bridge arrives through [pending] rather than through a constructor argument because the
- * framework builds fragments itself and demands a no-argument constructor. It is set immediately
- * before the transaction that creates this fragment and cleared when it goes, so the window in
- * which it is non-null is a single synchronous `commitNow`.
+ * Cái bridge tới qua [pending] chứ không qua một tham số constructor vì framework tự dựng fragment
+ * và đòi một constructor không tham số. Nó được đặt ngay trước cái transaction tạo ra fragment này
+ * và bị xoá khi fragment đi, nên khoảng thời gian nó khác null là đúng một `commitNow` đồng bộ.
  */
 class ArenaFragment : AndroidFragmentApplication() {
 
@@ -128,8 +126,8 @@ class ArenaFragment : AndroidFragmentApplication() {
     ): View? {
         val bridge = pending ?: return null
         val config = AndroidApplicationConfiguration().apply {
-            // The arena is a backdrop, not a game world: no sensors, and an alpha channel so the
-            // Compose surface behind it still shows through.
+            // Đấu trường là một phông nền, không phải một thế giới game: không cảm biến nào, và có
+            // kênh alpha để mặt Compose phía sau nó vẫn hiện xuyên qua.
             useAccelerometer = false
             useCompass = false
             useGyroscope = false

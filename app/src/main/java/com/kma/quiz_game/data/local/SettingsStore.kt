@@ -8,11 +8,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// Its own file rather than a key in `auth_tokens`: logging out clears that store wholesale, and a
-// player who signs out should not have their choice of palette reset with their session.
+// File riêng chứ không phải một key trong `auth_tokens`: đăng xuất là xoá sạch store đó, mà một
+// người chơi đăng xuất thì không nên bị reset luôn cả lựa chọn màu sắc cùng với session.
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
-/** Which palette the app draws in, and whether the phone gets to decide. */
+/** App vẽ theo bộ màu nào, và có để điện thoại tự quyết hay không. */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
@@ -20,10 +20,10 @@ enum class ThemeMode {
     ;
 
     /**
-     * Resolved against what the phone is set to right now.
+     * Phân giải theo đúng thiết lập hiện tại của điện thoại.
      *
-     * [SYSTEM] is the default because it is the only one that keeps following the phone after the
-     * player stops thinking about it -- the other two are a deliberate override.
+     * [SYSTEM] là mặc định vì nó là lựa chọn duy nhất còn tiếp tục đi theo điện thoại sau khi
+     * người chơi thôi nghĩ về nó -- hai lựa chọn kia là cố ý ghi đè.
      */
     fun isDark(systemInDark: Boolean): Boolean = when (this) {
         SYSTEM -> systemInDark
@@ -39,18 +39,18 @@ enum class ThemeMode {
         }
 
     companion object {
-        /** An unknown or absent stored value reads as [SYSTEM] rather than throwing: the store
-         * outlives any one build, and a renamed entry must not make the app unlaunchable. */
+        /** Giá trị lưu bị lạ hoặc không có thì đọc ra [SYSTEM] chứ không throw: store sống lâu
+         * hơn một bản build, và một entry bị đổi tên không được làm app không mở lên được. */
         fun fromStored(value: String?): ThemeMode = entries.firstOrNull { it.name == value } ?: SYSTEM
     }
 }
 
 /**
- * Preferences that belong to the install rather than to the account.
+ * Các tuỳ chọn thuộc về bản cài chứ không thuộc về tài khoản.
  *
- * Same shape as `TokenStore`: one DataStore, one key object, a `Flow` per value. Nothing here is
- * ever sent to the server -- the theme is a property of this phone, and syncing it would mean a
- * player on two devices could not have a dark tablet and a light phone.
+ * Cùng dạng với `TokenStore`: một DataStore, một object chứa key, mỗi giá trị một `Flow`. Không
+ * thứ gì ở đây được gửi lên server -- theme là thuộc tính của chiếc điện thoại này, và đồng bộ nó
+ * sẽ có nghĩa là một người chơi dùng hai máy không thể để tablet tối và điện thoại sáng.
  */
 class SettingsStore(private val context: Context) {
     private object Keys {
@@ -67,11 +67,11 @@ class SettingsStore(private val context: Context) {
     }
 
     /**
-     * Whether the learner has already seen the one-off explanation of the header strip.
+     * Người học đã xem lời giải thích một lần cho dải header hay chưa.
      *
-     * Absent reads as false, so an account that upgrades into this build is shown it once. Kept
-     * here rather than on the server because it describes this install: the same person on a
-     * second phone has not seen it *there*, and that is when it is worth showing.
+     * Không có thì đọc ra false, nên một tài khoản nâng cấp lên bản build này sẽ được xem một
+     * lần. Giữ ở đây thay vì trên server vì nó nói về bản cài này: cùng một người nhưng trên
+     * chiếc điện thoại thứ hai thì *ở đó* họ chưa xem, và đó mới là lúc đáng hiện nó ra.
      */
     val hasSeenLearnIntro: Flow<Boolean> =
         context.settingsDataStore.data.map { it[Keys.LEARN_INTRO_SEEN] == true }
@@ -81,8 +81,8 @@ class SettingsStore(private val context: Context) {
     }
 
     /**
-     * Whether the AI reads its lines aloud in a practice conversation. On unless the learner has
-     * muted it -- somewhere quiet, say -- and it stays muted until they turn it back on.
+     * AI có đọc thành tiếng lời của nó trong một buổi hội thoại luyện tập hay không. Bật, trừ khi
+     * người học đã tắt tiếng -- chẳng hạn ở nơi cần yên lặng -- và nó tắt cho tới khi họ bật lại.
      */
     val conversationVoiceOn: Flow<Boolean> =
         context.settingsDataStore.data.map { it[Keys.CONVERSATION_VOICE_ON] != false }

@@ -23,14 +23,14 @@ import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
- * The energy bar, as discrete pips rather than a continuous bar.
+ * Thanh năng lượng, dưới dạng các hạt rời rạc chứ không phải một thanh liền.
  *
- * Energy is spent one whole point per match out of five, so a fraction would be a lie: what the
- * player needs to know is "how many more matches", which is a count.
+ * Năng lượng bị tiêu trọn một điểm trên năm cho mỗi match, nên một phân số sẽ là một lời nói dối:
+ * thứ người chơi cần biết là "còn đánh được mấy match nữa", mà đó là một số đếm.
  *
- * The subtitle is the point of the component. An empty bar refills on its own at one point per
- * thirty minutes, but finishing a lesson refills two -- that is the intended loop, and saying so
- * here is what turns a dead end into a prompt.
+ * Phần phụ đề mới là điểm cốt yếu của component này. Một thanh rỗng thì tự đầy lại ở mức một điểm
+ * mỗi ba mươi phút, nhưng xong một lesson thì đầy lại hai -- đó là vòng lặp mà ta muốn, và nói ra
+ * điều đó ở đây mới là thứ biến một đường cùng thành một lời mời.
  */
 @Composable
 fun EnergyPips(
@@ -53,7 +53,7 @@ fun EnergyPips(
             }
         }
         if (showHint) {
-            // Same ⚡ and the same blue as the chip over the learn path: it is one number.
+            // Vẫn ⚡ đó và vẫn màu xanh đó như cái chip trên lộ trình học: nó là một con số duy nhất.
             Text(
                 text = if (current <= 0) {
                     "⚡ Hết lượt. Học xong một bài được +2 lượt."
@@ -69,7 +69,7 @@ fun EnergyPips(
     }
 }
 
-/** Only used before the profile has loaded, so the row does not pop into existence. */
+/** Chỉ dùng trước khi profile tải xong, để cái hàng này không bật ra đột ngột. */
 private const val DEFAULT_MAX_ENERGY = 5
 
 @Preview(showBackground = true)

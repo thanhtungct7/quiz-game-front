@@ -17,16 +17,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes the daily quest payloads (`app/src/test/resources/quest_wire_capture.json`) with the
- * app's serializer settings.
+ * Giải mã các payload nhiệm vụ hằng ngày (`app/src/test/resources/quest_wire_capture.json`) với
+ * thiết lập serializer của app.
  *
- * The REST bodies in the fixture were captured from a live backend with curl -- `GET
- * /quests/daily` and one claim of each kind -- so a field the server renames fails here rather
- * than on a phone. See [BattleWireContractTest] for why a captured fixture is the point.
+ * Các body REST trong fixture được bắt từ một backend đang chạy thật bằng curl -- `GET
+ * /quests/daily` và một lần nhận thưởng của mỗi loại -- nên một trường mà server đổi tên sẽ fail ở
+ * đây chứ không fail trên một chiếc điện thoại. Xem [BattleWireContractTest] để biết vì sao một
+ * fixture được bắt từ thực tế mới là điều cốt lõi.
  */
 class QuestWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase
@@ -54,7 +55,7 @@ class QuestWireContractTest {
             assertTrue(quest.target > 0)
             assertTrue(quest.difficulty in setOf("EASY", "MEDIUM", "HARD"))
         }
-        // The red dot counts exactly what the screen offers to collect.
+        // Cái chấm đỏ đếm đúng những gì màn hình mời nhận.
         assertEquals(
             day.quests.count { it.claimable } + day.chests.count { it.claimable },
             day.claimableCount,
@@ -89,7 +90,7 @@ class QuestWireContractTest {
         )
         assertEquals(25, quests.single().activityPoints)
 
-        // A frame from before the field existed must still decode, with nothing to show.
+        // Một frame từ thời trước khi trường đó tồn tại thì vẫn phải giải mã được, mà chẳng có gì để hiện.
         val older = """
             {"battle_id":"b","outcome":"WON","end_reason":"MONSTER_DOWN","your_hp_left":80,
              "monster_hp_left":0,"answers_given":9,"correct_count":9,"best_combo":9,

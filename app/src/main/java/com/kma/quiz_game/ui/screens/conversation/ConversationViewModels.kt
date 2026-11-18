@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The scenarios to practise, and opening a conversation on one. */
+/** Các tình huống để luyện, và việc mở một cuộc hội thoại trên một tình huống. */
 class ConversationTopicsViewModel(private val repository: ConversationRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConversationTopicsUiState())
@@ -39,7 +39,8 @@ class ConversationTopicsViewModel(private val repository: ConversationRepository
         if (it.isStarting) it else it.copy(selected = null, startErrorMessage = null)
     }
 
-    /** Every start counts against the learner's daily conversations, hence the brief in between. */
+    /** Mỗi lần bắt đầu đều bị tính vào hạn mức hội thoại hằng ngày của người học, nên mới có phần
+     * giới thiệu ở giữa. */
     fun start() {
         val scenario = _uiState.value.selected ?: return
         if (_uiState.value.isStarting) return
@@ -58,7 +59,7 @@ class ConversationTopicsViewModel(private val repository: ConversationRepository
     fun consumeStarted() = _uiState.update { it.copy(startedSessionId = null) }
 }
 
-/** The feedback on one finished conversation, and starting the same scenario again. */
+/** Phần nhận xét về một cuộc hội thoại đã xong, và việc bắt đầu lại cùng tình huống đó. */
 class ConversationFeedbackViewModel(
     private val sessionId: String,
     private val repository: ConversationRepository,
@@ -72,9 +73,9 @@ class ConversationFeedbackViewModel(
     }
 
     /**
-     * Feedback is stored with the conversation, so reading it back is free. A conversation without
-     * any yet is finished here instead -- that is safe to repeat, and the only way this screen is
-     * reached without feedback is a finish whose response was lost.
+     * Phần nhận xét được lưu cùng cuộc hội thoại, nên đọc lại nó thì miễn phí. Một cuộc hội thoại
+     * chưa có nhận xét nào thì được kết thúc ở đây -- việc đó lặp lại vẫn an toàn, và cách duy
+     * nhất tới được màn hình này mà không có nhận xét là một lần kết thúc bị mất phản hồi.
      */
     fun load() {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -110,13 +111,13 @@ class ConversationFeedbackViewModel(
     fun consumeStarted() = _uiState.update { it.copy(startedSessionId = null) }
 }
 
-/** Past conversations, newest first, a page at a time. */
+/** Các cuộc hội thoại đã qua, mới nhất trước, mỗi lần một trang. */
 class ConversationHistoryViewModel(private val repository: ConversationRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConversationHistoryUiState())
     val uiState: StateFlow<ConversationHistoryUiState> = _uiState.asStateFlow()
 
-    /** Called whenever the screen is shown, so a conversation just finished shows its score. */
+    /** Gọi mỗi khi màn hình được hiện ra, để một cuộc hội thoại vừa xong hiện được điểm của nó. */
     fun refresh() {
         _uiState.update { it.copy(isLoading = it.items.isEmpty(), errorMessage = null) }
         viewModelScope.launch {

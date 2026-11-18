@@ -45,11 +45,12 @@ import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.ShapeXl
 
 /**
- * Choosing the three skills a fight is played with.
+ * Chọn ba skill mà một trận đấu được chơi với.
  *
- * This is the screen that decides matches. Only an equipped skill can be cast, which makes the
- * build a decision taken *before* the fight rather than during it -- so the bar is shown at the
- * top, always visible, while the owned skills scroll underneath it.
+ * Đây là màn hình quyết định các match. Chỉ một skill đã trang bị mới niệm được, mà điều đó làm cho
+ * phần build thành một quyết định đưa ra *trước* trận đấu chứ không phải trong lúc đánh -- nên
+ * thanh skill được hiện ở trên cùng, lúc nào cũng thấy, trong khi các skill đang sở hữu thì cuộn
+ * bên dưới nó.
  */
 @Composable
 fun LoadoutScreen(
@@ -103,8 +104,8 @@ fun LoadoutScreen(
                     OwnedSkillRow(
                         node = node,
                         isSelected = node.id in state.selectedIds,
-                        // A full bar greys the rest rather than hiding them: the player needs to
-                        // see what they are choosing between, not just what is left.
+                        // Một thanh đã đầy thì làm xám phần còn lại chứ không ẩn chúng: người chơi
+                        // cần thấy họ đang chọn giữa những gì, không chỉ thấy còn lại những gì.
                         isBlocked = state.isFull && node.id !in state.selectedIds,
                         onClick = { viewModel.toggle(node) },
                     )

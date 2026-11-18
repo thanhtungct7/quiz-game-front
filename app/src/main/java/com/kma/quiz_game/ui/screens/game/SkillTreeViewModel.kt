@@ -20,11 +20,11 @@ data class SkillTreeUiState(
     val justUnlocked: String? = null,
 ) {
     /**
-     * Nodes banded by tier.
+     * Các nút chia dải theo bậc.
      *
-     * A tier is exactly how far down the tree a node sits, so banding by it lays the tree out
-     * top-to-bottom without needing to lay out edges: the parent of anything in band N is in band
-     * N-1, and each node names its own parent anyway.
+     * Một bậc đúng là độ sâu của một nút trong cây, nên chia dải theo nó sẽ dàn cây ra từ trên
+     * xuống mà không cần dàn các cạnh: nút cha của bất cứ thứ gì ở dải N thì ở dải N-1, và đằng
+     * nào mỗi nút cũng tự gọi tên nút cha của mình.
      */
     val tiers: List<Pair<Int, List<SkillNodeDto>>>
         get() = tree?.skills.orEmpty()
@@ -54,8 +54,8 @@ class SkillTreeViewModel(private val gameRepository: GameRepository) : ViewModel
     }
 
     /**
-     * Unlocking spends gold, so the whole tree is re-read afterwards rather than patched locally:
-     * one purchase can open several children at once, and guessing which ones would drift.
+     * Mở khoá thì tốn vàng, nên cả cây được đọc lại sau đó chứ không vá ở cục bộ: một lần mua có
+     * thể mở ra vài nút con một lúc, mà đoán xem là những nút nào thì sẽ trôi lệch.
      */
     fun unlock(node: SkillNodeDto) {
         if (!node.unlockable || node.owned) return

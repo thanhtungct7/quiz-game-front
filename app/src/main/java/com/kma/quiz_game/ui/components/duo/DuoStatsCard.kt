@@ -25,7 +25,7 @@ import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
 
-/** Elo and the W/L/D record behind it. A player who has never finished a match sits at 1000. */
+/** Elo và thành tích thắng/thua/hoà đứng sau nó. Người chơi chưa từng hoàn thành match nào thì ở mức 1000. */
 @Composable
 fun DuoStatsCard(stats: DuoStatsDto?, modifier: Modifier = Modifier) {
     Column(

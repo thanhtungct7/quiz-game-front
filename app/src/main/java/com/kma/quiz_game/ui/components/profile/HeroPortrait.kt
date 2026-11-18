@@ -24,33 +24,34 @@ import com.kma.quiz_game.ui.game.art.HeroClip
 import kotlin.math.roundToInt
 
 /**
- * The player's character, stood on a lit plinth, drawn from the same sprite page the arena fights
- * on.
+ * Nhân vật của người chơi, đứng trên một cái bệ được chiếu sáng, vẽ từ đúng trang sprite mà đấu
+ * trường dùng để đánh nhau.
  *
- * Compose rather than libGDX on purpose. The arena needs a GL surface because it animates two
- * fighters, projectiles and a parallax backdrop at once; a profile card needs one idle loop, and
- * paying for a [com.kma.quiz_game.ui.game.ArenaSurface] -- a fragment, a GL context and a second
- * render thread -- to get it would make opening a tab cost more than opening a fight.
+ * Dùng Compose chứ không libGDX, và đó là cố ý. Đấu trường cần một mặt GL vì nó dựng hoạt ảnh cho
+ * hai đấu sĩ, các đòn phóng và một phông nền parallax cùng lúc; một card profile thì cần một vòng
+ * lặp đứng im, mà trả giá bằng một [com.kma.quiz_game.ui.game.ArenaSurface] -- một fragment, một
+ * GL context và một luồng render thứ hai -- để có được nó sẽ làm việc mở một tab tốn kém hơn cả mở
+ * một trận đấu.
  *
- * Three things keep it sharp and cheap:
+ * Có ba thứ giữ cho nó vừa nét vừa nhẹ:
  *
- * - The page is decoded with `inScaled = false` and blitted with [FilterQuality.None], so an
- *   81x50 knight scaled to a card stays pixel art instead of turning into a blur.
- * - Only the knight is cropped out of the frame, not the frame. Every frame shares one box wide
- *   enough for a thrown sword, so centring the box would slide him sideways -- the same correction
- *   [HeroArt.bodyCentre] exists for in the arena.
- * - The frame counter is read *inside* the draw lambda. Advancing it invalidates the draw phase
- *   and nothing above it, so an idling knight does not recompose the card, the tab row or the
- *   scrolling list he sits in.
+ * - Trang hình được giải mã với `inScaled = false` và dán ra với [FilterQuality.None], nên một
+ *   hiệp sĩ 81x50 phóng lên bằng một cái card thì vẫn là pixel art chứ không nhoè đi.
+ * - Chỉ cắt riêng người hiệp sĩ ra khỏi khung, không cắt cả khung. Mọi frame dùng chung một cái
+ *   hộp rộng đủ cho một thanh kiếm phóng ra, nên canh giữa cái hộp sẽ làm anh ta trượt sang một
+ *   bên -- đúng phép hiệu chỉnh mà [HeroArt.bodyCentre] tồn tại để làm trong đấu trường.
+ * - Bộ đếm frame được đọc *bên trong* lambda vẽ. Tăng nó chỉ làm pha vẽ bị vô hiệu chứ không ảnh
+ *   hưởng gì ở trên nó, nên một hiệp sĩ đang đứng im không làm compose lại cái card, cái hàng tab
+ *   hay cái danh sách cuộn mà anh ta nằm trong.
  */
 @Composable
 fun HeroPortrait(
     modifier: Modifier = Modifier,
-    /** The lit half of "skin & glow" -- see [heroGlowFor]. */
+    /** Nửa "ánh sáng" của cặp "skin & vầng sáng" -- xem [heroGlowFor]. */
     glow: Color,
-    /** Which costume to draw them in. Null wears the default. */
+    /** Vẽ họ trong bộ trang phục nào. Null là mặc bộ mặc định. */
     skinCode: String? = null,
-    /** Which school to draw. Null draws the default one, as an account with no class yet has. */
+    /** Vẽ môn phái nào. Null thì vẽ cái mặc định, như một tài khoản chưa có class. */
     classCode: String? = null,
     animated: Boolean = true,
 ) {
@@ -74,14 +75,14 @@ fun HeroPortrait(
 
     Canvas(modifier = modifier) {
         drawPlinth(glow)
-        // Read here rather than in composition: this is what keeps the idle loop in the draw
-        // phase. See the class comment.
+        // Đọc ở đây chứ không phải trong lúc composition: đây chính là thứ giữ vòng lặp đứng im
+        // nằm trong pha vẽ. Xem comment của class.
         val index = frame.intValue
         if (sheet == null) drawSilhouette(glow) else drawHeroFrame(sheet, index, art)
     }
 }
 
-/** The pool of light he stands in, and the shadow he casts into it. */
+/** Vũng sáng anh ta đứng trong đó, và cái bóng anh ta đổ vào nó. */
 private fun DrawScope.drawPlinth(glow: Color) {
     val radius = size.minDimension * 0.62f
     drawCircle(
@@ -107,11 +108,11 @@ private fun DrawScope.drawPlinth(glow: Color) {
 }
 
 /**
- * One frame of the idle loop, cropped to the knight and stood on the ground line.
+ * Một frame của vòng lặp đứng im, cắt sát người hiệp sĩ và dựng đứng trên vạch mặt đất.
  *
- * The destination is sized from the crop's own aspect so he is never stretched, and rounded to
- * whole pixels: a sprite landing on a half pixel is exactly where nearest-neighbour scaling starts
- * to shimmer as the list scrolls.
+ * Đích vẽ được tính kích thước theo chính tỷ lệ của phần cắt nên anh ta không bao giờ bị kéo giãn,
+ * và được làm tròn về số pixel nguyên: một sprite rơi vào nửa pixel đúng là chỗ mà phép phóng
+ * nearest-neighbour bắt đầu lung linh khi danh sách cuộn.
  */
 private fun DrawScope.drawHeroFrame(sheet: ImageBitmap, frameIndex: Int, art: HeroArt) {
     val column = frameIndex % art.columns
@@ -124,7 +125,7 @@ private fun DrawScope.drawHeroFrame(sheet: ImageBitmap, frameIndex: Int, art: He
     val srcWidth = bodyWidth.roundToInt()
     val srcHeight = art.frameHeight
 
-    // Fit by height; the crop is taller than it is wide, so height is what runs out first.
+    // Khớp theo chiều cao; phần cắt cao hơn là rộng, nên chiều cao là thứ hết trước.
     val drawHeight = size.height * FIGURE_HEIGHT
     val drawWidth = drawHeight * srcWidth / srcHeight
     val left = (size.width - drawWidth) / 2f
@@ -141,10 +142,11 @@ private fun DrawScope.drawHeroFrame(sheet: ImageBitmap, frameIndex: Int, art: He
 }
 
 /**
- * What is drawn when the sprite page cannot be read.
+ * Thứ được vẽ ra khi không đọc được trang sprite.
  *
- * The arena has the same rule for a monster whose art is missing: a card with a blank stage would
- * read as a broken screen, where a silhouette reads as a character whose portrait has not loaded.
+ * Đấu trường cũng có đúng cái luật này cho một monster thiếu hình vẽ: một card với sân khấu trống
+ * trơn sẽ đọc ra như một màn hình bị lỗi, còn một cái bóng người thì đọc ra như một nhân vật mà
+ * chân dung chưa tải xong.
  */
 private fun DrawScope.drawSilhouette(glow: Color) {
     val body = glow.copy(alpha = 0.45f)
@@ -163,24 +165,24 @@ private fun DrawScope.drawSilhouette(glow: Color) {
 }
 
 /**
- * The sprite page, decoded once per process.
+ * Trang sprite, giải mã một lần cho mỗi tiến trình.
  *
- * Held for the life of the app rather than the composition: it is 12KB, and re-decoding it every
- * time the profile tab is opened would put a file read on the frame that opens it.
+ * Giữ suốt đời app chứ không phải suốt một lần composition: nó nặng 12KB, và giải mã lại nó mỗi
+ * lần mở tab profile sẽ đặt một lần đọc file lên đúng cái frame mở tab đó.
  */
 private object HeroSheet {
-    // One entry per skin rather than one page: a leaderboard draws several players at once and
-    // they need not be wearing the same thing. There are seven pages in total, each a few KB.
+    // Mỗi skin một mục chứ không phải một trang duy nhất: một bảng xếp hạng vẽ nhiều người chơi
+    // cùng lúc và họ không nhất thiết mặc cùng một thứ. Tổng cộng có bảy trang, mỗi trang vài KB.
     private val cached = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
 
     fun load(context: Context, page: String): ImageBitmap? {
         cached[page]?.let { return it }
-        // A missing or unreadable asset is not worth a crash on a profile screen; the caller
-        // falls back to a silhouette.
+        // Một asset thiếu hoặc không đọc được thì chẳng đáng một lần sập trên màn hình profile;
+        // phía gọi sẽ lùi về một cái bóng người.
         val decoded = runCatching {
             context.assets.open(page).use { stream ->
-                // inScaled = false: the page is a pixel-art atlas, and letting the density
-                // machinery resample it would defeat the point of drawing it unfiltered.
+                // inScaled = false: trang hình là một atlas pixel-art, và để cho bộ máy mật độ
+                // điểm ảnh lấy mẫu lại nó thì sẽ phá đúng cái lý do ta vẽ nó mà không lọc.
                 BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inScaled = false })
             }
         }.getOrNull() ?: return null
@@ -190,10 +192,11 @@ private object HeroSheet {
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
 
-/** Where the knight's feet are, as a fraction of the portrait's height. */
+/** Chân của hiệp sĩ nằm ở đâu, tính theo tỷ lệ chiều cao của bức chân dung. */
 private const val GROUND_Y = 0.86f
 
-/** How much of the portrait he fills. The rest is headroom, so the glow reads as a stage. */
+/** Anh ta chiếm bao nhiêu phần bức chân dung. Phần còn lại là khoảng trống trên đầu, để vầng sáng
+ * đọc ra như một sân khấu. */
 private const val FIGURE_HEIGHT = 0.72f
 
 private const val SHADOW_HALF_WIDTH = 0.17f

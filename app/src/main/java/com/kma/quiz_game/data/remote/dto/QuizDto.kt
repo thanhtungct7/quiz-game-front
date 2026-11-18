@@ -3,11 +3,11 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * One submitted answer, in whichever of the two shapes the challenge takes.
+ * Một câu trả lời đã nộp, ở dạng nào trong hai dạng mà challenge nhận.
  *
- * SELECT/ASSIST challenges send [selectedOptionId]. An ORDER challenge ("ghép câu") sends
- * [selectedOptionIds] -- every word tile, in the order the learner laid them down. Exactly one of
- * the two is ever set; the other is dropped from the payload by `explicitNulls = false`.
+ * Challenge SELECT/ASSIST thì gửi [selectedOptionId]. Challenge ORDER ("ghép câu") thì gửi
+ * [selectedOptionIds] -- mọi ô từ, theo thứ tự người học đã xếp xuống. Luôn chỉ đúng một trong hai
+ * được đặt; cái còn lại bị `explicitNulls = false` bỏ khỏi payload.
  */
 @Serializable
 data class AnswerCheckRequest(
@@ -16,10 +16,11 @@ data class AnswerCheckRequest(
 )
 
 /**
- * The graded answer.
+ * Câu trả lời đã được chấm.
  *
- * [correctOptionIds] is a set for single-choice challenges but a *sequence* for ORDER ones -- the
- * tiles in the order that spells the right sentence, so a wrong answer can be shown its solution.
+ * [correctOptionIds] là một tập hợp với challenge chọn một, nhưng là một *trình tự* với challenge
+ * ORDER -- các ô theo thứ tự viết nên câu đúng, để một câu trả lời sai có thể được chỉ cho thấy
+ * đáp án của nó.
  */
 @Serializable
 data class AnswerCheckResult(

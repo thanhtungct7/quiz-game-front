@@ -10,18 +10,18 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * The REST half of 1v1 PvP -- history, stats and the leaderboard. Playing a match happens over
- * [com.kma.quiz_game.data.remote.DuoSocket] instead. Every endpoint here needs a bearer token.
+ * Nửa REST của phần PvP 1v1 -- lịch sử, thống kê và bảng xếp hạng. Còn việc chơi một match thì
+ * diễn ra qua [com.kma.quiz_game.data.remote.DuoSocket]. Mọi endpoint ở đây đều cần bearer token.
  */
 interface DuoApi {
-    /** Your own match history, newest first, already told from your side. */
+    /** Lịch sử match của chính bạn, mới nhất trước, đã được kể từ phía bạn. */
     @GET("duo/matches")
     suspend fun listMatches(
         @Query("limit") limit: Int? = null,
         @Query("offset") offset: Int? = null,
     ): List<DuoMatchSummaryDto>
 
-    /** 403 if you did not play in the match. */
+    /** 403 nếu bạn không có chơi trong match đó. */
     @GET("duo/matches/{matchId}")
     suspend fun getMatch(@Path("matchId") matchId: String): DuoMatchDetailDto
 
@@ -29,10 +29,10 @@ interface DuoApi {
     suspend fun getMyStats(): DuoStatsDto
 
     /**
-     * Only players with at least one finished match appear, ordered by rating then wins.
+     * Chỉ những người chơi có ít nhất một match đã xong mới xuất hiện, sắp theo rating rồi tới số thắng.
      *
-     * [season] is `current` (the ladder that resets, the server's default) or `all_time` (the
-     * rating that never does). Passing null takes the server's default rather than guessing one.
+     * [season] là `current` (bảng xếp hạng có reset, mặc định của server) hoặc `all_time` (rating
+     * không bao giờ reset). Truyền null là lấy mặc định của server thay vì tự đoán một giá trị.
      */
     @GET("duo/leaderboard")
     suspend fun getLeaderboard(
@@ -40,7 +40,7 @@ interface DuoApi {
         @Query("season") season: String? = null,
     ): DuoLeaderboardDto
 
-    /** Reads the in-memory room registry -- 404 once the room is gone or the match has started. */
+    /** Đọc sổ phòng nằm trong bộ nhớ -- 404 khi phòng đã mất hoặc match đã bắt đầu. */
     @GET("duo/rooms/{roomCode}")
     suspend fun previewRoom(@Path("roomCode") roomCode: String): DuoRoomPreviewDto
 }

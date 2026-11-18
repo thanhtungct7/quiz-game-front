@@ -3,12 +3,12 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire types for the `quests` endpoints: today's four daily quests and the three activity chests
- * their points open.
+ * Các kiểu dữ liệu trên đường truyền của các endpoint `quests`: bốn nhiệm vụ hằng ngày của hôm nay
+ * và ba hòm hoạt động mà điểm của chúng mở ra.
  *
- * `questType`, `difficulty` and `tier` stay raw strings for the reason [GameProfileDto]'s catalog
- * values do: the server adds a kind of quest with a row in its catalog, and a new row must not
- * break decoding in an app that has not heard of it yet.
+ * `questType`, `difficulty` và `tier` vẫn để chuỗi thô vì cùng cái lý do của các giá trị danh mục
+ * ở [GameProfileDto]: server thêm một loại nhiệm vụ bằng một dòng trong danh mục của nó, và một
+ * dòng mới không được làm hỏng việc giải mã trong một app còn chưa nghe nói về nó.
  */
 
 @Serializable
@@ -17,7 +17,7 @@ data class DailyQuestDto(
     val code: String,
     val questType: String,
     val difficulty: String,
-    /** Ready to show, target included: "Trả lời đúng 15 câu". */
+    /** Sẵn sàng để hiện, đã gồm cả chỉ tiêu: "Trả lời đúng 15 câu". */
     val title: String,
     val progress: Int,
     val target: Int,
@@ -39,7 +39,7 @@ data class ActivityChestDto(
     val milestone: Int,
     val rewardGold: Int,
     val rewardExp: Int,
-    /** The gold chest also rolls one item from the loot table. */
+    /** Hòm vàng còn quay thêm một vật phẩm từ bảng rơi đồ. */
     val rollsItem: Boolean = false,
     val reached: Boolean,
     val claimed: Boolean,
@@ -49,15 +49,15 @@ data class ActivityChestDto(
 
 @Serializable
 data class DailyQuestsDto(
-    /** The learner's calendar day (Vietnam time) the set belongs to, `YYYY-MM-DD`. */
+    /** Ngày theo lịch của người học (giờ Việt Nam) mà bộ nhiệm vụ này thuộc về, `YYYY-MM-DD`. */
     val questDate: String,
-    /** When the set expires, ISO-8601 UTC: the next local midnight. */
+    /** Khi nào bộ nhiệm vụ hết hạn, ISO-8601 UTC: nửa đêm giờ địa phương kế tiếp. */
     val resetsAt: String,
     val activityPoints: Int,
     val maxActivityPoints: Int,
     val quests: List<DailyQuestDto> = emptyList(),
     val chests: List<ActivityChestDto> = emptyList(),
-    /** Finished quests and reached chests not collected yet -- the red dot on the way in. */
+    /** Nhiệm vụ đã xong và hòm đã tới mốc mà chưa nhận -- cái chấm đỏ ở đường vào. */
     val claimableCount: Int = 0,
 ) {
     val questsDone: Int get() = quests.count { it.completed }
@@ -97,14 +97,14 @@ data class QuestRewardDto(
     val loot: QuestLootDto? = null,
 )
 
-/** What a claim paid, and the day as it stands afterwards -- so nothing is left to re-fetch. */
+/** Một lần nhận thưởng đã trả những gì, và ngày hôm đó ra sao sau khi nhận -- nên không còn gì phải tải lại. */
 @Serializable
 data class QuestClaimDto(
     val reward: QuestRewardDto,
     val quests: DailyQuestsDto,
 )
 
-/** A quest the battle or match just played finished, as its result screen names it. */
+/** Một nhiệm vụ mà battle hoặc match vừa chơi đã làm xong, với cái tên mà màn hình kết quả gọi nó. */
 @Serializable
 data class QuestCompletedDto(
     val id: String,

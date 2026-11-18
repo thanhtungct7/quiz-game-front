@@ -2,11 +2,11 @@ package com.kma.quiz_game.ui.components.game
 
 import com.kma.quiz_game.data.remote.dto.SkillEffect
 
-// What the two screens that name a skill call its effect: the loadout bar in a fight and
-// the skill tree. The skill dock these once lived beside was dropped when both game modes
-// moved to their own HUDs.
+// Cách mà hai màn hình có gọi tên một skill gọi hiệu ứng của nó: thanh loadout trong một trận đấu
+// và cây skill. Cái thanh skill mà chúng từng nằm cạnh đã bị bỏ khi cả hai chế độ chơi chuyển
+// sang HUD riêng của mình.
 
-/** One glyph per effect, so a bar of three is readable without reading. */
+/** Mỗi hiệu ứng một ký tự hình, nên một thanh ba cái thì đọc được mà không cần đọc chữ. */
 fun effectSymbol(effect: String): String = when (effect) {
     SkillEffect.DOUBLE_DAMAGE -> "⚡"
     SkillEffect.DAMAGE_REDUCTION -> "🛡"
@@ -20,11 +20,11 @@ fun effectSymbol(effect: String): String = when (effect) {
 }
 
 /**
- * What an effect does, in one clause.
+ * Một hiệu ứng làm gì, trong một mệnh đề.
  *
- * The magnitude is deliberately absent: it is read against the effect (percent, thousandths,
- * health, seconds) and the loadout payload does not carry it, so a number here would be guesswork.
- * The skill tree screen, which does have it, is where exact numbers belong.
+ * Độ lớn thì cố ý vắng mặt: nó được đọc tuỳ theo hiệu ứng (phần trăm, phần nghìn, máu, giây) mà
+ * payload loadout lại không mang nó theo, nên một con số ở đây sẽ là phỏng đoán. Màn hình cây
+ * skill, nơi thực sự có nó, mới là chỗ của những con số chính xác.
  */
 fun effectDescription(effect: String): String = when (effect) {
     SkillEffect.DOUBLE_DAMAGE -> "tăng mạnh sát thương đòn tới"

@@ -42,11 +42,11 @@ import com.kma.quiz_game.ui.theme.ShapeFull
 enum class LessonNodeStatus { LOCKED, ACTIVE, COMPLETE }
 
 /**
- * One gate on the path.
+ * Một cửa ải trên lộ trình.
  *
- * [monsterArtCode] comes from `GET /battles/courses/{id}/monsters` -- one request for the whole
- * map -- and is null until it arrives, or when the catalog has no monster for this gate. The node
- * still draws in that case: a missing monster must never cost the player their way into a lesson.
+ * [monsterArtCode] đến từ `GET /battles/courses/{id}/monsters` -- một request cho cả bản đồ -- và
+ * là null cho tới khi nó về, hoặc khi danh mục không có monster nào cho cửa ải này. Nút vẫn vẽ ra
+ * trong trường hợp đó: một monster bị thiếu không bao giờ được làm người chơi mất đường vào một lesson.
  */
 data class LessonPathItem(
     val id: String,
@@ -54,11 +54,11 @@ data class LessonPathItem(
     val status: LessonNodeStatus,
     val monsterArtCode: String? = null,
     val isBoss: Boolean = false,
-    /** True once this gate's monster has been beaten at least once. */
+    /** True khi monster của cửa ải này đã bị hạ ít nhất một lần. */
     val cleared: Boolean = false,
 )
 
-/** Zig-zag lesson path: a cycle of 8 horizontal offsets, alternating left/right. */
+/** Lộ trình lesson hình zic-zắc: một chu kỳ 8 độ lệch ngang, so le trái/phải. */
 private val CYCLE_OFFSETS_DP = listOf(0, 40, 64, 40, 0, -40, -64, -40)
 
 @Composable
@@ -98,8 +98,8 @@ fun LessonNode(
 ) {
     val size = if (isBoss) 76.dp else 64.dp
     val interactionSource = remember { MutableInteractionSource() }
-    // A monster sits on a plain disc with a green ring rather than on solid green: some of the art
-    // is green itself (the slime is 🟢), and on a green disc it simply disappeared.
+    // Monster ngồi trên một cái đĩa trơn có vành xanh chứ không phải trên nền xanh đặc: một số
+    // hình vẽ vốn đã xanh (con slime là 🟢), và trên một cái đĩa xanh thì nó biến mất luôn.
     val showsMonster = status != LessonNodeStatus.LOCKED && monsterArtCode != null
     val pulse = if (status == LessonNodeStatus.ACTIVE) rememberPulse() else null
     Box(contentAlignment = Alignment.TopCenter, modifier = modifier) {
@@ -117,7 +117,7 @@ fun LessonNode(
                 .size(size)
                 .clip(ShapeFull)
                 .background(if (showsMonster) MaterialTheme.colorScheme.surface else nodeBackground(status))
-                // Skipped rather than drawn at 0.dp: a zero-width border still paints a hairline.
+                // Bỏ qua chứ không vẽ ở 0.dp: một đường viền rộng bằng không vẫn tô ra một sợi chỉ.
                 .then(
                     nodeBorderWidth(status, showsMonster).let { width ->
                         if (width > 0.dp) {
@@ -140,8 +140,8 @@ fun LessonNode(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                // A locked gate keeps its padlock: showing which monster waits behind a gate the
-                // player cannot open yet would only be a tease.
+                // Một cửa ải bị khoá thì giữ cái ổ khoá của nó: cho thấy monster nào đang chờ sau
+                // một cánh cửa người chơi còn chưa mở được thì chỉ là trêu ngươi.
                 status == LessonNodeStatus.LOCKED ->
                     Icon(
                         Icons.Filled.Lock,
@@ -163,7 +163,8 @@ fun LessonNode(
             }
         }
 
-        // A gate whose monster is down keeps its tick, over the monster rather than instead of it.
+        // Một cửa ải mà monster đã gục thì giữ dấu tích của nó, vẽ chồng lên monster chứ không
+        // phải vẽ thay cho nó.
         if (cleared && status != LessonNodeStatus.LOCKED) {
             Icon(
                 Icons.Filled.Check,
@@ -180,7 +181,8 @@ fun LessonNode(
     }
 }
 
-/** The gate to play next breathes, so it reads as the one to tap without a label on every node. */
+/** Cửa ải đáng chơi kế tiếp thì phập phồng, nên nó đọc ra là cái đáng bấm mà không cần dán nhãn
+ * lên mọi nút. */
 @Composable
 private fun rememberPulse(): State<Float> =
     rememberInfiniteTransition(label = "activeNode").animateFloat(
@@ -199,8 +201,8 @@ private fun StartTooltip(modifier: Modifier = Modifier) {
             .border(width = 2.dp, color = MaterialTheme.colorScheme.outline, shape = ShapeFull)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        // `primary` rather than Green600: the pill now takes its background from the theme, and
-        // the same token has to stay legible on the light one and the dark one.
+        // Dùng `primary` chứ không phải Green600: cái viên thuốc này giờ lấy nền từ theme, và cùng
+        // một token đó phải đọc được trên cả theme sáng lẫn theme tối.
         Text(
             text = "BẮT ĐẦU",
             style = MaterialTheme.typography.labelMedium,
@@ -210,12 +212,12 @@ private fun StartTooltip(modifier: Modifier = Modifier) {
 }
 
 /**
- * A locked gate reads from the theme rather than from a fixed light grey.
+ * Một cửa ải bị khoá thì đọc màu từ theme chứ không từ một màu xám sáng cố định.
  *
- * `Neutral200` is a *light* grey: on the dark path every locked node came out as the brightest
- * thing on the screen, which is the opposite of what "locked" should look like. The two open
- * states keep the brand green in both themes -- that is the path's signature, and it is legible
- * on either background.
+ * `Neutral200` là một màu xám *sáng*: trên lộ trình tối thì mọi nút bị khoá hoá ra lại là thứ sáng
+ * nhất trên màn hình, trái ngược hoàn toàn với dáng vẻ của "bị khoá". Hai trạng thái đã mở thì giữ
+ * màu xanh thương hiệu ở cả hai theme -- đó là dấu ấn của lộ trình, và nó đọc được trên nền nào
+ * cũng vậy.
  */
 @Composable
 private fun nodeBackground(status: LessonNodeStatus): Color = when (status) {

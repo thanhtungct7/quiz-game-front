@@ -24,6 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "quiz_game"
 include(":app")
-include(":product")
 include(":product:core")
-include(":build-logic")

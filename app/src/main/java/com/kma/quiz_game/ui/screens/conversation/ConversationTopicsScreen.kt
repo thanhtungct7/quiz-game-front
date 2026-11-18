@@ -37,7 +37,7 @@ import com.kma.quiz_game.data.remote.dto.ScenarioDto
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 
-/** The everyday situations to practise a conversation in, grouped by what they are about. */
+/** Các tình huống thường ngày để luyện hội thoại trong đó, nhóm theo chủ đề. */
 @Composable
 fun ConversationTopicsScreen(
     onBack: () -> Unit,
@@ -154,7 +154,7 @@ internal fun LevelChip(label: String) {
     }
 }
 
-/** What the conversation will be, before it starts and counts against today's allowance. */
+/** Cuộc hội thoại sẽ là gì, trước khi nó bắt đầu và bị tính vào hạn mức hôm nay. */
 @Composable
 private fun ScenarioBriefDialog(
     scenario: ScenarioDto,
@@ -192,7 +192,7 @@ private fun ScenarioBriefDialog(
     )
 }
 
-/** The scene, the two roles, the goal and a few phrases to lean on. Shared with the chat screen. */
+/** Bối cảnh, hai vai, mục tiêu và một vài câu để dựa vào. Dùng chung với màn hình chat. */
 @Composable
 internal fun ScenarioBrief(scenario: ScenarioDto) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

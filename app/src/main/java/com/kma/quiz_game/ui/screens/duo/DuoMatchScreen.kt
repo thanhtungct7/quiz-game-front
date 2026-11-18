@@ -64,20 +64,20 @@ import com.kma.quiz_game.ui.screens.battle.BattleTheme
 import kotlinx.coroutines.delay
 
 /**
- * Two players, one deck each, fought in real time.
+ * Hai người chơi, mỗi người một bộ câu hỏi, đánh nhau trong thời gian thực.
  *
- * The same two layers as a lesson battle. The stage in the upper band is libGDX and redraws at
- * sixty frames a second -- the backdrop, both knights, the damage numbers -- and everything under
- * it is Compose: the question, the options, the bars, the skills. The only difference is who
- * stands on the right: a second knight rather than a monster.
+ * Vẫn hai lớp như một battle trong bài học. Cái sân khấu ở dải trên là libGDX và vẽ lại ở sáu mươi
+ * frame mỗi giây -- phông nền, cả hai hiệp sĩ, các con số sát thương -- còn mọi thứ bên dưới nó là
+ * Compose: câu hỏi, các option, các thanh, các skill. Khác biệt duy nhất là ai đứng bên phải: một
+ * hiệp sĩ thứ hai chứ không phải một monster.
  *
- * Nobody waits for anybody. Tapping an option submits immediately, the answer is graded on the
- * spot, and the next question follows after a beat -- while the opponent works through their own
- * deck at their own pace. A correct answer lands its blow the instant it is given, which is why
- * the arena and not the panel is where a match is actually watched.
+ * Không ai chờ ai. Bấm một option là nộp ngay, câu trả lời được chấm tại chỗ, và câu kế tiếp tới
+ * sau một nhịp -- trong lúc đối thủ đi qua bộ câu hỏi của riêng họ theo nhịp của riêng họ. Một câu
+ * trả lời đúng giáng cú đánh của nó ngay lúc được đưa ra, và đó là lý do đấu trường mới là nơi một
+ * match thực sự được xem, không phải cái panel.
  *
- * Being wrong costs no health. It costs the combo, a second and a half of tempo, and the question
- * itself, which goes to the back of the deck to be met again.
+ * Trả lời sai không mất máu. Nó làm mất combo, mất một giây rưỡi tempo, và mất chính câu hỏi đó --
+ * câu hỏi sẽ về cuối bộ để gặp lại.
  */
 @Composable
 fun DuoMatchScreen(
@@ -94,14 +94,14 @@ fun DuoMatchScreen(
 
     LaunchedEffect(session.phase) {
         when (session.phase) {
-            // A knockout lands while the arena is still showing it. Leaving for the result the
-            // instant the frame arrives cuts the blow that won the match; one beat is enough to
-            // see the bar hit zero.
+            // Một cú hạ đối thủ giáng xuống trong lúc đấu trường còn đang hiện nó ra. Đi sang màn
+            // kết quả ngay khi frame đó tới sẽ cắt mất cú đánh thắng cả match; một nhịp là đủ để
+            // thấy cái thanh về không.
             DuoPhase.FINISHED -> {
                 delay(RESULT_HANDOVER_MILLIS)
                 onFinished()
             }
-            // Back to the lobby: the room was left, or the queue was cancelled from elsewhere.
+            // Về lại phòng chờ: phòng đã bị rời, hoặc hàng đợi đã bị huỷ từ chỗ khác.
             DuoPhase.IDLE, DuoPhase.QUEUEING, DuoPhase.ROOM_WAITING -> onLeft()
             else -> Unit
         }
@@ -132,7 +132,7 @@ fun DuoMatchScreen(
                 impactDelayMillis = IMPACT_DELAY_MS,
             )
 
-            // The stage. Nothing is drawn over it except what the last cast did.
+            // Cái sân khấu. Không gì được vẽ chồng lên nó ngoài việc lần niệm vừa rồi đã làm gì.
             Box(modifier = Modifier.height(stageHeight).fillMaxWidth()) {
                 ArenaSurface(bridge = viewModel.arena, modifier = Modifier.fillMaxSize())
                 CastFeed(
@@ -179,17 +179,17 @@ fun DuoMatchScreen(
                 BattleSkillDock(
                     slots = state.loadout,
                     mana = session.mana,
-                    // A skill is not tied to a question: raising a shield while reading the last
-                    // explanation is exactly when it is worth the mana.
+                    // Một skill không gắn với một câu hỏi: dựng một lá khiên trong lúc đọc phần
+                    // giải thích vừa rồi đúng là lúc nó xứng với số mana đó.
                     canCast = session.phase == DuoPhase.FIGHTING && serverNow >= session.stunnedUntil,
                     usedCodes = state.rechargingCodes(serverNow),
                     onCast = viewModel::castSkill,
-                    // Duels stay pedagogical: only the three knowledge lifelines are castable here,
-                    // see duo-game-back/android.md §6.3.
+                    // Các trận đấu giữ tính học tập: chỉ ba trợ lực tri thức mới niệm được ở đây,
+                    // xem duo-game-back/android.md §6.3.
                     isPvp = true,
                 )
-                // The one place a player learns the skill bar exists at all, so it opens the
-                // loadout *over* the match rather than making them leave it.
+                // Chỗ duy nhất một người chơi biết được rằng thanh skill tồn tại, nên nó mở
+                // loadout *chồng lên* match thay vì buộc họ rời match.
                 if (state.loadout.isEmpty()) {
                     Text(
                         text = "Trang bị kỹ năng",
@@ -225,12 +225,12 @@ fun DuoMatchScreen(
 }
 
 /**
- * A coarse clock for the HUD.
+ * Một cái đồng hồ thô cho HUD.
  *
- * Ten times a second, not once a frame: the only things on this side that move with time are the
- * match countdown, a greyed-out skill button and a lockout hint, and recomposing the option grid
- * at 60 Hz to animate them would be a waste. Everything that genuinely has to be smooth is drawn
- * by the arena on the GL thread, off this clock entirely.
+ * Mười lần mỗi giây, không phải mỗi frame một lần: ở phía này, những thứ duy nhất dịch chuyển theo
+ * thời gian là đồng hồ đếm ngược của match, một cái nút skill bị xám đi và một dòng gợi ý về thời
+ * gian khoá, mà compose lại cái lưới option ở 60 Hz để dựng hoạt ảnh cho chúng thì chỉ là phí. Mọi
+ * thứ thực sự buộc phải mượt đều do đấu trường vẽ trên luồng GL, hoàn toàn ngoài cái đồng hồ này.
  */
 @Composable
 private fun rememberHudClock(): Long {
@@ -270,7 +270,7 @@ private fun TopBar(session: DuoSession, onExit: () -> Unit, onChat: () -> Unit) 
     }
 }
 
-/** Mana and combo: one thin line, because neither is worth a row of its own. */
+/** Mana và combo: một dòng mảnh duy nhất, vì chẳng cái nào đáng một hàng riêng. */
 @Composable
 private fun ResourceStrip(session: DuoSession) {
     Row(
@@ -299,7 +299,7 @@ private fun ResourceStrip(session: DuoSession) {
 @Composable
 private fun StatusBanners(session: DuoSession, serverNowMs: Long) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        // Losing the socket mid-match is survivable: the server holds the seat for 30 seconds.
+        // Mất socket giữa match thì vẫn sống được: server giữ chỗ trong 30 giây.
         if (session.connection == ConnectionState.RECONNECTING) {
             Banner("Mất kết nối. Đang vào lại trận…", BattleTheme.Ember)
         }
@@ -309,7 +309,7 @@ private fun StatusBanners(session: DuoSession, serverNowMs: Long) {
                 BattleTheme.Ember,
             )
         }
-        // Worth saying plainly: a question coming round a second time is the rule, not a bug.
+        // Đáng nói thẳng ra: một câu hỏi đến lượt lần thứ hai là luật chơi, không phải một lỗi.
         if (session.questionRetry && session.hasQuestion && serverNowMs >= session.stunnedUntil) {
             Banner("Câu này bạn từng trả lời sai — làm lại nào.", BattleTheme.Gold)
         }
@@ -317,10 +317,11 @@ private fun StatusBanners(session: DuoSession, serverNowMs: Long) {
 }
 
 /**
- * What was cast, both sides.
+ * Những gì đã được niệm, cả hai phía.
  *
- * The opponent's casts matter as much as our own: mana vanishing or a question arriving late with
- * no explanation reads as a bug, and this line is the explanation.
+ * Các lần niệm của đối thủ quan trọng không kém của chính ta: mana biến mất hay một câu hỏi tới
+ * muộn mà chẳng có lời giải thích nào thì đọc ra như một lỗi, và cái dòng này chính là lời giải
+ * thích đó.
  */
 @Composable
 private fun CastFeed(session: DuoSession, modifier: Modifier = Modifier) {
@@ -370,11 +371,11 @@ private fun WaitingForMatch(session: DuoSession) {
 }
 
 /**
- * A stun takes the whole answer area, not a line of text.
+ * Một cú choáng chiếm cả vùng trả lời, không phải một dòng chữ.
  *
- * Five correct answers in a row freeze the opponent for a few seconds: they cannot answer and
- * cannot cast, while their own clock keeps running. Leaving the options on screen but inert would
- * read as a frozen app -- those seconds are genuinely not theirs, and the screen should say so.
+ * Năm câu trả lời đúng liên tiếp làm đối thủ đóng băng vài giây: họ không trả lời được và không
+ * niệm được, trong khi đồng hồ của chính họ thì vẫn chạy. Để các option trên màn hình mà trơ ra sẽ
+ * đọc ra như một app bị treo -- những giây đó thực sự không phải của họ, và màn hình nên nói thế.
  */
 @Composable
 private fun StunnedPanel() {
@@ -402,11 +403,11 @@ private fun StunnedPanel() {
 }
 
 /**
- * The beat between two questions.
+ * Cái nhịp giữa hai câu hỏi.
  *
- * Shows the last answer's explanation rather than a spinner, because that beat is exactly as long
- * as the server's lockout and the opponent is still answering through it -- there is nothing to
- * wait for, only something to read.
+ * Hiện phần giải thích của câu trả lời vừa rồi chứ không hiện một vòng xoay, vì cái nhịp đó dài
+ * đúng bằng thời gian khoá của server và đối thủ thì vẫn đang trả lời xuyên qua nó -- chẳng có gì
+ * để chờ, chỉ có một thứ để đọc.
  */
 @Composable
 private fun BetweenQuestions(session: DuoSession) {
@@ -440,8 +441,8 @@ private fun QuestionBody(
     question: ChallengeDto,
     onSelect: (String) -> Unit,
 ) {
-    // An answer typed into a dead socket is an answer the server never times, so the options lock
-    // until the connection is actually back.
+    // Một câu trả lời gõ vào một socket đã chết là một câu trả lời server không bao giờ tính giờ,
+    // nên các option bị khoá cho tới khi kết nối thực sự trở lại.
     val enabled = session.hasQuestion &&
         !session.hasAnswered &&
         session.connection == ConnectionState.CONNECTED
@@ -518,10 +519,10 @@ private fun QuestionBody(
 }
 
 /**
- * The prompt for an ASSIST challenge.
+ * Phần đề cho một challenge ASSIST.
  *
- * A local copy of the shared bubble rather than the shared one itself: that one is drawn by the
- * lesson screen in the light theme, and a match is fought in stone.
+ * Là một bản sao cục bộ của bong bóng thoại dùng chung chứ không phải chính nó: cái kia được màn
+ * hình lesson vẽ trong theme sáng, còn một match thì được đánh trong đá.
  */
 @Composable
 private fun QuestionBubble(question: String) {
@@ -545,7 +546,7 @@ private fun QuestionBubble(question: String) {
     }
 }
 
-/** What the answer did, plus the explanation the server reveals with it. */
+/** Câu trả lời đã làm được gì, cộng với phần giải thích mà server hé lộ kèm theo. */
 @Composable
 private fun AnswerReveal(session: DuoSession) {
     val result = session.answerResult ?: return
@@ -573,8 +574,8 @@ private fun AnswerReveal(session: DuoSession) {
                 fontWeight = FontWeight.Bold,
             )
         } else {
-            // Deliberately not "bạn trúng đòn": a wrong answer takes no health. What it costs is
-            // the chain, a beat of tempo, and the question, which comes back at the end.
+            // Cố ý không viết "bạn trúng đòn": một câu trả lời sai không lấy máu. Cái nó lấy là
+            // chuỗi combo, một nhịp tempo, và chính câu hỏi -- câu hỏi sẽ quay lại ở cuối.
             Text(
                 text = "Sai rồi — mất chuỗi, câu này sẽ quay lại cuối bộ.",
                 style = MaterialTheme.typography.titleMedium,
@@ -593,7 +594,8 @@ private fun AnswerReveal(session: DuoSession) {
     }
 }
 
-/** Options stay neutral until `answer.result` arrives -- `question.push` never carries the key. */
+/** Các option giữ trung tính cho tới khi `answer.result` tới -- `question.push` không bao giờ mang
+ * theo đáp án. */
 private fun optionState(optionId: String, session: DuoSession): ChallengeOptionState {
     val result = session.answerResult
     if (result == null || session.hasQuestion) {
@@ -610,11 +612,11 @@ private fun optionState(optionId: String, session: DuoSession): ChallengeOptionS
     }
 }
 
-/** The score, which no longer decides anything on its own but is still worth a glance. */
+/** Tỷ số, thứ không còn tự mình quyết định điều gì nữa nhưng vẫn đáng một cái nhìn. */
 private fun scoreLabel(session: DuoSession): String =
     if (session.deckSize <= 0) "—" else "${session.myScore} — ${session.opponentScore}"
 
-/** How long the match has before health decides it. Blank until the server has said. */
+/** Match còn bao lâu trước khi máu phân định nó. Để trống cho tới khi server nói. */
 private fun clockLabel(session: DuoSession, localNowMs: Long): String {
     val remaining = session.matchRemainingMs(localNowMs)
     if (session.deadlineAt <= 0) return "—"
@@ -622,11 +624,11 @@ private fun clockLabel(session: DuoSession, localNowMs: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Long enough to watch the final blow land, short enough not to feel like a stall. */
+/** Đủ dài để xem cú đánh cuối giáng xuống, đủ ngắn để không cảm thấy như bị treo. */
 private const val RESULT_HANDOVER_MILLIS = 800L
 
-/** The stage takes a third of the screen; the question panel gets the rest. */
+/** Cái sân khấu lấy một phần ba màn hình; panel câu hỏi được phần còn lại. */
 private const val STAGE_FRACTION = 1f / 3f
 private const val HUD_TICK_MS = 100L
-/** Matches the arena's lunge-advance time, so a bar drains at the moment the blow lands. */
+/** Khớp với thời gian lao tới của đấu trường, nên một cái thanh vơi đi đúng lúc cú đánh giáng xuống. */
 private const val IMPACT_DELAY_MS = 180

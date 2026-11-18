@@ -38,33 +38,34 @@ import kotlinx.serialization.json.put
 enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING }
 
 /**
- * The mana ceiling, from `app/services/game/combat.py`.
+ * Trần mana, lấy từ `app/services/game/combat.py`.
  *
- * Duplicated here only to draw a bar as a fraction: every mana number that matters is computed on
- * the server and arrives on the wire, and nothing the client does is gated on this value.
+ * Nhân đôi ở đây chỉ để vẽ một cái thanh dưới dạng phân số: mọi con số mana có ý nghĩa đều được
+ * tính trên server và về theo đường truyền, và không hành vi nào của client bị chặn theo giá trị này.
  */
 const val MAX_MANA = 100
 
 /**
- * Where a duo session currently is.
+ * Một session duo hiện đang ở đâu.
  *
- * Five states, not seven: the old IN_ROUND / ROUND_REVEAL pair described whose turn it was, and
- * nobody takes turns any more. Whether a question is on screen is [DuoSession.hasQuestion], and it
- * flips many times inside one FIGHTING phase, independently of what the opponent is doing.
+ * Năm trạng thái, không phải bảy: cặp IN_ROUND / ROUND_REVEAL cũ mô tả xem đang tới lượt ai, mà
+ * giờ chẳng còn ai chơi theo lượt nữa. Việc có câu hỏi trên màn hình hay không là
+ * [DuoSession.hasQuestion], và nó đảo rất nhiều lần trong cùng một pha FIGHTING, độc lập với việc
+ * đối thủ đang làm gì.
  */
 enum class DuoPhase { IDLE, QUEUEING, ROOM_WAITING, MATCHED, FIGHTING, FINISHED }
 
 /**
- * The whole client-side view of a duo session.
+ * Toàn bộ góc nhìn phía client về một session duo.
  *
- * Deliberately a single flat immutable snapshot rather than per-screen state: matchmaking, the
- * match itself and the result screen are three destinations reading one live session, and the
- * session has to survive navigating between them.
+ * Cố ý là một snapshot phẳng, bất biến chứ không phải state riêng cho từng màn hình: việc ghép
+ * cặp, bản thân match và màn hình kết quả là ba điểm đến cùng đọc một session đang diễn ra, và
+ * session phải sống sót qua việc chuyển qua lại giữa chúng.
  *
- * Every instant here -- [deadlineAt], [lockoutEndsAt], [stunnedUntil] -- is on the *server's*
- * clock, and [serverOffsetMs] is what converts a local `elapsedRealtime` reading to it. Storing
- * deadlines rather than countdowns is what lets the arena draw at 60 fps from a feed that arrives
- * ten times a second.
+ * Mọi mốc thời gian ở đây -- [deadlineAt], [lockoutEndsAt], [stunnedUntil] -- đều nằm trên đồng hồ
+ * của *server*, và [serverOffsetMs] là thứ chuyển một số đọc `elapsedRealtime` cục bộ sang thang
+ * đó. Lưu các hạn chót chứ không lưu đồng hồ đếm ngược chính là thứ cho phép đấu trường vẽ ở 60
+ * fps từ một luồng về mười lần mỗi giây.
  */
 data class DuoSession(
     val connection: ConnectionState = ConnectionState.DISCONNECTED,
@@ -75,27 +76,27 @@ data class DuoSession(
     val matchId: String? = null,
     val roomCode: String? = null,
     val hostId: String? = null,
-    /** False in a friend room, where the host still has to send `match.start`. */
+    /** False trong phòng bạn bè, nơi chủ phòng vẫn phải gửi `match.start`. */
     val autoStart: Boolean = true,
     val queuePosition: Int = 0,
     val queueWaitedSeconds: Int = 0,
     val queueTimedOut: Boolean = false,
 
-    // --- the deck ----------------------------------------------------------
-    /** How many questions the match was drawn with. Both decks start this long. */
+    // --- bộ câu hỏi --------------------------------------------------------
+    /** Match được rút ra với bao nhiêu câu hỏi. Cả hai bộ đều bắt đầu dài bằng con số này. */
     val deckSize: Int = 0,
-    /** How many this player still has to get right, the one on screen included. */
+    /** Người chơi này còn phải trả lời đúng bao nhiêu câu, tính cả câu đang trên màn hình. */
     val myDeckRemaining: Int = 0,
     val opponentDeckRemaining: Int = 0,
-    /** The token that answers the question on screen. Null between two questions. */
+    /** Token dùng để trả lời câu hỏi đang trên màn hình. Null khi đang ở giữa hai câu hỏi. */
     val questionToken: String? = null,
     val question: ChallengeDto? = null,
-    /** True when this question is coming round again after a wrong answer. */
+    /** True khi câu hỏi này đến lượt lại sau một câu trả lời sai. */
     val questionRetry: Boolean = false,
     val myOptionId: String? = null,
     val answerResult: AnswerResultDto? = null,
 
-    // --- combat ------------------------------------------------------------
+    // --- chiến đấu ---------------------------------------------------------
     val myScore: Int = 0,
     val opponentScore: Int = 0,
     val myHp: Int = 0,
@@ -106,28 +107,29 @@ data class DuoSession(
     val combo: Int = 0,
     val opponentCombo: Int = 0,
     /**
-     * The last blow the opponent landed on us, with a counter beside it.
+     * Cú đánh gần nhất đối thủ giáng lên ta, kèm một bộ đếm bên cạnh.
      *
-     * The counter is what makes it an event rather than a state: two identical blows in a row are
-     * two things to animate, and comparing the payloads alone would miss the second.
+     * Chính bộ đếm là thứ làm nó thành một sự kiện chứ không phải một trạng thái: hai cú đánh y
+     * như nhau liên tiếp là hai thứ phải dựng hoạt ảnh, mà chỉ so payload với nhau thì sẽ bỏ sót
+     * cái thứ hai.
      */
     val lastIncoming: OpponentAnsweredDto? = null,
     val incomingSeq: Int = 0,
-    /** The last cast either side made, and the same counter trick. */
+    /** Lần niệm gần nhất của bên nào cũng được, và cùng cái mẹo bộ đếm đó. */
     val lastSkill: DuoSkillUsedDto? = null,
     val skillSeq: Int = 0,
-    /** Wrong options a REMOVE_OPTIONS skill hid from us. Cleared on every new question. */
+    /** Các option sai mà một skill REMOVE_OPTIONS đã ẩn khỏi mắt ta. Xoá ở mỗi câu hỏi mới. */
     val removedOptionIds: List<String> = emptyList(),
     val effects: List<DuoActiveEffectDto> = emptyList(),
 
-    // --- the clock ---------------------------------------------------------
-    /** Add to a local `elapsedRealtime` reading to get the server's clock. */
+    // --- đồng hồ -----------------------------------------------------------
+    /** Cộng vào một số đọc `elapsedRealtime` cục bộ để ra đồng hồ của server. */
     val serverOffsetMs: Long = 0,
-    /** When the match is decided on health if nobody has fallen or cleared their deck. */
+    /** Khi nào match được phân định bằng máu nếu không ai gục hay giải xong bộ câu hỏi của mình. */
     val deadlineAt: Long = 0,
-    /** While this is in the future the player is reading the last result. */
+    /** Khi mốc này còn ở tương lai thì người chơi đang đọc kết quả vừa rồi. */
     val lockoutEndsAt: Long = 0,
-    /** While this is in the future the player cannot answer or cast. */
+    /** Khi mốc này còn ở tương lai thì người chơi không trả lời hay niệm skill được. */
     val stunnedUntil: Long = 0,
     val roundTripMs: Long = 0,
 
@@ -137,11 +139,12 @@ data class DuoSession(
     val chat: List<ChatMessageDto> = emptyList(),
     val lastError: DuoErrorCode? = null,
     /**
-     * Bumped on every error frame.
+     * Tăng lên ở mỗi frame lỗi.
      *
-     * The same code twice in a row -- two taps on a skill with no mana -- is two events the screen
-     * has to flash twice, but [lastError] alone does not change, so a state comparison would miss
-     * the second one. Kept pure (a counter, not a clock) so the reducer stays testable.
+     * Cùng một mã hai lần liên tiếp -- hai cú bấm vào một skill khi không còn mana -- là hai sự
+     * kiện mà màn hình phải nháy hai lần, nhưng chỉ [lastError] thì không đổi, nên một phép so
+     * trạng thái sẽ bỏ sót cái thứ hai. Giữ thuần khiết (một bộ đếm, không phải một cái đồng hồ)
+     * để reducer vẫn test được.
      */
     val errorSeq: Int = 0,
 ) {
@@ -149,7 +152,7 @@ data class DuoSession(
 
     val hasQuestion: Boolean get() = questionToken != null
 
-    /** True once an answer is locked in, or while the result of the last one is on screen. */
+    /** True khi một câu trả lời đã được chốt, hoặc khi kết quả của câu vừa rồi còn trên màn hình. */
     val hasAnswered: Boolean get() = myOptionId != null
 
     val isInMatch: Boolean
@@ -162,36 +165,36 @@ data class DuoSession(
 
     val manaFraction: Float get() = (mana.toFloat() / MAX_MANA).coerceIn(0f, 1f)
 
-    /** How many of this player's questions are already behind them. */
+    /** Người chơi này đã bỏ lại sau lưng bao nhiêu câu hỏi của mình. */
     val myCleared: Int get() = (deckSize - myDeckRemaining).coerceAtLeast(0)
 
     val opponentCleared: Int get() = (deckSize - opponentDeckRemaining).coerceAtLeast(0)
 
-    /** The server's clock, from a local `elapsedRealtime` reading. */
+    /** Đồng hồ của server, suy ra từ một số đọc `elapsedRealtime` cục bộ. */
     fun serverNowMs(localNowMs: Long): Long = localNowMs + serverOffsetMs
 
-    /** True while the player is reading the last result and no question is up yet. */
+    /** True khi người chơi đang đọc kết quả vừa rồi và chưa có câu hỏi nào lên. */
     fun inLockout(localNowMs: Long): Boolean =
         lockoutEndsAt > 0 && serverNowMs(localNowMs) < lockoutEndsAt
 
     fun isStunned(localNowMs: Long): Boolean =
         stunnedUntil > 0 && serverNowMs(localNowMs) < stunnedUntil
 
-    /** Milliseconds left on the match clock. Zero once it is up, or while it is unknown. */
+    /** Số milli giây còn lại trên đồng hồ match. Bằng không khi đã hết giờ, hoặc khi chưa rõ. */
     fun matchRemainingMs(localNowMs: Long): Long =
         if (deadlineAt <= 0) 0 else (deadlineAt - serverNowMs(localNowMs)).coerceAtLeast(0)
 
-    /** True while a skill may be cast at all -- a running match we are not sitting out. */
+    /** True khi một skill còn có thể niệm được -- một match đang chạy mà ta không ngồi ngoài. */
     fun canCastSkill(localNowMs: Long): Boolean =
         phase == DuoPhase.FIGHTING && !isStunned(localNowMs)
 }
 
 /**
- * Owns the duo WebSocket and the session state it produces, plus thin wrappers over the duo REST
- * endpoints.
+ * Nắm WebSocket duo và state session mà nó sinh ra, cộng thêm lớp bọc mỏng quanh các endpoint REST
+ * của duo.
  *
- * Application-scoped: the socket outlives any single ViewModel, so leaving the match screen (or
- * having it recreated by a configuration change) never drops a match in progress.
+ * Phạm vi toàn application: socket sống lâu hơn bất cứ ViewModel đơn lẻ nào, nên rời màn hình
+ * match (hay để nó bị tạo lại vì một lần đổi cấu hình) không bao giờ làm rơi một match đang diễn ra.
  */
 class DuoRepository(
     private val duoApi: DuoApi,
@@ -207,8 +210,8 @@ class DuoRepository(
         scope.launch {
             socket.events.collect { event ->
                 _session.update { reduce(it, event) }
-                // Both modes settle through the same daily streak, so a match counts for the
-                // home-screen widget exactly as a lesson battle does.
+                // Cả hai chế độ đều kết toán qua cùng một chuỗi ngày, nên một match được tính cho
+                // widget ngoài màn hình chính đúng như một battle trong bài học.
                 if (event is DuoEvent.MatchFinished) {
                     event.data.streak?.let { widgetSync.onSettlement(it.dayStreak, it.bestDayStreak) }
                 }
@@ -216,7 +219,7 @@ class DuoRepository(
         }
     }
 
-    // --- Socket lifecycle --------------------------------------------------
+    // --- Vòng đời của socket -----------------------------------------------
 
     fun connect() {
         if (_session.value.connection == ConnectionState.CONNECTED) return
@@ -229,13 +232,13 @@ class DuoRepository(
         socket.connect()
     }
 
-    /** Full teardown -- used on logout, where the token the socket authenticated with is revoked. */
+    /** Dẹp hoàn toàn -- dùng lúc đăng xuất, khi token mà socket đã xác thực bằng nó bị thu hồi. */
     fun disconnect() {
         socket.close()
         _session.value = DuoSession()
     }
 
-    // --- Actions -----------------------------------------------------------
+    // --- Các hành động -----------------------------------------------------
 
     fun joinQueue(settings: DuoSettingsDto) {
         val safe = settings.coerced()
@@ -267,18 +270,18 @@ class DuoRepository(
         socket.send(DuoClientEvent.ROOM_JOIN, buildJsonObject { put("room_code", roomCode.normalizeRoomCode()) })
     }
 
-    /** Host only; anyone else gets a `NOT_HOST` error frame back. */
+    /** Chỉ chủ phòng; bất cứ ai khác sẽ nhận lại một frame lỗi `NOT_HOST`. */
     fun startMatch() {
         socket.send(DuoClientEvent.MATCH_START)
     }
 
     /**
-     * Answers the question on screen.
+     * Trả lời câu hỏi đang trên màn hình.
      *
-     * Fires on the tap itself: the server times the answer from the moment it pushed *this player*
-     * the question and a faster answer hits harder, so a confirm step would spend the speed bonus
-     * on a second thought. The token is the session's own -- a caller cannot answer a question
-     * that has already closed.
+     * Bắn ngay ở chính cú bấm: server tính giờ câu trả lời từ lúc nó đẩy câu hỏi cho *người chơi
+     * này* và trả lời nhanh hơn thì đánh mạnh hơn, nên một bước xác nhận sẽ tiêu điểm thưởng tốc
+     * độ vào một lần đổi ý. Token là token của chính session -- phía gọi không thể trả lời một câu
+     * hỏi đã đóng.
      */
     fun submitAnswer(optionId: String) {
         val current = _session.value
@@ -295,10 +298,11 @@ class DuoRepository(
     }
 
     /**
-     * Casts an equipped skill.
+     * Niệm một skill đã trang bị.
      *
-     * Unlike answering, this is not tied to a question: a shield or a heal is worth casting while
-     * the player is reading the last explanation and the opponent is still swinging.
+     * Khác với việc trả lời, chuyện này không gắn với một câu hỏi: một lá khiên hay một lần hồi
+     * máu vẫn đáng niệm trong lúc người chơi đang đọc phần giải thích vừa rồi và đối thủ thì vẫn
+     * đang vung tay.
      */
     fun useSkill(skillCode: String) {
         if (_session.value.phase != DuoPhase.FIGHTING) return
@@ -308,7 +312,7 @@ class DuoRepository(
         )
     }
 
-    /** Measures the round trip and keeps the clock offset honest between snapshots. */
+    /** Đo một lượt đi về và giữ cho độ lệch đồng hồ trung thực giữa các snapshot. */
     fun ping(nowMs: Long) {
         socket.send(
             DuoClientEvent.PING,
@@ -317,11 +321,11 @@ class DuoRepository(
     }
 
     /**
-     * Leaves a room, or forfeits a match in progress -- which the server always scores as a loss,
-     * whatever the score was at the time.
+     * Rời một phòng, hoặc bỏ dở một match đang diễn ra -- mà server thì luôn tính đó là một lần
+     * thua, bất kể tỷ số lúc ấy là bao nhiêu.
      *
-     * Cancelling a *waiting* room is silent on the wire: the server tears the room down without
-     * broadcasting anything, so the lobby has to put itself back to idle here.
+     * Huỷ một phòng *đang chờ* thì im lặng trên đường truyền: server dẹp phòng mà không phát đi
+     * gì cả, nên phòng chờ phải tự đưa mình về trạng thái rảnh ở đây.
      */
     fun leaveMatch() {
         socket.send(DuoClientEvent.MATCH_LEAVE)
@@ -341,12 +345,12 @@ class DuoRepository(
     }
 
     /**
-     * Called once the result screen has been seen, returning the session to the lobby.
+     * Gọi khi màn hình kết quả đã được xem, trả session về phòng chờ.
      *
-     * Rebuilding from a fresh [DuoSession] rather than copying is what clears the combat state:
-     * health, mana, combo, the deck and the standing effects all belong to the match that just
-     * ended, and carrying any of them into the next lobby would draw a half-empty health bar over
-     * a match that has not started.
+     * Dựng lại từ một [DuoSession] mới chứ không sao chép chính là cách xoá sạch state chiến đấu:
+     * máu, mana, combo, bộ câu hỏi và các hiệu ứng đang có đều thuộc về match vừa kết thúc, và
+     * mang bất cứ thứ nào trong số đó sang phòng chờ kế tiếp sẽ vẽ một thanh máu vơi một nửa trên
+     * một match còn chưa bắt đầu.
      */
     fun acknowledgeResult() {
         _session.update {
@@ -388,8 +392,8 @@ class DuoRepository(
         const val DEFAULT_LEADERBOARD_LIMIT = 50
         const val DEFAULT_HISTORY_PAGE = 20
 
-        /** Room codes are 6 characters from an alphabet with no I/O/0/1, and the server upper-cases
-         * whatever it receives -- so do the same here and drop anything that cannot be in a code. */
+        /** Mã phòng gồm 6 ký tự từ một bộ chữ không có I/O/0/1, và server thì viết hoa bất cứ thứ
+         * gì nó nhận được -- nên ở đây cũng làm thế và bỏ mọi thứ không thể có trong một mã. */
         const val ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         const val ROOM_CODE_LENGTH = 6
 
@@ -397,8 +401,8 @@ class DuoRepository(
             uppercase().filter { it in ROOM_CODE_ALPHABET }.take(ROOM_CODE_LENGTH)
 
         /**
-         * The one piece of real logic in this file, kept pure so it can be unit-tested on the JVM
-         * with no socket, no server and no Android framework.
+         * Mẩu logic thật duy nhất trong file này, giữ thuần khiết để có thể unit-test trên JVM mà
+         * không cần socket, không cần server và không cần framework Android.
          */
         fun reduce(state: DuoSession, event: DuoEvent): DuoSession = when (event) {
             DuoEvent.SocketOpen -> state.copy(connection = ConnectionState.CONNECTED)
@@ -408,8 +412,8 @@ class DuoRepository(
                 else ConnectionState.DISCONNECTED,
             )
 
-            // Carries `active_match_id` when the server still holds a match for us; the
-            // `match.resume` that rebuilds it follows on its own.
+            // Mang theo `active_match_id` khi server vẫn còn giữ một match cho ta; cái
+            // `match.resume` dựng lại nó thì tự tới sau.
             is DuoEvent.Connected -> state.copy(
                 connection = ConnectionState.CONNECTED,
                 me = event.data.user,
@@ -434,9 +438,9 @@ class DuoRepository(
                 hostId = state.me?.id,
             )
 
-            // A random-queue match is already running, so it goes straight to the match screen.
-            // A friend room is not: both players stay in the lobby until the host starts it, or
-            // the host would be shown a match screen with no way to begin.
+            // Một match từ hàng đợi ngẫu nhiên thì đã chạy rồi, nên nó vào thẳng màn hình match.
+            // Một phòng bạn bè thì không: cả hai người chơi ở lại phòng chờ tới khi chủ phòng bắt
+            // đầu, không thì chủ phòng sẽ thấy một màn hình match mà chẳng có cách nào khai mở.
             is DuoEvent.MatchFound -> state.copy(
                 phase = if (event.data.autoStart) DuoPhase.MATCHED else DuoPhase.ROOM_WAITING,
                 autoStart = event.data.autoStart,
@@ -450,8 +454,8 @@ class DuoRepository(
                 opponentConnected = true,
                 finished = null,
                 chat = emptyList(),
-                // Everything the last match left behind. A stale pair of bars drawn over a new
-                // opponent's face is worse than an empty one.
+                // Mọi thứ match trước để lại. Một cặp thanh cũ vẽ lên mặt một đối thủ mới thì còn
+                // tệ hơn là một cặp thanh rỗng.
                 deckSize = 0,
                 myDeckRemaining = 0,
                 opponentDeckRemaining = 0,
@@ -476,8 +480,8 @@ class DuoRepository(
                 stunnedUntil = 0,
             )
 
-            // The one frame that states both maximums outright, and the first that carries the
-            // server's clock -- the arena cannot draw a deadline before it knows the offset.
+            // Frame duy nhất nói thẳng ra cả hai giá trị cực đại, và là frame đầu tiên mang theo
+            // đồng hồ của server -- đấu trường không vẽ được một hạn chót trước khi nó biết độ lệch.
             is DuoEvent.MatchStarted -> state.copy(
                 phase = DuoPhase.FIGHTING,
                 matchId = event.data.matchId,
@@ -505,14 +509,14 @@ class DuoRepository(
                 myDeckRemaining = event.data.deckRemaining,
                 myOptionId = null,
                 answerResult = null,
-                // A skill's reveal only applies to the question it was cast on.
+                // Phần hé lộ của một skill chỉ áp cho đúng câu hỏi nó được niệm lên.
                 removedOptionIds = emptyList(),
             )
 
             /**
-             * Closes the question the moment the result lands. Note what is not copied: our own
-             * health. An answer cannot cost health any more, and taking it from here would let a
-             * stale frame undo a blow the opponent has already landed.
+             * Đóng câu hỏi ngay khi kết quả về tới. Hãy để ý thứ không được sao lại: máu của chính
+             * ta. Một câu trả lời không còn làm mất máu nữa, mà lấy nó từ đây sẽ cho phép một frame
+             * cũ xoá bỏ một cú đánh đối thủ đã giáng xuống rồi.
              */
             is DuoEvent.AnswerResult -> state.copy(
                 questionToken = null,
@@ -526,7 +530,7 @@ class DuoRepository(
                 lockoutEndsAt = event.data.lockoutEndsAt,
             )
 
-            // The blow has already landed on the server; this is not a prediction.
+            // Cú đánh đã giáng xuống trên server rồi; đây không phải một dự đoán.
             is DuoEvent.OpponentAnswered -> state.copy(
                 myHp = event.data.yourHp,
                 opponentScore = event.data.opponentScore,
@@ -538,9 +542,9 @@ class DuoRepository(
             )
 
             /**
-             * The snapshot is authoritative for every bar on screen, and it is also where the
-             * clock offset comes from -- recomputed on every frame rather than negotiated once, so
-             * a device that sleeps mid-match corrects itself within a tenth of a second.
+             * Snapshot là nguồn chân lý cho mọi thanh trên màn hình, và nó cũng là nơi độ lệch
+             * đồng hồ đến từ đó -- tính lại ở mỗi frame chứ không đàm phán một lần, nên một chiếc
+             * máy ngủ giữa match sẽ tự chỉnh lại trong vòng một phần mười giây.
              */
             is DuoEvent.StateTick -> state.copy(
                 phase = if (state.phase == DuoPhase.FINISHED) state.phase else DuoPhase.FIGHTING,
@@ -562,8 +566,8 @@ class DuoRepository(
                 effects = event.data.effects,
             )
 
-            // Reconnected mid-match: rebuild the screen from the server's version of the truth,
-            // the question that was on screen included.
+            // Kết nối lại giữa match: dựng lại màn hình từ phiên bản chân lý của server, tính cả
+            // câu hỏi đang trên màn hình.
             is DuoEvent.MatchResume -> state.copy(
                 connection = ConnectionState.CONNECTED,
                 phase = DuoPhase.FIGHTING,
@@ -578,8 +582,8 @@ class DuoRepository(
                 questionToken = event.data.token,
                 question = event.data.question,
                 questionRetry = false,
-                // The option is not resent, so a question handed back still open is one this
-                // player has yet to answer.
+                // Option không được gửi lại, nên một câu hỏi được giao về mà vẫn còn mở là câu
+                // người chơi này còn chưa trả lời.
                 myOptionId = null,
                 answerResult = null,
                 myScore = event.data.yourScore,
@@ -618,14 +622,14 @@ class DuoRepository(
                 stunnedUntil = 0,
             )
 
-            // Sent to both players. `private` arrives only for the caster, which is what carries
-            // the options a reveal hid from us.
+            // Gửi cho cả hai người chơi. `private` chỉ về cho người niệm, và đó là thứ mang theo
+            // các option mà một lần hé lộ đã ẩn khỏi mắt ta.
             is DuoEvent.SkillUsed -> state.copy(
                 myHp = event.data.yourHp,
                 opponentHp = event.data.opponentHp,
                 mana = event.data.yourMana,
-                // A TIME_PENALTY landing on us pushes this out, and the screen must say so at once
-                // rather than wait up to a tenth of a second for the next snapshot.
+                // Một TIME_PENALTY giáng lên ta sẽ đẩy mốc này ra xa, và màn hình phải nói ra ngay
+                // thay vì chờ tới một phần mười giây cho snapshot kế tiếp.
                 lockoutEndsAt = if (event.data.lockoutEndsAt > 0) event.data.lockoutEndsAt
                 else state.lockoutEndsAt,
                 lastSkill = event.data,
@@ -643,14 +647,14 @@ class DuoRepository(
             )
 
             is DuoEvent.Failed -> when (val code = event.data.errorCode) {
-                // Tapping an option a beat after the question closed is routine, not something to
-                // interrupt the player over -- but the tap must be released, or the screen sits on
-                // a selected answer nothing will ever resolve.
+                // Bấm một option trễ một nhịp sau khi câu hỏi đã đóng là chuyện thường ngày, không
+                // phải thứ để cắt ngang người chơi -- nhưng cú bấm phải được nhả ra, không thì màn
+                // hình ngồi với một đáp án đã chọn mà chẳng có gì phân định nó.
                 DuoErrorCode.QUESTION_CLOSED, DuoErrorCode.INVALID_OPTION ->
                     state.copy(myOptionId = null)
 
-                // The server closes an idle room with this error and then drops it, so sitting in
-                // the lobby afterwards would be waiting for a room that no longer exists.
+                // Server đóng một phòng nằm im bằng lỗi này rồi dẹp nó đi, nên ngồi lại trong
+                // phòng chờ sau đó là chờ một phòng không còn tồn tại.
                 DuoErrorCode.ROOM_NOT_FOUND -> if (state.phase == DuoPhase.ROOM_WAITING) {
                     state.copy(
                         phase = DuoPhase.IDLE,
@@ -663,8 +667,8 @@ class DuoRepository(
                     state.copy(lastError = code, errorSeq = state.errorSeq + 1)
                 }
 
-                // Energy is checked when we queue, so this refusal means the match never opened.
-                // Staying in QUEUEING would be waiting on a queue entry the server has dropped.
+                // Năng lượng được kiểm tra lúc ta vào hàng đợi, nên lần từ chối này nghĩa là match
+                // chưa bao giờ mở. Nằm lại QUEUEING sẽ là chờ một lượt xếp hàng server đã bỏ đi.
                 DuoErrorCode.NOT_ENOUGH_ENERGY -> state.copy(
                     phase = DuoPhase.IDLE,
                     lastError = code,

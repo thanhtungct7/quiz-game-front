@@ -28,14 +28,15 @@ import com.kma.quiz_game.ui.screens.battle.BattleHpBar
 import com.kma.quiz_game.ui.screens.battle.BattleTheme
 
 /**
- * The two duellists, their health, and how much of their deck each still owes.
+ * Hai đấu sĩ, máu của họ, và mỗi người còn nợ bao nhiêu phần bộ câu hỏi của mình.
  *
- * The deck counter is the number that replaces the old round label, and the change of emphasis is
- * the point: there is no shared round to be on any more. "còn 4" against "còn 7" is the whole race
- * at a glance, and it is the only way to see an opponent pulling ahead while you read a question.
+ * Bộ đếm câu hỏi là con số thay cho cái nhãn vòng đấu cũ, và chính việc đổi trọng tâm đó mới là
+ * điều đáng nói: chẳng còn vòng đấu chung nào để mà đang ở trong nữa. "còn 4" đặt cạnh "còn 7" là
+ * cả cuộc đua trong một cái nhìn, và đó là cách duy nhất để thấy một đối thủ đang bứt lên trong
+ * lúc bạn đọc một câu hỏi.
  *
- * Drawn in [BattleTheme] rather than the app's light palette, because it sits directly above the
- * arena and a white card over a night-time stage reads as two screens stitched together.
+ * Vẽ trong [BattleTheme] chứ không phải bảng màu sáng của app, vì nó nằm ngay trên đấu trường và
+ * một card trắng trên một sân khấu đêm thì đọc ra như hai màn hình khâu lại với nhau.
  */
 @Composable
 fun DuelHeader(
@@ -154,8 +155,8 @@ private fun Duellist(
                 color = BattleTheme.ParchmentDim,
             )
             Text(
-                // The race, not the progress: this is what is still owed, and it goes *up* when a
-                // question is answered wrongly.
+                // Cuộc đua, không phải tiến độ: đây là phần còn nợ, và nó đi *lên* khi một câu hỏi
+                // bị trả lời sai.
                 text = "còn $deckRemaining",
                 style = MaterialTheme.typography.bodyMedium,
                 color = accent,

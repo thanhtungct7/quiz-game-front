@@ -32,9 +32,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The duo reducer is the only place in the feature with logic that can be quietly wrong -- phase
- * transitions, deck bookkeeping, reconnect handling -- and it is a pure function, so it is tested
- * here with no socket, no server and no Android framework.
+ * Reducer của duo là chỗ duy nhất trong tính năng này có logic có thể sai một cách âm thầm -- các
+ * chuyển pha, việc theo sổ bộ câu hỏi, cách xử lý kết nối lại -- và nó là một hàm thuần khiết, nên
+ * được test ở đây mà không cần socket, không cần server và không cần framework Android.
  */
 class DuoReducerTest {
 
@@ -72,7 +72,7 @@ class DuoReducerTest {
         ),
     )
 
-    /** Walks a session up to the first question, the way a real random match does. */
+    /** Dắt một session đi tới câu hỏi đầu tiên, theo đúng cách một match ngẫu nhiên thật làm. */
     private fun inMatch(): DuoSession {
         val started = reduce(
             matched(),
@@ -106,7 +106,7 @@ class DuoReducerTest {
 
         assertEquals(ConnectionState.CONNECTED, state.connection)
         assertEquals(me, state.me)
-        // An active match id is the signal that a `match.resume` is about to arrive.
+        // Một id match đang hoạt động là tín hiệu rằng một `match.resume` sắp tới.
         assertEquals("m9", state.matchId)
     }
 
@@ -169,7 +169,7 @@ class DuoReducerTest {
             ),
         )
 
-        // The host still has to press start, so this must not look like a live match yet.
+        // Chủ phòng vẫn còn phải bấm bắt đầu, nên chỗ này chưa được trông như một match đang diễn ra.
         assertEquals(DuoPhase.ROOM_WAITING, joined.phase)
         assertFalse(joined.isInMatch)
         assertEquals(them, joined.opponent)
@@ -208,7 +208,7 @@ class DuoReducerTest {
         assertEquals(3, state.opponentDeckRemaining)
         assertEquals(100, state.myMaxHp)
         assertEquals(100, state.opponentMaxHp)
-        // The server said 10_000 at the instant this device read 1_000.
+        // Server nói 10_000 ở đúng thời điểm mà máy này đọc ra 1_000.
         assertEquals(9_000, state.serverOffsetMs)
         assertEquals(55_000, state.deadlineAt)
         assertEquals(45_000, state.matchRemainingMs(1_000))
@@ -242,7 +242,7 @@ class DuoReducerTest {
         assertNull(next.myOptionId)
         assertNull(next.answerResult)
         assertFalse(next.hasAnswered)
-        // The score is cumulative and must survive the new question.
+        // Điểm là tích luỹ và phải sống sót qua câu hỏi mới.
         assertEquals(940, next.myScore)
     }
 
@@ -350,7 +350,7 @@ class DuoReducerTest {
         assertEquals(2, state.myDeckRemaining)
         assertEquals(1, state.opponentDeckRemaining)
         assertEquals(28_000, state.serverOffsetMs)
-        // A question handed back still open is one this player has yet to answer.
+        // Một câu hỏi được giao về mà vẫn còn mở là câu người chơi này còn chưa trả lời.
         assertNull(state.myOptionId)
         assertFalse(state.hasAnswered)
     }
@@ -472,7 +472,7 @@ class DuoReducerTest {
 
     @Test
     fun `room codes are upper-cased and stripped of ambiguous characters`() {
-        // The server's alphabet has no I, O, 0 or 1, so those can only be typos.
+        // Bộ chữ của server không có I, O, 0 hay 1, nên những cái đó chỉ có thể là lỗi gõ.
         assertEquals("ABC234", DuoRepository.run { "abc-234".normalizeRoomCode() })
         assertEquals("ABC234", DuoRepository.run { "AB1C2O34".normalizeRoomCode() })
     }

@@ -10,7 +10,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 
-/** Authenticated: answer checking and the progress it drives. */
+/** Cần xác thực: việc kiểm tra câu trả lời và phần tiến độ mà nó dẫn tới. */
 interface ProgressApi {
     @POST("challenges/{challengeId}/check")
     suspend fun checkAnswer(
@@ -24,8 +24,8 @@ interface ProgressApi {
     @GET("progress/units/{unitId}")
     suspend fun getUnitProgress(@Path("unitId") unitId: String): UnitProgressDto
 
-    /** Progress for the whole course in one call -- the learn screen's per-unit walk was one
-     * request per unit, and there are dozens of units. */
+    /** Tiến độ của cả khoá học trong một lời gọi -- cách đi qua từng unit của màn hình học trước
+     * đây là một request cho mỗi unit, mà có tới mấy chục unit. */
     @GET("progress/courses/{courseId}")
     suspend fun getCourseProgress(@Path("courseId") courseId: String): CourseProgressDto
 }

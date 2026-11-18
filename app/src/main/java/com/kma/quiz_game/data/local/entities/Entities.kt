@@ -5,19 +5,18 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Cached copy of the learn path from `GET courses/{id}/tree`.
+ * Bản cache của lộ trình học lấy từ `GET courses/{id}/tree`.
  *
- * The path is the same for every user and changes only when an admin edits content, so the app
- * renders it straight from these tables on launch and revalidates in the background. Only the
- * path's shape is cached -- challenges are still fetched when a lesson is opened, and progress is
- * per-user and always comes from the network.
+ * Lộ trình giống nhau với mọi người dùng và chỉ đổi khi admin sửa nội dung, nên lúc mở app sẽ vẽ
+ * thẳng từ các bảng này rồi kiểm tra lại ở nền. Chỉ hình dáng của lộ trình được cache --
+ * challenge vẫn được tải khi mở một lesson, còn tiến độ là của riêng từng người và luôn lấy từ mạng.
  */
 @Entity(tableName = "cached_course")
 data class CachedCourseEntity(
     @PrimaryKey val id: String,
     val title: String,
     val imageSrc: String,
-    /** ETag of the payload these rows were built from; replayed as `If-None-Match`. */
+    /** ETag của payload mà các dòng này được dựng từ đó; phát lại dưới dạng `If-None-Match`. */
     val etag: String?,
     val fetchedAtMillis: Long,
 )
