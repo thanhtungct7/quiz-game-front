@@ -16,23 +16,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes `app/src/test/resources/profile_wire_capture.json` with the same serializer
- * configuration the app uses.
+ * Giải mã `app/src/test/resources/profile_wire_capture.json` với đúng cấu hình serializer mà app dùng.
  *
- * This matters more than a usual DTO test because the app decodes with `ignoreUnknownKeys`. A
- * field renamed on the server does not throw -- it silently falls back to the DTO's default, and
- * the card shows a level of 1 and a rating of 0 with nothing in any log to explain it. The
- * assertions below therefore check *values*, not just that decoding succeeded.
+ * Chuyện này quan trọng hơn một test DTO thông thường vì app giải mã với `ignoreUnknownKeys`. Một
+ * trường bị đổi tên trên server thì không throw -- nó âm thầm lùi về giá trị mặc định của DTO, và
+ * cái card hiện level 1 với rating 0 mà chẳng có gì trong log nào để giải thích. Vì thế các phép
+ * assert bên dưới kiểm tra *giá trị*, không chỉ kiểm tra việc giải mã có thành công.
  *
- * The fixture is generated from the backend's own response models, so regenerating after a
- * schema change is what makes this fail:
+ * Bộ fixture được sinh ra từ chính các model phản hồi của backend, nên sinh lại nó sau một lần đổi
+ * schema chính là thứ làm cái này fail:
  *
  *     cd duo-game-back
  *     conda run -n backend python -m scripts.profile_wire_capture
  */
 class ProfileWireContractTest {
 
-    /** Mirrors `NetworkModule.json`, rebuilt here so the test pulls in no Android classes. */
+    /** Phản chiếu `NetworkModule.json`, dựng lại ở đây để test không kéo vào class Android nào. */
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         namingStrategy = JsonNamingStrategy.SnakeCase
@@ -61,7 +60,7 @@ class ProfileWireContractTest {
     private fun achievements(): AchievementListDto =
         json.decodeFromString(AchievementListDto.serializer(), body("ACHIEVEMENTS"))
 
-    // --- the self card ------------------------------------------------------
+    // --- card của chính mình ------------------------------------------------
 
     @Test
     fun `self profile decodes every top-level field`() {
@@ -89,6 +88,9 @@ class ProfileWireContractTest {
         assertEquals(51, card.nextCefrAtLevel)
         assertEquals(3, card.energy?.current)
         assertEquals(5, card.energy?.maximum)
+        // Ngày mà chuỗi ngày được giữ gìn lần cuối. Không có nó thì `dayStreak` đọc ra y như nhau
+        // dù hôm nay đã xong hay vẫn còn nợ, mà đó lại là điều duy nhất widget phải quyết định.
+        assertEquals("2026-03-08", card.lastActiveDate)
     }
 
     @Test
@@ -105,16 +107,16 @@ class ProfileWireContractTest {
         assertEquals(58.2, card.learning.accuracy, 0.001)
     }
 
-    /** The bar under the name. Wrong field names would leave the span at zero and the bar empty. */
+    /** Cái thanh dưới tên. Tên trường sai sẽ để cái khoảng đó bằng không và cái thanh rỗng trơn. */
     @Test
     fun `level fraction is derived from the experience the server sent`() {
         val card = self()
 
-        // 56_100 of the way from 54_450 to 57_800.
+        // Đi được tới 56_100 trên đoạn từ 54_450 tới 57_800.
         assertEquals(0.4925f, card.levelFraction, 0.001f)
     }
 
-    // --- the public card ----------------------------------------------------
+    // --- card công khai ----------------------------------------------------
 
     @Test
     fun `public profile decodes the same shared fields`() {
@@ -127,9 +129,10 @@ class ProfileWireContractTest {
     }
 
     /**
-     * The public payload must not carry the private half at all. This is asserted on the JSON the
-     * server actually produced, not on the Kotlin class: a leak would be a server-side mistake,
-     * and the client type would hide it by simply not having a field to put it in.
+     * Payload công khai thì hoàn toàn không được mang theo nửa riêng tư. Điều này được assert trên
+     * chính cái JSON mà server đã sinh ra, không phải trên class Kotlin: một lần lộ dữ liệu sẽ là
+     * sai sót phía server, mà kiểu dữ liệu ở client thì lại che nó đi vì đơn giản là không có
+     * trường nào để đặt nó vào.
      */
     @Test
     fun `public payload carries no private field`() {
@@ -140,13 +143,15 @@ class ProfileWireContractTest {
         assertTrue("energy leaked into the public card", "energy" !in keys)
         assertTrue("total_exp leaked into the public card", "total_exp" !in keys)
         assertTrue("has_uploaded_avatar leaked", "has_uploaded_avatar" !in keys)
+        assertTrue("last_active_date leaked into the public card", "last_active_date" !in keys)
     }
 
-    // --- a brand-new account ------------------------------------------------
+    // --- một tài khoản hoàn toàn mới ---------------------------------------
 
     /**
-     * The payload every default has to survive: no game profile row, no rating row, nothing
-     * answered. It is the first thing a new player sees and the easiest one to get wrong.
+     * Cái payload mà mọi giá trị mặc định phải sống sót qua: không có dòng game profile, không có
+     * dòng rating, chưa trả lời gì cả. Nó là thứ đầu tiên một người chơi mới thấy và là thứ dễ làm
+     * sai nhất.
      */
     @Test
     fun `a new account decodes without any nulls where numbers belong`() {
@@ -158,6 +163,7 @@ class ProfileWireContractTest {
         assertEquals("A1", card.cefr)
         assertEquals(0, card.gold)
         assertEquals(0, card.dayStreak)
+        assertNull("a new account has never studied", card.lastActiveDate)
         assertEquals(1000, card.pvp.rating)
         assertTrue("a new account has played nothing", !card.pvp.hasPlayed)
         assertTrue("a new account has answered nothing", !card.learning.hasAnswered)
@@ -179,12 +185,12 @@ class ProfileWireContractTest {
         assertEquals(0f, self("SELF_NEW_ACCOUNT").levelFraction, 0.001f)
     }
 
-    // --- the combat stats the card draws as bars ----------------------------
+    // --- các chỉ số chiến đấu mà card vẽ thành các thanh --------------------
 
     /**
-     * The four resolved numbers. A rename here is the failure this whole fixture exists to catch:
-     * with `ignoreUnknownKeys` a renamed `defence` would draw a defence bar at zero for every
-     * player, and nothing would appear in any log.
+     * Bốn con số đã được phân định. Một lần đổi tên ở đây chính là thất bại mà cả bộ fixture này
+     * tồn tại để bắt: với `ignoreUnknownKeys` thì một `defence` bị đổi tên sẽ vẽ thanh phòng thủ ở
+     * mức không cho mọi người chơi, mà chẳng có gì xuất hiện trong bất cứ log nào.
      */
     @Test
     fun `the card carries the resolved combat stats`() {
@@ -203,8 +209,8 @@ class ProfileWireContractTest {
         assertEquals(27, public().combat.atk)
     }
 
-    /** The server's promise about this payload, and the one the breakdown sheet prints a sum to
-     * demonstrate. If it ever stops holding, the sheet is showing arithmetic that does not work. */
+    /** Lời hứa của server về payload này, và là lời hứa mà cái sheet chi tiết in ra một phép cộng
+     * để chứng minh. Nếu nó có bao giờ thôi đúng, thì cái sheet đang hiện ra một phép toán không chạy. */
     @Test
     fun `breakdown lines add up to the total`() {
         val breakdown = breakdown()
@@ -225,7 +231,7 @@ class ProfileWireContractTest {
         assertEquals("Pháp sư", breakdown().sources.first().label)
     }
 
-    // --- achievements -------------------------------------------------------
+    // --- thành tích ---------------------------------------------------------
 
     @Test
     fun `the card carries the three featured badges`() {
@@ -265,7 +271,7 @@ class ProfileWireContractTest {
         assertEquals(0f, untouched.fraction, 0.001f)
     }
 
-    // --- placeholders for the module that does not exist yet ----------------
+    // --- chỗ giữ tạm cho module còn chưa tồn tại ---------------------------
 
     @Test
     fun `character fields decode as absent`() {
@@ -276,7 +282,7 @@ class ProfileWireContractTest {
         assertNull(card.skinCode)
     }
 
-    /** The public half of the self card is what the shared composable draws. */
+    /** Nửa công khai của card chính mình là thứ mà composable dùng chung vẽ ra. */
     @Test
     fun `as public keeps every shared field`() {
         val card = self()

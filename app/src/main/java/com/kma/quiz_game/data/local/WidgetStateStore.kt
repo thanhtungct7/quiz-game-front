@@ -14,22 +14,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-// Its own store rather than a few more keys in `settings`: this one is read from the launcher's
-// update pass, where the app may not be running at all, and it is cleared on logout -- neither of
-// which is true of the theme.
+// Store riêng chứ không thêm vài key nữa vào `settings`: chỗ này bị đọc trong lượt cập nhật của
+// launcher, lúc app có thể không chạy, và nó bị xoá khi đăng xuất -- cả hai điều đó đều không
+// đúng với theme.
 private val Context.widgetDataStore by preferencesDataStore(name = "widget_state")
 
 /**
- * Everything the home-screen widget draws, as of the last time the app knew.
+ * Toàn bộ những gì widget ngoài màn hình chính vẽ ra, tính tới lần cuối app còn biết.
  *
- * The widget never calls the network: the launcher can ask for a redraw with no session up, no
- * connectivity and the app not running, and a widget that went to the server would either block
- * that pass or show a spinner on the home screen. So the app writes here whenever it learns
- * something -- see `WidgetSync` -- and the widget only ever reads.
+ * Widget không bao giờ gọi mạng: launcher có thể xin vẽ lại khi không có session, không có mạng
+ * và app không chạy, mà một widget đi ra server thì hoặc làm nghẽn lượt đó hoặc hiện một vòng
+ * xoay ngay trên màn hình chính. Nên app ghi vào đây mỗi lần nó biết thêm điều gì -- xem
+ * `WidgetSync` -- còn widget thì chỉ đọc.
  *
- * [lastActiveDate] is the one field with no server equivalent in `GET /profile/me`: it is inferred
- * locally from settlements seen on this device, which is why it can be null on a fresh install
- * that has a streak. [StreakWidgetUi] treats that as "unknown" rather than guessing.
+ * [lastActiveDate] là `last_active_date` của server khi có, còn không thì được suy ra ở local từ
+ * các lần kết toán mà máy này thấy -- nên nó vẫn có thể null trên bản cài mới nói chuyện với một
+ * deployment có trước khi trường đó ra đời. [StreakWidgetUi] coi đó là "không rõ" chứ không đoán.
  */
 data class StreakSnapshot(
     val signedIn: Boolean = false,
@@ -38,36 +38,43 @@ data class StreakSnapshot(
     val level: Int = 0,
     val cefr: String = "",
     val levelFraction: Float = 0f,
-    /** ISO `yyyy-MM-dd` in UTC+7, or null if this install has never recorded a day of study. */
+    /** ISO `yyyy-MM-dd` theo UTC+7, hoặc null nếu bản cài này chưa từng ghi nhận một ngày học nào. */
     val lastActiveDate: String? = null,
     val updatedAtMillis: Long = 0L,
 )
 
 /**
- * Which day the card's streak says the learner was last active on -- the one field in a snapshot
- * that is inferred rather than read, because `GET /profile/me` does not carry `last_active_date`.
+ * Chuỗi ngày trên card nói người học hoạt động lần cuối vào ngày nào.
  *
- * A streak the server reports as *higher* than the one stored here can only mean the learner
- * studied since this device last looked -- on another phone, or in a session this install never
- * saw settle -- so today is recorded. Anything else leaves the stored day alone:
+ * [reportedDate] là `last_active_date` của `GET /profile/me` và nó chốt hạ luôn: đây chính là cột
+ * mà server dùng để đếm chuỗi ngày, nên không có gì phải suy ra và không có máy nào khác để mà
+ * tranh chấp.
  *
- * - **No stored streak at all** ([previousStreak] null) is a fresh install or the first card after
- *   a logout. The number is the server's and this device has no idea whether today counts towards
- *   it, so nothing is claimed; the widget shows that as [StreakWidgetUi]'s unverified state rather
- *   than telling someone they are done for the day.
- * - **An equal or lower streak** says nothing new. Writing today anyway would turn every profile
- *   refresh into "studied today", and the widget would never ask anyone to come back.
+ * Mọi thứ bên dưới nó là nhánh dự phòng cho một card về mà không có trường đó -- app này nói
+ * chuyện với một deployment cũ hơn trường đó. Một chuỗi ngày server báo *cao hơn* con số lưu ở
+ * đây thì chỉ có thể nghĩa là người học đã học thêm kể từ lần máy này nhìn vào, nên ghi nhận là
+ * hôm nay. Mọi trường hợp khác thì để nguyên ngày đã lưu:
  *
- * The one case it under-claims is a streak restarted at 1 on another device today: the widget goes
- * on showing "start a streak" until this device settles something. Under-claiming is the safer
- * error -- the opposite one tells a learner their streak is safe when it is about to break.
+ * - **Không có chuỗi ngày nào đã lưu** ([previousStreak] null) là bản cài mới hoặc card đầu tiên
+ *   sau một lần đăng xuất. Con số là của server và máy này không biết hôm nay có được tính vào
+ *   đó hay không, nên không khẳng định gì; widget thể hiện điều đó bằng trạng thái chưa xác thực
+ *   của [StreakWidgetUi] chứ không nói với ai rằng họ đã học xong trong ngày.
+ * - **Chuỗi ngày bằng hoặc thấp hơn** thì chẳng nói lên điều gì mới. Cứ thế ghi hôm nay vào sẽ
+ *   biến mọi lần làm mới profile thành "đã học hôm nay", và widget sẽ chẳng bao giờ gọi ai quay lại.
+ *
+ * Trường hợp duy nhất nó khẳng định ít hơn thực tế là chuỗi ngày vừa bắt đầu lại ở mức 1 trên một
+ * máy khác hôm nay: widget vẫn tiếp tục hiện "bắt đầu chuỗi ngày" cho tới khi máy này kết toán
+ * được điều gì. Khẳng định thiếu là cái sai an toàn hơn -- cái sai ngược lại nói với người học
+ * rằng chuỗi ngày của họ vẫn an toàn trong khi nó sắp đứt.
  */
 internal fun lastActiveAfterCard(
+    reportedDate: String?,
     previousStreak: Int?,
     incomingStreak: Int,
     storedDate: String?,
     today: LocalDate,
 ): String? = when {
+    reportedDate != null -> reportedDate
     previousStreak == null -> storedDate
     incomingStreak > previousStreak -> today.toString()
     else -> storedDate
@@ -88,22 +95,24 @@ class WidgetStateStore(private val context: Context) {
 
     val snapshot: Flow<StreakSnapshot> = context.widgetDataStore.data.map { it.toSnapshot() }
 
-    /** A single read, for the widget's update pass -- which is not a place to observe a flow. */
+    /** Một lần đọc duy nhất, cho lượt cập nhật của widget -- nơi không thể ngồi quan sát một flow. */
     suspend fun current(): StreakSnapshot = snapshot.first()
 
-    /** The profile card, as `GET /profile/me` just returned it. See [lastActiveAfterCard] for the
-     * one part of it that is inferred rather than read. */
+    /** Card profile, đúng như `GET /profile/me` vừa trả về. Xem [lastActiveAfterCard] để biết
+     * phần duy nhất trong đó được suy ra chứ không phải đọc thẳng. */
     suspend fun writeCard(
         dayStreak: Int,
         bestDayStreak: Int,
         level: Int,
         cefr: String,
         levelFraction: Float,
+        lastActiveDate: String?,
         today: LocalDate,
         nowMillis: Long,
     ) {
         context.widgetDataStore.edit { prefs ->
             val lastActive = lastActiveAfterCard(
+                reportedDate = lastActiveDate,
                 previousStreak = prefs[Keys.DAY_STREAK],
                 incomingStreak = dayStreak,
                 storedDate = prefs[Keys.LAST_ACTIVE_DATE],
@@ -121,8 +130,8 @@ class WidgetStateStore(private val context: Context) {
     }
 
     /**
-     * A settlement just paid out, which is the only first-hand evidence this device gets that the
-     * learner studied today -- so unlike [writeCard] it always records the day.
+     * Một lần kết toán vừa trả thưởng, và đó là bằng chứng trực tiếp duy nhất máy này có được về
+     * việc người học đã học hôm nay -- nên khác với [writeCard], nó luôn ghi nhận ngày.
      */
     suspend fun writeStreak(dayStreak: Int, bestDayStreak: Int, today: LocalDate, nowMillis: Long) {
         context.widgetDataStore.edit { prefs ->
@@ -134,8 +143,8 @@ class WidgetStateStore(private val context: Context) {
         }
     }
 
-    /** Logout. Everything goes, not just the session flag: a streak left on the home screen is
-     * the previous account's, and it would keep being shown to whoever signs in next. */
+    /** Đăng xuất. Mọi thứ đều đi, không riêng cờ session: một chuỗi ngày còn nằm trên màn hình
+     * chính là của tài khoản trước, và nó sẽ cứ hiện ra cho người đăng nhập kế tiếp. */
     suspend fun clear() {
         context.widgetDataStore.edit { it.clear() }
     }

@@ -8,25 +8,27 @@ import com.kma.quiz_game.ui.widget.StreakWidget
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * The one place the app tells the home screen what it has learned.
+ * Nơi duy nhất app nói cho màn hình chính biết nó vừa học được gì.
  *
- * Everything that can move the widget goes through here -- a profile card, a settlement, a logout
- * -- so the snapshot and the redraw can never drift apart: a write without a redraw leaves a stale
- * card on the home screen until the next half-hourly pass, and a redraw without a write draws the
- * same thing again.
+ * Mọi thứ có thể làm widget dịch chuyển đều đi qua đây -- một card profile, một lần kết toán, một
+ * lần đăng xuất -- để snapshot và lần vẽ lại không bao giờ trôi lệch khỏi nhau: ghi mà không vẽ
+ * lại thì để một card cũ nằm trên màn hình chính tới lượt cập nhật nửa giờ kế tiếp, còn vẽ lại mà
+ * không ghi thì vẽ đúng thứ cũ ra lần nữa.
  *
- * It reaches up into `ui.widget` for [StreakWidget], which is the wrong direction for a data-layer
- * class and is deliberate: `updateAll` is Glance's only supported way to ask for a redraw, and it
- * takes the widget instance. The alternative -- broadcasting `APPWIDGET_UPDATE` by hand -- would
- * trade one import for a second, untested update path.
+ * Nó với tay lên `ui.widget` để lấy [StreakWidget], hướng đi sai với một class ở tầng dữ liệu và
+ * đó là cố ý: `updateAll` là cách duy nhất Glance hỗ trợ để xin một lần vẽ lại, và nó nhận vào
+ * chính instance của widget. Phương án kia -- tự tay phát một broadcast `APPWIDGET_UPDATE` -- sẽ
+ * đánh đổi một dòng import để lấy một lối cập nhật thứ hai chưa được kiểm thử.
  */
 class WidgetSync(
     private val context: Context,
     private val store: WidgetStateStore,
 ) {
 
-    /** `GET /profile/me` came back. Carries the level and band the wide layout draws, and a streak
-     * that may be news from another device -- see [WidgetStateStore.writeCard]. */
+    /** `GET /profile/me` đã về. Mang theo level và bậc mà layout rộng vẽ ra, chuỗi ngày đúng như
+     * server tính ngay lúc này, và ngày nó được giữ gìn lần cuối -- đó mới là thứ cho phép widget
+     * phân biệt "hôm nay xong rồi" với "vẫn còn nợ một lesson" mà không cần thấy lần kết toán.
+     * Xem [WidgetStateStore.writeCard] để biết nó vẫn phải đoán với những deployment cũ nào. */
     suspend fun onCard(card: SelfProfileDto) = bestEffort {
         val now = System.currentTimeMillis()
         store.writeCard(
@@ -35,6 +37,7 @@ class WidgetSync(
             level = card.level,
             cefr = card.cefr,
             levelFraction = card.levelFraction,
+            lastActiveDate = card.lastActiveDate,
             today = StreakClock.today(now),
             nowMillis = now,
         )
@@ -42,11 +45,11 @@ class WidgetSync(
     }
 
     /**
-     * A lesson battle or a duo match just settled.
+     * Một battle trong bài học hoặc một match duo vừa kết toán.
      *
-     * This is the only first-hand evidence the app gets that today has been studied, and it is why
-     * the widget can say "Hẹn gặp lại nhé!" the moment a fight ends instead of waiting for the
-     * learn screen to refresh the card.
+     * Đây là bằng chứng trực tiếp duy nhất app có được rằng hôm nay đã học, và đó là lý do widget
+     * có thể nói "Hẹn gặp lại nhé!" ngay khi một trận đấu kết thúc thay vì chờ màn hình học làm
+     * mới card.
      */
     suspend fun onSettlement(dayStreak: Int, bestDayStreak: Int) = bestEffort {
         val now = System.currentTimeMillis()
@@ -69,13 +72,14 @@ class WidgetSync(
     }
 
     /**
-     * Swallows everything, and that is the point: these are called from inside a profile refresh
-     * and from inside the socket collectors that drive a fight. A DataStore write that failed on a
-     * full disk, or an `updateAll` during a launcher restore, must not turn a good refresh into an
-     * error on screen -- and must certainly not cancel the collector that is delivering a match.
+     * Nuốt hết mọi thứ, mà đó chính là chủ ý: những hàm này được gọi từ trong một lần làm mới
+     * profile và từ trong các collector của socket đang dẫn một trận đấu. Một lần ghi DataStore
+     * thất bại vì đĩa đầy, hay một `updateAll` đúng lúc launcher đang phục hồi, không được biến
+     * một lần làm mới tốt đẹp thành một lỗi trên màn hình -- và càng không được huỷ cái collector
+     * đang chuyển giao một match.
      *
-     * Cancellation is the one thing that still propagates: swallowing it would leave work running
-     * inside a scope that has already been torn down, which is what a logout does to these.
+     * Việc bị huỷ là điều duy nhất vẫn lan tiếp: nuốt nó sẽ để lại công việc vẫn chạy trong một
+     * scope đã bị dẹp rồi, mà đó đúng là điều một lần đăng xuất gây ra cho chúng.
      */
     private suspend fun bestEffort(block: suspend () -> Unit) {
         try {
@@ -83,7 +87,7 @@ class WidgetSync(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Throwable) {
-            // Deliberately dropped.
+            // Cố ý bỏ qua.
         }
     }
 }

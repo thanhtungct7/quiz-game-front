@@ -3,20 +3,21 @@ package com.kma.quiz_game.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire types for the `profile` endpoints -- the whole of a player in one call.
+ * Các kiểu dữ liệu trên đường truyền của các endpoint `profile` -- trọn một người chơi trong một
+ * lời gọi.
  *
- * This is the aggregate the server assembles out of `users`, `user_game_profiles`, `duo_ratings`
- * and the study tables. The client used to have to fetch three endpoints and stitch them
- * together; it does not any more, and it must not go back to doing so: a card that half-loads is
- * how two screens end up disagreeing about the same player.
+ * Đây là phần tổng hợp mà server lắp lại từ `users`, `user_game_profiles`, `duo_ratings` và các
+ * bảng học tập. Trước đây client phải gọi ba endpoint rồi tự khâu chúng lại; giờ thì không, và nó
+ * không được quay lại làm thế: một card chỉ tải được một nửa chính là cách hai màn hình đi tới chỗ
+ * bất đồng về cùng một người chơi.
  *
- * Two shapes, and the difference is deliberate. [SelfProfileDto] is what `GET /profile/me`
- * answers and carries the private half; [PublicProfileDto] is what `GET /profile/{id}` answers
- * about anyone else and has no email, gold or energy in it at all.
+ * Hai dạng, và sự khác biệt là có chủ ý. [SelfProfileDto] là thứ `GET /profile/me` trả lời và mang
+ * theo nửa riêng tư; [PublicProfileDto] là thứ `GET /profile/{id}` trả lời về bất cứ ai khác và
+ * trong đó không có email, vàng hay năng lượng gì cả.
  *
- * [PublicProfileDto.cefr] and [PvpStatsDto.tier] stay raw strings for the same reason as in
- * [DuoPlayerDto]: they are catalog-shaped, the server may grow a value, and a new band must not
- * be able to break decoding for every screen that draws a card.
+ * [PublicProfileDto.cefr] và [PvpStatsDto.tier] vẫn để chuỗi thô vì đúng cái lý do đã nói ở
+ * [DuoPlayerDto]: chúng có dáng danh mục, server có thể mọc thêm một giá trị, và một bậc mới không
+ * được phép làm hỏng việc giải mã của mọi màn hình có vẽ một card.
  */
 
 @Serializable
@@ -27,20 +28,21 @@ data class PvpStatsDto(
     val wins: Int = 0,
     val losses: Int = 0,
     val draws: Int = 0,
-    /** Already a percentage, rounded server-side to one decimal. */
+    /** Vốn đã là phần trăm, làm tròn phía server tới một chữ số thập phân. */
     val winRate: Double = 0.0,
 ) {
-    /** True before the first finished match, when every number here is a default rather than a
-     * measurement -- worth saying out loud instead of drawing a 0% win rate. */
+    /** True trước match đầu tiên hoàn thành, khi mọi con số ở đây là giá trị mặc định chứ không
+     * phải một phép đo -- điều đáng nói thẳng ra thay vì vẽ một tỷ lệ thắng 0%. */
     val hasPlayed: Boolean get() = matchesPlayed > 0
 }
 
 /**
- * The study side.
+ * Phía học tập.
  *
- * [accuracy] is answers that landed over answers given. It is honest about what the server
- * stores rather than precise: progress is kept as the best-ever outcome per question, not as a
- * log of answers, so re-drilling something already mastered drags this down. It never overstates.
+ * [accuracy] là số câu trả lời trúng trên số câu đã trả lời. Nó trung thực với những gì server lưu
+ * chứ không phải chính xác: tiến độ được giữ dưới dạng kết quả tốt nhất từng đạt cho mỗi câu hỏi,
+ * không phải một sổ ghi các câu trả lời, nên luyện lại thứ đã thuần thục sẽ kéo nó xuống. Nó không
+ * bao giờ nói quá.
  */
 @Serializable
 data class LearningStatsDto(
@@ -53,14 +55,14 @@ data class LearningStatsDto(
 }
 
 /**
- * The four numbers a player brings into a fight, already resolved server-side.
+ * Bốn con số mà một người chơi mang vào trận, đã được phân định xong phía server.
  *
- * Class, equipment and the daily streak are added up by `services/game/combat_stats.py`, so these
- * are the figures a match will really use rather than a base the client would have to assemble --
- * which is the whole reason the card can draw them as bars and be honest about it.
+ * Class, trang bị và chuỗi ngày được `services/game/combat_stats.py` cộng lại, nên đây là những
+ * con số mà một match sẽ dùng thật chứ không phải một phần gốc mà client còn phải tự lắp -- và đó
+ * chính là toàn bộ lý do card có thể vẽ chúng thành các thanh mà vẫn trung thực.
  *
- * [atk] is the damage a correct answer deals, not the multiplier behind it: [damagePermille]
- * carries the exact figure, but only [atk] can be held against [hp] and compared.
+ * [atk] là sát thương một câu trả lời đúng gây ra, không phải hệ số nhân đứng sau nó:
+ * [damagePermille] mang con số chính xác, nhưng chỉ [atk] mới đặt cạnh [hp] mà so được.
  */
 @Serializable
 data class CombatStatsDto(
@@ -72,15 +74,16 @@ data class CombatStatsDto(
 )
 
 /**
- * One line of "where did this number come from", from `GET /profile/me/combat`.
+ * Một dòng của câu hỏi "con số này từ đâu ra", lấy từ `GET /profile/me/combat`.
  *
- * Every figure is a delta, and the lines add up to [CombatBreakdownDto.total] exactly -- including
- * the case where the equipment ceiling clipped the total, which the server attributes greedily
- * rather than leaving unaccounted. A breakdown that did not add up would be worse than none.
+ * Mọi con số đều là một lượng chênh, và các dòng cộng lại khớp đúng
+ * [CombatBreakdownDto.total] -- kể cả trường hợp trần trang bị cắt bớt phần tổng, mà server quy
+ * phần cắt đó về một dòng cụ thể một cách tham lam chứ không để nó không có chủ. Một bản chi tiết
+ * mà cộng không khớp thì còn tệ hơn là không có.
  */
 @Serializable
 data class StatSourceDto(
-    /** CLASS / EQUIPMENT / STREAK. Raw for the catalog reason above. */
+    /** CLASS / EQUIPMENT / STREAK. Thô vì cái lý do danh mục nói ở trên. */
     val kind: String = "",
     val code: String = "",
     val label: String = "",
@@ -89,8 +92,8 @@ data class StatSourceDto(
     val defence: Int = 0,
     val mana: Int = 0,
 ) {
-    /** Whether this line moved anything at all -- a class contributes no defence, and a row of
-     * zeroes in the modal is noise rather than information. */
+    /** Dòng này có dịch được thứ gì hay không -- một class chẳng góp gì vào phòng thủ, và một dòng
+     * toàn số không trong modal là nhiễu chứ không phải thông tin. */
     val isEmpty: Boolean get() = hp == 0 && atk == 0 && defence == 0 && mana == 0
 }
 
@@ -107,11 +110,11 @@ data class CombatBreakdownDto(
 )
 
 /**
- * One unlocked achievement, as a card shows it.
+ * Một thành tích đã mở, ở dạng mà card hiện ra.
  *
- * [iconCode] is resolved to artwork client-side the way a monster's `artCode` is: the catalog can
- * grow an achievement before anyone draws an icon for it, so an unknown code has to fall back
- * rather than blank the badge out.
+ * [iconCode] được phân giải thành hình vẽ ở phía client, đúng như `artCode` của một monster: danh
+ * mục có thể mọc thêm một thành tích trước khi có ai vẽ icon cho nó, nên một code lạ phải lùi về
+ * một phương án dự phòng chứ không được để trống cái badge.
  */
 @Serializable
 data class AchievementDto(
@@ -124,8 +127,8 @@ data class AchievementDto(
     val unlockedAt: String? = null,
 )
 
-/** The same, plus how far off it is -- what `GET /profile/me/achievements` returns for the ones
- * still to earn. [current] is clamped server-side, so a finished bar cannot read as 130%. */
+/** Vẫn thế, cộng thêm còn cách bao xa -- tức thứ `GET /profile/me/achievements` trả về cho những
+ * cái còn phải đạt. [current] bị chặn trần phía server, nên một thanh đã xong không thể đọc ra 130%. */
 @Serializable
 data class AchievementProgressDto(
     val code: String,
@@ -148,7 +151,7 @@ data class AchievementListDto(
     val total: Int = 0,
     val items: List<AchievementProgressDto> = emptyList(),
 ) {
-    /** Which tab of the shelf a badge belongs under, in the order the server sorted them. */
+    /** Một badge thuộc về tab nào của cái giá, theo đúng thứ tự server đã sắp. */
     fun byCategory(category: String): List<AchievementProgressDto> =
         items.filter { it.category == category }
 }
@@ -168,7 +171,7 @@ data class PublicProfileDto(
     val avatarUrl: String? = null,
     val joinedAt: String? = null,
     val level: Int = 1,
-    /** CEFR band: "A1".."C2". */
+    /** Bậc CEFR: "A1".."C2". */
     val cefr: String = "",
     val toeicEstimate: Int = 0,
     val classCode: String? = null,
@@ -177,15 +180,14 @@ data class PublicProfileDto(
     val pvp: PvpStatsDto,
     val learning: LearningStatsDto,
     val combat: CombatStatsDto = CombatStatsDto(),
-    // The character module does not exist yet. The server declares these and answers null until
-    // it does, so this card does not have to be rewritten when it lands -- and every composable
-    // that draws them has to treat absent as the normal case rather than as an error.
+    // Module nhân vật chưa tồn tại. Server khai báo các trường này và trả null cho tới khi nó có,
+    // để card này không phải viết lại khi module đó tới -- và mọi composable có vẽ chúng đều phải
+    // coi việc vắng mặt là chuyện bình thường chứ không phải một lỗi.
     val title: String? = null,
     val companionCharacter: String? = null,
     val skinCode: String? = null,
-    /** The three most recently unlocked, which is what the overview tab draws. Not the whole
-     * shelf: this payload is fetched for every leaderboard row, and the full list is its own
-     * endpoint. */
+    /** Ba cái mở gần đây nhất, tức là thứ tab tổng quan vẽ ra. Không phải cả cái giá: payload này
+     * được tải cho mỗi dòng bảng xếp hạng, còn danh sách đầy đủ thì có endpoint riêng của nó. */
     val featuredAchievements: List<AchievementDto> = emptyList(),
     val totalAchievementsUnlocked: Int = 0,
 )
@@ -212,7 +214,7 @@ data class SelfProfileDto(
     val featuredAchievements: List<AchievementDto> = emptyList(),
     val totalAchievementsUnlocked: Int = 0,
 
-    // --- the private half, never present on another player's card ---
+    // --- nửa riêng tư, không bao giờ có mặt trên card của người chơi khác ---
     val email: String = "",
     val hasUploadedAvatar: Boolean = false,
     val gold: Int = 0,
@@ -221,19 +223,28 @@ data class SelfProfileDto(
     val expForCurrentLevel: Int = 0,
     val expForNextLevel: Int = 0,
     val expToNextLevel: Int = 0,
-    /** Null once the top band is reached -- there is nothing above C2. */
+    /** Null khi đã tới bậc cao nhất -- trên C2 thì không còn gì nữa. */
     val nextCefr: String? = null,
     val nextCefrAtLevel: Int? = null,
+    /**
+     * Ngày người học này học lần cuối, ISO `yyyy-MM-dd` theo UTC+7 (`StreakClock`), hoặc null nếu
+     * họ chưa từng học.
+     *
+     * [dayStreak] một mình không trả lời được "hôm nay xong chưa?": nó đọc ra như nhau cả buổi tối
+     * sau một lesson và sáng hôm sau. Đây mới là thứ phân biệt hai điều đó -- xem `WidgetStateStore`,
+     * nơi đã phải đoán trước khi server công bố trường này.
+     */
+    val lastActiveDate: String? = null,
 ) {
-    /** How far through the current level, for the bar under the name. Mirrors
-     * [GameProfileDto.levelFraction]; the two read the same numbers. */
+    /** Đã đi được bao xa trong level hiện tại, để vẽ thanh dưới tên. Phản chiếu
+     * [GameProfileDto.levelFraction]; hai bên đọc cùng những con số. */
     val levelFraction: Float
         get() {
             val span = expForNextLevel - expForCurrentLevel
             return if (span <= 0) 0f else ((totalExp - expForCurrentLevel).toFloat() / span).coerceIn(0f, 1f)
         }
 
-    /** The same fields the public card carries, for drawing both with one composable. */
+    /** Đúng những trường mà card công khai mang theo, để vẽ cả hai bằng một composable. */
     fun asPublic(): PublicProfileDto = PublicProfileDto(
         id = id,
         username = username,

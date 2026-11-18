@@ -33,9 +33,9 @@
    "mana": 14,
    "damage_permille": 1350
   },
+  "skin_code": null,
   "title": null,
   "companion_character": null,
-  "skin_code": null,
   "featured_achievements": [
    {
     "code": "STREAK_7",
@@ -76,7 +76,8 @@
   "exp_for_next_level": 57800,
   "exp_to_next_level": 1700,
   "next_cefr": "B2",
-  "next_cefr_at_level": 51
+  "next_cefr_at_level": 51,
+  "last_active_date": "2026-03-08"
  },
  "PUBLIC": {
   "id": "3d0b412d-180b-4cb1-ab3b-8cca58fa3867",
@@ -177,9 +178,9 @@
    "mana": 0,
    "damage_permille": 1000
   },
+  "skin_code": null,
   "title": null,
   "companion_character": null,
-  "skin_code": null,
   "featured_achievements": [],
   "total_achievements_unlocked": 0,
   "email": "new@example.com",
@@ -195,7 +196,8 @@
   "exp_for_next_level": 100,
   "exp_to_next_level": 100,
   "next_cefr": "A2",
-  "next_cefr_at_level": 11
+  "next_cefr_at_level": 11,
+  "last_active_date": null
  },
  "COMBAT_BREAKDOWN": {
   "total": {
