@@ -24,4 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "quiz_game"
 include(":app")
-include(":product:core")

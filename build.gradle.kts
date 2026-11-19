@@ -1,4 +1,4 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
+// File build ở cấp cao nhất, nơi bạn có thể thêm các tuỳ chọn cấu hình dùng chung cho mọi sub-project/module.
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.compose) apply false

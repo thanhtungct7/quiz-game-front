@@ -20,8 +20,9 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.WebSocket
+import okhttp3.WebSocket 
 import okhttp3.WebSocketListener
+
 
 private const val TAG = "BattleSocket"
 
@@ -155,7 +156,11 @@ class BattleSocket(
      * @return true khi socket đóng vì chính ta yêu cầu, false khi nó tự rớt và phía gọi nên thử lại.
      */
     private suspend fun open(token: String): Boolean {
-        val request = Request.Builder().url("$endpoint?token=$token").build()
+        val request = Request.Builder()
+        .url(endpoint)
+        .header("Authorization", "Bearer $token")
+        .build()
+
         val closedCleanly = suspendCancellableCoroutine { continuation ->
             var resumed = false
             fun finish(clean: Boolean) {

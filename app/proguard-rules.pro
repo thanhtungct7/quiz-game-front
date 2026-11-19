@@ -1,21 +1,41 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ============================================================================
+# 1. KHỬ NHẬT KÝ LOGCAT TRÊN BẢN RELEASE (CHỐNG RÒ RỈ DỮ LIỆU NHẠY CẢM)
+# ============================================================================
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+}
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Ẩn thông tin tên tệp nguồn và số dòng trong Stacktrace
+-renamesourcefileattribute SourceFile
+-keepattributes SourceFile,LineNumberTable
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ============================================================================
+# 2. GIỮ LẠI CÁC LỚP DATA MODEL (KOTLINX.SERIALIZATION & RETROFIT)
+# ============================================================================
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Giữ nguyên các DTO serialize/deserialize với Backend
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
+-keep class com.kma.quiz_game.data.remote.dto.** { *; }
+
+# ============================================================================
+# 3. GIỮ LẠI ROOM DATABASE
+# ============================================================================
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Dao interface * { *; }
+-keep @androidx.room.Entity class * { *; }
+
+# ============================================================================
+# 4. GIỮ LẠI THƯ VIỆN ĐỒ HỌA LIBGDX & NATIVE JNI
+# ============================================================================
+-keepclassmembers class * {
+    native <methods>;
+}
+-keep class com.badlogic.gdx.** { *; }
+-keep enum com.badlogic.gdx.** { *; }

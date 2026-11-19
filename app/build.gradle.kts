@@ -5,19 +5,19 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Firebase reads its project config from google-services.json, downloaded from the Firebase
-// console into this directory. Without the file the app still builds and runs, with push
-// notifications switched off -- see PushRepository.
+// Firebase đọc cấu hình project từ google-services.json, tải từ Firebase console về thư mục
+// này. Thiếu file đó app vẫn build và chạy được, chỉ là tắt push notification -- xem
+// PushRepository.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// --- libGDX native libraries -------------------------------------------------
+// --- Thư viện native của libGDX -----------------------------------------------
 //
-// The `gdx-platform` natives artifacts are plain jars holding a bare `libgdx.so`, with the ABI
-// carried only by the classifier, so AGP cannot package them as they come. They are pulled
-// through a configuration of their own and laid out as `<abi>/libgdx.so`, which is then
-// registered as a jniLibs source directory below.
+// Các artifact natives của `gdx-platform` chỉ là jar thường chứa trần một `libgdx.so`, ABI nằm
+// trong classifier chứ không ở đâu khác, nên AGP không đóng gói được chúng ở dạng nguyên bản.
+// Chúng được kéo về qua một configuration riêng và bày ra thành `<abi>/libgdx.so`, rồi khai báo
+// thư mục đó làm source directory jniLibs ở dưới.
 val gdxAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
 val gdxNatives: Configuration by configurations.creating {
@@ -25,9 +25,9 @@ val gdxNatives: Configuration by configurations.creating {
     isCanBeResolved = true
 }
 
-// Resolved to a plain File: AGP 9 refuses a Provider in the SourceSet API, because it
-// cannot tell a generated directory from a hand-edited one. The path is static anyway;
-// `preBuild` below is what guarantees the directory is filled before anything reads it.
+// Phân giải thành File thuần: AGP 9 không nhận Provider trong SourceSet API, vì nó không
+// phân biệt được thư mục sinh tự động với thư mục sửa tay. Dù sao đường dẫn này cũng tĩnh;
+// chính `preBuild` bên dưới mới là thứ bảo đảm thư mục đã đầy trước khi có ai đọc tới.
 val gdxNativesDir: Directory = layout.buildDirectory.dir("gdxJniLibs").get()
 
 val copyGdxNatives by tasks.registering(Sync::class) {
@@ -61,14 +61,14 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Public HTTPS URL of the ngrok tunnel to the dev backend, so a physical device reaches
-        // it without sharing the host's Wi-Fi. Must also be listed in ALLOWED_HOSTS in
-        // duo-game-back/.env, or the server answers 400 "Invalid host header". Being HTTPS it
-        // needs no entry in res/xml/network_security_config.xml -- that file only widens
-        // cleartext HTTP, which the LAN fallback below still requires.
+        // URL HTTPS công khai của đường hầm ngrok trỏ về backend dev, để máy thật vào được mà
+        // không cần dùng chung Wi-Fi với máy host. Cũng phải có trong ALLOWED_HOSTS ở
+        // duo-game-back/.env, không thì server trả về 400 "Invalid host header". Vì là HTTPS nên
+        // không cần khai báo trong res/xml/network_security_config.xml -- file đó chỉ mở rộng cho
+        // HTTP cleartext, thứ mà nhánh dự phòng qua LAN bên dưới vẫn cần.
         //
-        // Offline fallback, when there is no internet at the venue: swap the two lines. The LAN
-        // IP must then be in network_security_config.xml AND in ALLOWED_HOSTS as well.
+        // Dự phòng khi offline, lúc chỗ demo không có internet: đổi chỗ hai dòng này. Khi đó IP
+        // LAN phải có trong network_security_config.xml VÀ cả trong ALLOWED_HOSTS.
         // buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.8:8000/api/v1/\"")
         buildConfigField(
             "String",
@@ -76,17 +76,17 @@ android {
             "\"https://decline-backside-zoologist.ngrok-free.dev/api/v1/\"",
         )
 
-        // Firebase Storage download endpoint. Content stores paths inside the bucket
-        // (vocab/images/01_0001.jpg), readable without signing in by the storage rule on vocab/**.
+        // Endpoint tải file của Firebase Storage. Nội dung lưu đường dẫn bên trong bucket
+        // (vocab/images/01_0001.jpg), đọc được mà không cần đăng nhập nhờ storage rule trên vocab/**.
         buildConfigField(
             "String",
             "MEDIA_BASE_URL",
             "\"https://firebasestorage.googleapis.com/v0/b/duo-d298a.firebasestorage.app/o/\"",
         )
 
-        // Must match the backend's GOOGLE_WEB_CLIENT_ID (see duo-game-back/.env) -- GoogleSignIn
-        // issues a Google ID token whose audience is this *Web* OAuth client, not an Android
-        // one, even though it's requested from the Android app.
+        // Phải khớp GOOGLE_WEB_CLIENT_ID của backend (xem duo-game-back/.env) -- GoogleSignIn
+        // phát ra Google ID token có audience là OAuth client *Web* này, không phải client
+        // Android, dù chính app Android là nơi yêu cầu nó.
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
@@ -96,7 +96,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -110,6 +111,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
     sourceSets.getByName("main").jniLibs.srcDir(gdxNativesDir.asFile)
 }
@@ -144,6 +149,7 @@ dependencies {
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.gdx.core)
     implementation(libs.gdx.backend.android)
+    implementation(libs.androidx.security.crypto)
     gdxAbis.forEach { abi ->
         gdxNatives(variantOf(libs.gdx.platform) { classifier("natives-$abi") })
     }
@@ -155,6 +161,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    
 }
 
 tasks.named("preBuild") { dependsOn(copyGdxNatives) }

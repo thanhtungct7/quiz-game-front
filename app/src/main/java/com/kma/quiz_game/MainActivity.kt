@@ -2,6 +2,8 @@ package com.kma.quiz_game
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,6 +18,8 @@ import androidx.fragment.app.FragmentActivity
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.kma.quiz_game.data.local.ThemeMode
 import com.kma.quiz_game.data.push.PushRoute
+import com.kma.quiz_game.data.security.SecurityGuard
+import com.kma.quiz_game.data.security.SignatureVerifier
 import com.kma.quiz_game.ui.navigation.RootNavHost
 import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 
@@ -44,6 +48,27 @@ class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val threatReport = SecurityGuard.inspectThreats()
+        val isSignatureValid = SignatureVerifier.verifyAppSignature(this)
+// Trên bản Release, nếu phát hiện môi trường can thiệp (Root/Hook/Fake Signature), chủ động dừng app
+        if (!BuildConfig.DEBUG && (threatReport.hasAnyThreat || !isSignatureValid)) {
+            Toast.makeText(
+                this,
+                "Phát hiện môi trường không an toàn. Ứng dụng sẽ đóng.",
+                Toast.LENGTH_LONG
+            ).show()
+            finishAffinity()
+            return
+        }
+
+// Bật cờ FLAG_SECURE để chặn chụp ảnh màn hình và quay video màn hình, nhưng chỉ khi build release.
+        if (!BuildConfig.DEBUG) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        }
         resetToken.value = intent?.resetTokenOrNull()
         // Một activity bị tạo lại vẫn mang theo intent đã khởi chạy nó; cú bấm sinh ra intent đó
         // thì đã được xử lý xong rồi.

@@ -122,7 +122,10 @@ class DuoSocket(
      * @return true khi socket đóng vì chính ta yêu cầu, false khi nó tự rớt và phía gọi nên thử lại.
      */
     private suspend fun open(token: String): Boolean {
-        val request = Request.Builder().url("$endpoint?token=$token").build()
+        val request = Request.Builder()
+        .url(endpoint)
+        .header("Authorization", "Bearer $token")
+        .build()
         val closedCleanly = suspendCancellableCoroutine<Boolean> { continuation ->
             var resumed = false
             fun finish(clean: Boolean) {

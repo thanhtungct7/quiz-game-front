@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
     <!-- Cleartext HTTP is only permitted for the local dev backend, reached from the Android
          emulator via its host-loopback alias 10.0.2.2, from an adb-reversed physical device
          via localhost, or from a physical device on the same LAN via the host's LAN IP.
@@ -17,4 +22,11 @@
         <domain includeSubdomains="false">192.168.1.8</domain>
         <domain includeSubdomains="false">192.168.1.11</domain>
     </domain-config>
+    
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>
