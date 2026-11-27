@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main, atbm]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Build, lint và unit test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # AGP 9.1.1 chạy trên JDK 17 trở lên; 21 là bản đang dùng ở máy phát triển, nên
+      # giữ cho CI và máy thật cùng một JDK.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Tự nhận licence của Android SDK và đặt ANDROID_HOME. Thiếu bước này thì AGP
+      # không tải nổi platform 36 mà `compileSdk` đang yêu cầu.
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cho gradlew quyền chạy
+        # Repo được tạo trên Windows nên bit thực thi có thể không được ghi vào git.
+        run: chmod +x ./gradlew
+
+      - name: Unit test, lint và build bản debug
+        # `assembleDebug` nằm ở đây chứ không phải để đóng gói: nó là thứ chứng minh
+        # toàn bộ cây nguồn còn biên dịch được, gồm cả resource và manifest -- những
+        # thứ mà unit test không chạm tới.
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+      - name: Lưu báo cáo test và lint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-and-lint-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+
+  instrumented-tests:
+    name: Instrumented test trên emulator
+    runs-on: ubuntu-latest
+    # Tách khỏi job trên vì nó cần emulator, chậm hơn hẳn và dễ hỏng vì lý do hạ tầng.
+    # Đây là job chạy `TokenStoreEncryptionTest` -- tức kịch bản TC-01 dạng tự động,
+    # bài test đọc thẳng file trong sandbox để tìm token. Nó buộc phải chạy trên máy
+    # thật hay máy ảo, vì khoá mã hoá nằm trong Android Keystore.
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cho gradlew quyền chạy
+        run: chmod +x ./gradlew
+
+      - name: Bật KVM
+        # Không có KVM thì emulator chạy phần mềm thuần và gần như luôn hết giờ.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: connectedDebugAndroidTest
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # API 33 là đúng `minSdk` của app, nên đây cũng là cấu hình thấp nhất mà app
+          # phải chạy được.
+          api-level: 33
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
+
+      - name: Lưu báo cáo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
+  dependency-graph:
+    name: Gửi dependency graph cho Dependabot
+    runs-on: ubuntu-latest
+    permissions:
+      # Ghi dependency graph của repo, không phải ghi mã nguồn.
+      contents: write
+    # Gradle không có lockfile để một trình quét CVE đọc trực tiếp. Action này phân
+    # giải toàn bộ cây phụ thuộc rồi nộp cho GitHub, nhờ đó Dependabot alerts quét
+    # được cả các thư viện Android -- chứ không chỉ các action trong workflow.
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Cho gradlew quyền chạy
+        run: chmod +x ./gradlew
+
+      - uses: gradle/actions/dependency-submission@v4

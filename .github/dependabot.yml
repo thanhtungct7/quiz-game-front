@@ -1,0 +1,25 @@
+version: 2
+
+updates:
+  # Đọc gradle/libs.versions.toml. Một thư viện Android có CVE thì Dependabot alerts
+  # báo (nhờ dependency graph do CI nộp lên), còn đây là thứ mở pull request nâng
+  # phiên bản.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # AndroidX nâng theo cả bó; tách ra từng pull request chỉ gây nhiễu.
+      androidx:
+        patterns:
+          - androidx.*
+      # Compose BOM kéo theo mọi artifact compose, nên chúng phải đi cùng nhau.
+      compose:
+        patterns:
+          - androidx.compose*
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
