@@ -30,6 +30,7 @@ import com.kma.quiz_game.data.repository.GameRepository
 import com.kma.quiz_game.data.repository.LearnRepository
 import com.kma.quiz_game.data.repository.ProfileRepository
 import com.kma.quiz_game.data.repository.QuestRepository
+import com.kma.quiz_game.data.security.LegacyTokenCleanup
 import com.kma.quiz_game.data.widget.WidgetSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +144,9 @@ class DuoGameApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Trước khi bất cứ thứ gì đọc tới token: trên một bản cài nâng cấp từ phiên bản cũ,
+        // token plaintext của store cũ vẫn còn nằm trên đĩa. Xem LegacyTokenCleanup.
+        LegacyTokenCleanup.purge(this)
         // Trước khi có push nào kịp tới: một notification gửi vào channel chưa tồn tại sẽ bị
         // bỏ rơi.
         NotificationChannels.createAll(this)

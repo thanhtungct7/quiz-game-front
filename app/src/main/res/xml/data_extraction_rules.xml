@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+    Những gì KHÔNG được đi theo một bản sao lưu đám mây hay một lần chuyển máy.
+
+    `android:allowBackup="false"` đã chặn đường `adb backup`, nhưng hai kênh dưới đây là của
+    riêng API 31+ và được điều khiển bằng chính file này, nên token phiên phải được loại trừ
+    tường minh ở cả hai.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Session tokens must not survive an uninstall via cloud restore. -->
+        <!-- Store token hiện tại (EncryptedSharedPreferences trong TokenStore). Khoá mã hoá
+             nằm trong Android Keystore của *máy này* nên một bản sao mang sang máy khác là vô
+             nghĩa, nhưng nó vẫn không có lý do gì để rời khỏi thiết bị. -->
+        <exclude domain="sharedpref" path="auth_data_store.xml" />
+        <!-- Store cũ, thời token còn để plaintext. LegacyTokenCleanup xoá nó khi app khởi
+             động; dòng này giữ cho một bản backup đã tạo từ trước đó không mang nó trở lại. -->
         <exclude domain="file" path="datastore/auth_tokens.preferences_pb" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="sharedpref" path="auth_data_store.xml" />
         <exclude domain="file" path="datastore/auth_tokens.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>
