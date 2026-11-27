@@ -49,10 +49,13 @@ class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Trên bản release, phát hiện can thiệp chủ động (root / Frida / debugger / APK đã bị
+        // ký lại) thì đóng app. Chỉ `isFatal`, không phải `hasAnyThreat`: xem SecurityGuard.
+        // Và chỉ `MISMATCH`, không phải "không VALID": một bản release build thiếu keystore
+        // chưa có gì để đối soát, đóng app lúc đó là tự hại mình chứ không chặn được ai.
         val threatReport = SecurityGuard.inspectThreats()
-        val isSignatureValid = SignatureVerifier.verifyAppSignature(this)
-// Trên bản Release, nếu phát hiện môi trường can thiệp (Root/Hook/Fake Signature), chủ động dừng app
-        if (!BuildConfig.DEBUG && (threatReport.hasAnyThreat || !isSignatureValid)) {
+        val isRepackaged = SignatureVerifier.verify(this) == SignatureVerifier.Result.MISMATCH
+        if (!BuildConfig.DEBUG && (threatReport.isFatal || isRepackaged)) {
             Toast.makeText(
                 this,
                 "Phát hiện môi trường không an toàn. Ứng dụng sẽ đóng.",
@@ -62,7 +65,8 @@ class MainActivity : FragmentActivity(), AndroidFragmentApplication.Callbacks {
             return
         }
 
-// Bật cờ FLAG_SECURE để chặn chụp ảnh màn hình và quay video màn hình, nhưng chỉ khi build release.
+        // Bật FLAG_SECURE để chặn chụp ảnh/quay video màn hình và xoá cả ảnh xem trước trong
+        // task switcher. Chỉ ở release: bản debug còn phải chụp màn hình để làm báo cáo.
         if (!BuildConfig.DEBUG) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,

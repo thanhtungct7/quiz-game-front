@@ -15,6 +15,12 @@
 .cxx
 local.properties
 
+# Keystore phát hành và mật khẩu của nó. Lộ keystore là mất luôn chốt chống repackage:
+# ai có nó cũng ký được một APK mà SignatureVerifier chấp nhận.
+keystore.properties
+*.jks
+*.keystore
+
 # Bản tải đầy đủ của pack icon: chỉ các file thực dùng được chép vào assets/items.
 # Xem ASSETS.md -- giấy phép cấm phát tán lại.
 pixel-art/

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -43,6 +45,42 @@ val copyGdxNatives by tasks.registering(Sync::class) {
         }
     }
 }
+
+// --- Ký bản release & các hằng số bảo mật -------------------------------------------
+//
+// Đọc từ `duo-game-app/keystore.properties`, file KHÔNG được commit (xem .gitignore) --
+// cũng chấp một biến môi trường cùng tên. Thiếu file thì bản release vẫn build được, chỉ là
+// không được ký, và SignatureVerifier báo "chưa cấu hình" thay vì đóng app oan.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun keystoreProperty(name: String, fallback: String = ""): String =
+    (keystoreProperties.getProperty(name) ?: System.getenv(name) ?: fallback).trim()
+
+// Host và SPKI pin của backend. Ghim *intermediate* Let's Encrypt YE1, với ISRG Root X2 làm
+// pin dự phòng -- chứ không ghim leaf: leaf của ngrok/Let's Encrypt xoay vòng sau 60-90 ngày,
+// ghim nó là tự khoá app ra khỏi backend của chính mình. Vẫn chặn được Burp/mitmproxy, vì CA
+// của chúng không nằm trong chuỗi này.
+//
+// Lấy lại pin khi đổi backend:
+//   openssl s_client -connect <host>:443 -servername <host> </dev/null
+//     | openssl x509 -pubkey -noout
+//     | openssl pkey -pubin -outform der
+//     | openssl dgst -sha256 -binary
+//     | openssl enc -base64
+//
+// Lệnh trên in pin của leaf. Pin của intermediate/root thì lấy từ `-showcerts` rồi chạy
+// cùng chuỗi lệnh đó cho từng chứng chỉ trong chuỗi.
+val pinnedHost = keystoreProperty("pinnedHost", "decline-backside-zoologist.ngrok-free.dev")
+val certificatePins = keystoreProperty(
+    "certificatePins",
+    listOf(
+        "sha256/brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=",
+        "sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=",
+    ).joinToString(","),
+).split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
     namespace = "com.kma.quiz_game"
@@ -92,10 +130,51 @@ android {
             "GOOGLE_WEB_CLIENT_ID",
             "\"664465470290-b50a1e1cbkt0hm297mggnk3kno09hlvi.apps.googleusercontent.com\"",
         )
+
+        // SHA-256 fingerprint của keystore phát hành, để SignatureVerifier đối soát tại runtime
+        // (chống repackage). Lấy sau khi đã ký:
+        //   keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk
+        buildConfigField(
+            "String",
+            "RELEASE_SIGNATURE_SHA256",
+            "\"${keystoreProperty("releaseSignatureSha256")}\"",
+        )
+
+        // Certificate pinning (MASVS-NETWORK). Danh sách rỗng = không ghim, xem NetworkModule.
+        buildConfigField("String", "PINNED_HOST", "\"$pinnedHost\"")
+        buildConfigField(
+            "String",
+            "CERTIFICATE_PINS",
+            "\"${certificatePins.joinToString(",")}\"",
+        )
+
+        // RASP: emulator chỉ là *dấu hiệu*, không phải bằng chứng can thiệp -- và chặn cứng nó
+        // thì không demo được chính bản release trên AVD. Root/Frida/debugger/chữ ký sai vẫn
+        // đóng app. Bật lại bằng `-PblockEmulator=true` khi cần minh chứng kịch bản TC-03.
+        buildConfigField(
+            "boolean",
+            "RASP_BLOCK_EMULATOR",
+            project.findProperty("blockEmulator")?.toString() ?: "false",
+        )
+    }
+
+    signingConfigs {
+        // Chỉ tạo khi có keystore.properties, không thì Gradle đổ ngay ở bước cấu hình.
+        if (keystoreProperty("storeFile").isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperty("storeFile"))
+                storePassword = keystoreProperty("storePassword")
+                keyAlias = keystoreProperty("keyAlias")
+                keyPassword = keystoreProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            // null khi chưa có keystore.properties: APK ra lò không ký, và chốt chữ ký tự ngắt
+            // thay vì đóng app.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -23,6 +23,16 @@ object NetworkModule {
         explicitNulls = false
     }
 
+    /**
+     * SPKI pin của backend, bơm vào từ `app/build.gradle.kts`.
+     *
+     * Rỗng -- ví dụ khi trỏ về LAN để demo offline -- thì không ghim gì cả. Thà không có
+     * pinning còn hơn ghim một pin sai: `CertificatePinner` không có chế độ "chỉ cảnh báo",
+     * một pin lệch là mọi request đều chết bằng `SSLPeerUnverifiedException`.
+     */
+    private val certificatePins: List<String> =
+        BuildConfig.CERTIFICATE_PINS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
@@ -33,9 +43,13 @@ object NetworkModule {
             .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor(loggingInterceptor)
 
-        if (!BuildConfig.DEBUG) {
+        // Chỉ ghim ở bản release: bản debug còn phải đi qua Burp để lấy minh chứng kiểm thử,
+        // và `debug-overrides` trong network_security_config đã mở sẵn user CA cho việc đó.
+        if (!BuildConfig.DEBUG && BuildConfig.PINNED_HOST.isNotEmpty() && certificatePins.isNotEmpty()) {
             val pinner = CertificatePinner.Builder()
-                .add("decline-backside-zoologist.ngrok-free.dev", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+                .apply {
+                    certificatePins.forEach { pin -> add(BuildConfig.PINNED_HOST, pin) }
+                }
                 .build()
             builder.certificatePinner(pinner)
         }
@@ -86,8 +100,9 @@ object NetworkModule {
      * ghép cặp có thể mất tới 300 giây một cách hợp lý -- nên ở đây việc đọc không bao giờ hết
      * giờ, và chính các gói ping của OkHttp mới là thứ phát hiện một kết nối đã chết thật.
      *
-     * Nó cũng không mang AuthInterceptor: một cú handshake WebSocket xác thực qua query parameter
-     * `token`, không phải header `Authorization`.
+     * Nó cũng không mang AuthInterceptor: handshake tự gắn header `Authorization` bằng token
+     * lấy ngay trước lúc kết nối (xem DuoSocket, BattleSocket), nên không có gì cho một
+     * interceptor xen vào.
      */
     fun buildWebSocketClient(): OkHttpClient = baseClientBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
