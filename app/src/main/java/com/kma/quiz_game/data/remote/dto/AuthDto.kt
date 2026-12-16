@@ -41,7 +41,8 @@ data class ForgotPasswordRequest(
 /** [token] là token dùng một lần lấy từ link `quizgame://reset-password?token=...` gửi qua email. */
 @Serializable
 data class ResetPasswordRequest(
-    val token: String,
+    val email: String,
+    val code: String,
     val newPassword: String,
 )
 

@@ -53,8 +53,8 @@ class AuthRepository(
      * Tiêu dùng token một lần từ email đặt lại mật khẩu. Không có session nào được lập: backend
      * thu hồi mọi refresh token như một phần của việc đặt lại, nên người dùng tự đăng nhập lại.
      */
-    suspend fun resetPassword(token: String, newPassword: String): Result<Unit> = runCatching {
-        authApi.resetPassword(ResetPasswordRequest(token, newPassword)).throwIfUnsuccessful()
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> = runCatching {
+        authApi.resetPassword(ResetPasswordRequest(email, code, newPassword)).throwIfUnsuccessful()
     }
 
     private suspend fun establishSession(obtainTokens: suspend () -> TokenResponse) {

@@ -31,7 +31,7 @@ import com.kma.quiz_game.ui.theme.Rose500
 @Composable
 fun ForgotPasswordScreen(
     onNavigateToLogin: () -> Unit,
-    onEnterCodeManually: () -> Unit,
+    onCodeSent: (String) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: ForgotPasswordViewModel = viewModel(
@@ -52,14 +52,14 @@ fun ForgotPasswordScreen(
         if (uiState.isSent) {
             SentConfirmation(
                 email = uiState.email.trim(),
+                isSubmitting = uiState.isSubmitting,
                 onResend = viewModel::submit,
                 onEditEmail = viewModel::editEmail,
-                onEnterCodeManually = onEnterCodeManually,
-                isSubmitting = uiState.isSubmitting,
+                onEnterCode = { onCodeSent(uiState.email.trim()) },
             )
         } else {
             Text(
-                text = "Nhập email của tài khoản. Chúng tôi sẽ gửi cho bạn một liên kết " +
+                text = "Nhập email của tài khoản. Chúng tôi sẽ gửi cho bạn mã xác thực gồm 6 chữ số " +
                     "để đặt lại mật khẩu.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
@@ -82,7 +82,7 @@ fun ForgotPasswordScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
             DuoButton(
-                text = if (uiState.isSubmitting) "Đang gửi..." else "Gửi liên kết đặt lại",
+                text = if (uiState.isSubmitting) "Đang gửi..." else "Gửi mã xác thực",
                 onClick = viewModel::submit,
                 enabled = uiState.canSubmit,
             )
@@ -101,20 +101,25 @@ private fun SentConfirmation(
     isSubmitting: Boolean,
     onResend: () -> Unit,
     onEditEmail: () -> Unit,
-    onEnterCodeManually: () -> Unit,
+    onEnterCode: () -> Unit,
 ) {
     // Cố ý không xác nhận rằng [email] có một tài khoản -- nói ra điều đó sẽ biến màn hình này
-    // thành đúng cái cỗ máy dò tài khoản mà backend từ chối làm.
+    // thành cỗ máy dò tài khoản mà backend từ chối làm.
     Text(
-        text = "Nếu $email có tài khoản, một liên kết đặt lại mật khẩu đã được gửi tới hộp thư " +
-            "đó. Liên kết hết hạn sau 15 phút.",
+        text = "Nếu $email có tài khoản, một mã xác thực 6 số đã được gửi tới hộp thư " +
+            "đó. Mã có hiệu lực trong 15 phút.",
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(24.dp))
     DuoButton(
-        text = if (isSubmitting) "Đang gửi lại..." else "Gửi lại",
+        text = "Nhập mã xác thực",
+        onClick = onEnterCode,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    DuoButton(
+        text = if (isSubmitting) "Đang gửi lại..." else "Gửi lại mã",
         variant = DuoButtonVariant.Outline,
         onClick = onResend,
         enabled = !isSubmitting,
@@ -122,10 +127,5 @@ private fun SentConfirmation(
     Spacer(modifier = Modifier.height(12.dp))
     TextButton(onClick = onEditEmail) {
         Text("Nhập email khác")
-    }
-    // Cái link chỉ mở được app nếu email được đọc trên chính chiếc điện thoại này; trên máy tính
-    // thì cái token phải tự đi bộ sang.
-    TextButton(onClick = onEnterCodeManually) {
-        Text("Đã có mã đặt lại? Nhập tại đây")
     }
 }

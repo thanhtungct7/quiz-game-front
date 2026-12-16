@@ -5,19 +5,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Các luật cho phép nộp phản chiếu ResetPasswordRequest của backend (token >= 32 ký tự, mật khẩu
- * 8-128). Làm sai ở đây thì tốn một lượt đi về và một lỗi 422 mà người dùng chẳng làm gì được.
+ * Các luật cho phép nộp phản chiếu ResetPasswordRequest của backend (email không rỗng,
+ * mã gồm đúng 6 chữ số, mật khẩu 8-128 ký tự).
  */
 class ResetPasswordUiStateTest {
-    private val validToken = "t".repeat(43) // thứ mà secrets.token_urlsafe(32) sinh ra
+    private val validEmail = "test@example.com"
+    private val validCode = "123456"
 
     private fun state(
-        token: String = validToken,
+        email: String = validEmail,
+        code: String = validCode,
         password: String = "brand-new-password",
         confirmPassword: String = "brand-new-password",
         isSubmitting: Boolean = false,
     ) = ResetPasswordUiState(
-        token = token,
+        email = email,
+        code = code,
         password = password,
         confirmPassword = confirmPassword,
         isSubmitting = isSubmitting,
@@ -53,8 +56,20 @@ class ResetPasswordUiStateTest {
     }
 
     @Test
-    fun `a token too short for the backend cannot be submitted`() {
-        assertFalse(state(token = "abc").canSubmit)
+    fun `a code shorter or longer than 6 digits cannot be submitted`() {
+        assertFalse(state(code = "12345").canSubmit)
+        assertFalse(state(code = "1234567").canSubmit)
+    }
+
+    @Test
+    fun `a non-numeric code cannot be submitted`() {
+        assertFalse(state(code = "12345a").canSubmit)
+    }
+
+    @Test
+    fun `a blank email cannot be submitted`() {
+        assertFalse(state(email = "").canSubmit)
+        assertFalse(state(email = "   ").canSubmit)
     }
 
     @Test

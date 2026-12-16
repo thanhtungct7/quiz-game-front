@@ -115,10 +115,9 @@ sealed interface Destination {
     @Serializable
     data object ForgotPassword : Destination
 
-    /** [token] đến từ link `quizgame://reset-password?token=...` gửi qua email, và rỗng khi người
-     * dùng tự mở màn hình để gõ mã vào bằng tay. */
+    /** Màn hình đặt lại mật khẩu bằng mã OTP 6 chữ số. [email] được truyền từ ForgotPassword sang. */
     @Serializable
-    data class ResetPassword(val token: String) : Destination
+    data class ResetPassword(val email: String = "") : Destination
 }
 
 data class BottomNavItem(

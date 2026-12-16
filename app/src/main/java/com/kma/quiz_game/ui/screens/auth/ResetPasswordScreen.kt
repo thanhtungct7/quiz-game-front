@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,33 +32,27 @@ import com.kma.quiz_game.ui.components.PasswordField
 import com.kma.quiz_game.ui.theme.Rose500
 
 /**
- * Đặt mật khẩu mới bằng token dùng một lần trong email đặt lại.
+ * Đặt mật khẩu mới bằng mã OTP 6 chữ số gửi qua email.
  *
- * [token] tới từ deep link `quizgame://reset-password?token=...`, hoặc rỗng khi người dùng tự mở
- * màn hình.
- *
- * Đằng nào thì cái mã cũng được hiện ra, và sửa được. Ẩn nó đi khi cái link đã cung cấp một mã thì
- * đọc ra như thiết kế gọn gàng hơn mà hoá ra lại ngược: một người học có mã đã bị thay thế -- xin
- * email thứ hai là thu hồi cái thứ nhất -- chẳng có cách nào thấy được màn hình đang sắp nộp mã
- * nào, và cũng không có cách nào thay nó mà không phải làm lại từ đầu.
+ * [email] được truyền từ màn hình [ForgotPasswordScreen], hoặc có thể nhập tay nếu mở trực tiếp.
  */
 @Composable
 fun ResetPasswordScreen(
-    token: String,
+    email: String,
     onResetComplete: () -> Unit,
-    onRequestNewLink: () -> Unit,
+    onRequestNewCode: () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: ResetPasswordViewModel = viewModel(
-        key = token,
+        key = email,
         factory = viewModelFactory {
-            initializer { ResetPasswordViewModel(app.authRepository, token) }
+            initializer { ResetPasswordViewModel(app.authRepository, email) }
         },
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    // Backend đã thu hồi mọi session như một phần của việc đặt lại, nên ở đây chẳng còn gì làm
-    // ngoài việc đưa người dùng về đăng nhập bằng mật khẩu họ vừa chọn.
+    // Backend đã thu hồi mọi session như một phần của việc đặt lại, nên ở đây đưa người dùng
+    // về màn hình đăng nhập bằng mật khẩu mới họ vừa đặt.
     LaunchedEffect(uiState.isReset) {
         if (uiState.isReset) onResetComplete()
     }
@@ -62,14 +60,15 @@ fun ResetPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(64.dp))
+        Spacer(modifier = Modifier.height(48.dp))
         Text(text = "Đặt lại mật khẩu", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Chọn mật khẩu mới. Mọi thiết bị đang đăng nhập sẽ bị đăng xuất.",
+            text = "Nhập mã xác thực gồm 6 chữ số và mật khẩu mới. Mọi thiết bị đang đăng nhập sẽ bị đăng xuất.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -77,20 +76,25 @@ fun ResetPasswordScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedTextField(
-            value = uiState.token,
-            onValueChange = viewModel::onTokenChange,
-            label = { Text("Mã đặt lại") },
+            value = uiState.email,
+            onValueChange = viewModel::onEmailChange,
+            label = { Text("Email") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = uiState.code,
+            onValueChange = viewModel::onCodeChange,
+            label = { Text("Mã xác thực (6 số)") },
+            placeholder = { Text("VD: 123456") },
             supportingText = {
-                Text(
-                    if (uiState.fromLink) {
-                        "Đã điền sẵn từ liên kết trong email. Nếu bạn vừa yêu cầu mã mới, " +
-                            "hãy dán mã trong email mới nhất vào đây."
-                    } else {
-                        "Dán mã trong email đặt lại mật khẩu"
-                    }
-                )
+                Text("Nhập 6 chữ số trong email đặt lại mật khẩu")
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -103,6 +107,7 @@ fun ResetPasswordScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
+
         PasswordField(
             value = uiState.confirmPassword,
             onValueChange = viewModel::onConfirmPasswordChange,
@@ -127,10 +132,8 @@ fun ResetPasswordScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        // Token đã dùng hoặc đã hết hạn là thất bại phổ biến ở đây, và đường ra duy nhất là một
-        // cái mới.
-        TextButton(onClick = onRequestNewLink) {
-            Text("Mã hết hạn? Yêu cầu liên kết mới")
+        TextButton(onClick = onRequestNewCode) {
+            Text("Chưa nhận được mã? Gửi lại mã mới")
         }
     }
 }

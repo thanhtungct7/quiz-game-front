@@ -78,20 +78,20 @@ fun AuthNavHost(resetToken: String? = null, onResetTokenConsumed: () -> Unit = {
         composable<Destination.ForgotPassword> {
             ForgotPasswordScreen(
                 onNavigateToLogin = { navController.popBackStack() },
-                onEnterCodeManually = {
-                    navController.navigate(Destination.ResetPassword(token = ""))
+                onCodeSent = { email ->
+                    navController.navigate(Destination.ResetPassword(email = email))
                 },
             )
         }
         composable<Destination.ResetPassword> { entry ->
             val route = entry.toRoute<Destination.ResetPassword>()
             ResetPasswordScreen(
-                token = route.token,
+                email = route.email,
                 onResetComplete = {
                     loginNotice = "Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới."
                     navController.backToLogin()
                 },
-                onRequestNewLink = { navController.navigate(Destination.ForgotPassword) },
+                onRequestNewCode = { navController.navigate(Destination.ForgotPassword) },
             )
         }
     }
