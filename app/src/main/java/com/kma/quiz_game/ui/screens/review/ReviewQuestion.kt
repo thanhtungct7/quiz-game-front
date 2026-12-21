@@ -1,0 +1,200 @@
+package com.kma.quiz_game.ui.screens.review
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.kma.quiz_game.data.remote.dto.ChallengeDto
+import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
+import com.kma.quiz_game.data.remote.dto.ReviewAnswerRequest
+import com.kma.quiz_game.ui.components.ChallengeOptionCard
+import com.kma.quiz_game.ui.components.ChallengeOptionState
+import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.QuestionBubble
+import com.kma.quiz_game.ui.components.SentenceBuilder
+import com.kma.quiz_game.ui.components.SentenceStatus
+import com.kma.quiz_game.ui.components.WordTile
+import com.kma.quiz_game.ui.components.rememberOptionAudioPlayer
+import com.kma.quiz_game.ui.theme.Green500
+import com.kma.quiz_game.ui.theme.Rose500
+import com.kma.quiz_game.ui.theme.ShapeXl
+
+/** Kết quả server chấm cho một câu, đủ để tô màu đáp án và hiện lời giải thích. */
+data class AnswerFeedback(
+    val correct: Boolean,
+    val correctOptionIds: List<String>,
+    val explanation: String?,
+)
+
+/**
+ * Câu trả lời đang được chọn cho một câu: một lựa chọn với SELECT/ASSIST, một trình tự ô từ với
+ * ORDER. Dùng chung cho màn sửa lỗi và phiên ôn, để hai chỗ không bao giờ gửi lên hai dạng khác nhau.
+ */
+data class AnswerDraft(
+    val selectedOptionId: String? = null,
+    val placedIds: List<String> = emptyList(),
+) {
+    fun isComplete(question: ChallengeDto): Boolean = when (question.type) {
+        ChallengeTypeDto.ORDER -> placedIds.size == question.options.size
+        else -> selectedOptionId != null
+    }
+
+    fun toRequest(question: ChallengeDto): ReviewAnswerRequest = when (question.type) {
+        ChallengeTypeDto.ORDER -> ReviewAnswerRequest(question.id, selectedOptionIds = placedIds)
+        else -> ReviewAnswerRequest(question.id, selectedOptionId = selectedOptionId)
+    }
+
+    fun place(id: String): AnswerDraft = if (id in placedIds) this else copy(placedIds = placedIds + id)
+
+    fun remove(id: String): AnswerDraft = copy(placedIds = placedIds - id)
+}
+
+/**
+ * Thân một câu hỏi không đếm giờ: đoạn văn (nếu có), đề bài và mặt trả lời. Khi đã có [feedback],
+ * mặt trả lời bị khoá và được tô màu: đáp án đúng màu xanh, lựa chọn sai màu đỏ.
+ */
+@Composable
+fun ReviewQuestionBody(
+    question: ChallengeDto,
+    draft: AnswerDraft,
+    feedback: AnswerFeedback?,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+    onPlace: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactive = enabled && feedback == null
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        question.passage?.let { passage ->
+            Text(
+                text = passage.content,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShapeXl)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(12.dp),
+            )
+        }
+        when (question.type) {
+            ChallengeTypeDto.ORDER -> {
+                QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
+                SentenceBuilder(
+                    tiles = question.options.map { WordTile(id = it.id, text = it.text) },
+                    placedIds = draft.placedIds,
+                    status = when {
+                        feedback == null -> SentenceStatus.OPEN
+                        feedback.correct -> SentenceStatus.CORRECT
+                        else -> SentenceStatus.WRONG
+                    },
+                    onPlace = { if (interactive) onPlace(it) },
+                    onRemove = { if (interactive) onRemove(it) },
+                )
+            }
+
+            ChallengeTypeDto.SELECT, ChallengeTypeDto.ASSIST -> {
+                val audio = rememberOptionAudioPlayer()
+                if (question.type == ChallengeTypeDto.ASSIST) {
+                    QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(text = question.question, style = MaterialTheme.typography.headlineSmall)
+                }
+                question.options.forEach { option ->
+                    ChallengeOptionCard(
+                        text = option.text,
+                        state = optionState(option.id, draft.selectedOptionId, feedback),
+                        onClick = { if (interactive) onSelect(option.id) },
+                        enabled = interactive,
+                        imagePath = option.imageSrc,
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dải dưới màn hình sau khi một câu đã được chấm: đúng hay sai, đáp án đúng của câu ghép từ, lời
+ * giải thích, và nút đi tiếp.
+ */
+@Composable
+fun FeedbackPanel(
+    question: ChallengeDto,
+    feedback: AnswerFeedback,
+    continueLabel: String,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val color = if (feedback.correct) Green500 else Rose500
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(color.copy(alpha = 0.12f))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = if (feedback.correct) "Chính xác!" else "Chưa đúng",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = color,
+        )
+        if (!feedback.correct) {
+            correctAnswerText(question, feedback)?.let { answer ->
+                Text(
+                    text = "Đáp án đúng: $answer",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        feedback.explanation?.takeIf { it.isNotBlank() }?.let { explanation ->
+            Text(text = explanation, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(4.dp))
+        DuoButton(
+            text = continueLabel,
+            onClick = onContinue,
+            variant = if (feedback.correct) DuoButtonVariant.Primary else DuoButtonVariant.Danger,
+        )
+    }
+}
+
+/** Đáp án đúng viết thành chữ: câu ghép từ theo đúng trình tự, hoặc nội dung lựa chọn đúng. */
+internal fun correctAnswerText(question: ChallengeDto, feedback: AnswerFeedback): String? {
+    val byId = question.options.associateBy { it.id }
+    val texts = feedback.correctOptionIds.mapNotNull { byId[it]?.text }
+    if (texts.isEmpty()) return null
+    return if (question.type == ChallengeTypeDto.ORDER) texts.joinToString(" ") else texts.joinToString(", ")
+}
+
+private fun optionState(
+    optionId: String,
+    selectedOptionId: String?,
+    feedback: AnswerFeedback?,
+): ChallengeOptionState = when {
+    feedback == null -> if (optionId == selectedOptionId) ChallengeOptionState.SELECTED else ChallengeOptionState.NONE
+    optionId in feedback.correctOptionIds -> ChallengeOptionState.CORRECT
+    optionId == selectedOptionId -> ChallengeOptionState.WRONG
+    else -> ChallengeOptionState.NONE
+}

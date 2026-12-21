@@ -39,6 +39,7 @@ class AppViewModelFactory(private val app: DuoGameApplication) : ViewModelProvid
                 app.gameRepository,
                 app.settingsStore,
                 app.questRepository,
+                app.reviewRepository,
             ) as T
 
             LeaderboardViewModel::class.java ->

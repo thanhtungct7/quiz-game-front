@@ -1,0 +1,148 @@
+package com.kma.quiz_game.ui.screens.review
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kma.quiz_game.DuoGameApplication
+import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.theme.Green500
+import com.kma.quiz_game.ui.theme.Neutral500
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+
+/** Ôn tập hôm nay: các câu từng sai đã đến hạn, không đếm giờ, có giải thích sau mỗi câu. */
+@Composable
+fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
+    val app = LocalContext.current.applicationContext as DuoGameApplication
+    val viewModel: ReviewSessionViewModel = viewModel(
+        factory = viewModelFactory { initializer { ReviewSessionViewModel(app.reviewRepository) } },
+    )
+    val state by viewModel.uiState.collectAsState()
+
+    when {
+        state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+
+        state.items.isEmpty() -> CenteredMessage(
+            emoji = "✅",
+            title = "Hôm nay không có câu cần ôn",
+            body = state.errorMessage ?: "Những câu bạn từng sai sẽ quay lại đây đúng lúc bạn sắp quên chúng.",
+            primary = "Về lộ trình" to onExit,
+            secondary = "Xem sổ lỗi sai" to onOpenNotebook,
+        )
+
+        state.finished -> CenteredMessage(
+            emoji = "🧠",
+            title = "Xong phiên ôn!",
+            body = "Đúng ${state.correctCount}/${state.items.size} câu" +
+                if (state.masteredCount > 0) " · ${state.masteredCount} câu đã thuộc hẳn." else ".",
+            primary = "Về lộ trình" to onExit,
+            secondary = "Xem sổ lỗi sai" to onOpenNotebook,
+        )
+
+        else -> {
+            val item = state.current!!
+            Column(modifier = Modifier.fillMaxSize()) {
+                ReviewHeader(
+                    title = "Ôn tập",
+                    subtitle = "Câu ${state.index + 1}/${state.items.size} · Mức nhớ ${item.box}/5",
+                    progress = state.index.toFloat() / state.items.size,
+                    onClose = onExit,
+                )
+                ReviewQuestionBody(
+                    question = item.challenge,
+                    draft = state.draft,
+                    feedback = state.feedback,
+                    enabled = !state.isSubmitting,
+                    onSelect = viewModel::select,
+                    onPlace = viewModel::place,
+                    onRemove = viewModel::remove,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(16.dp),
+                )
+                val feedback = state.feedback
+                if (feedback != null) {
+                    FeedbackPanel(
+                        question = item.challenge,
+                        feedback = feedback.copy(
+                            explanation = listOfNotNull(
+                                scheduleNote(feedback.correct, state.lastBox, state.lastMastered),
+                                feedback.explanation,
+                            ).joinToString("\n\n"),
+                        ),
+                        continueLabel = if (state.index + 1 >= state.items.size) "Xem kết quả" else "Tiếp tục",
+                        onContinue = viewModel::next,
+                    )
+                } else {
+                    CheckBar(
+                        errorMessage = state.errorMessage,
+                        isSubmitting = state.isSubmitting,
+                        enabled = state.canCheck,
+                        onCheck = viewModel::check,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun scheduleNote(correct: Boolean, box: Int?, mastered: Boolean): String? = when {
+    mastered -> "Bạn đã thuộc câu này, nó sẽ không quay lại nữa."
+    box == null -> null
+    correct -> "Lên mức nhớ $box/5 — câu này sẽ quay lại muộn hơn."
+    else -> "Câu này về mức 1 và sẽ quay lại vào ngày mai."
+}
+
+@Composable
+internal fun CenteredMessage(
+    emoji: String,
+    title: String,
+    body: String,
+    primary: Pair<String, () -> Unit>,
+    secondary: Pair<String, () -> Unit>? = null,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(emoji, fontSize = 64.sp)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = Green500,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = Neutral500, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
+        DuoButton(text = primary.first, onClick = primary.second)
+        secondary?.let { (label, action) ->
+            Spacer(Modifier.height(12.dp))
+            DuoButton(text = label, onClick = action, variant = DuoButtonVariant.Outline)
+        }
+    }
+}

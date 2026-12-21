@@ -1,0 +1,111 @@
+package com.kma.quiz_game.data.remote.dto
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Cổng sửa lỗi của một bài: thắng trận mà còn câu sai thì bài chưa được tính hoàn thành, cho tới
+ * khi [remaining] về 0. Đi kèm `battle.finished` và trả về từ `GET /review/remediations`.
+ */
+@Serializable
+data class RemediationBriefDto(
+    val lessonId: String,
+    val total: Int,
+    val remaining: Int,
+)
+
+@Serializable
+data class RemediationItemDto(
+    val challenge: ChallengeDto,
+    val cleared: Boolean,
+    val attempts: Int = 0,
+)
+
+@Serializable
+data class RemediationDto(
+    val lessonId: String,
+    val total: Int,
+    val remaining: Int,
+    val items: List<RemediationItemDto> = emptyList(),
+)
+
+/** Một câu trả lời, ở đúng một trong hai dạng như [AnswerCheckRequest], kèm câu nào. */
+@Serializable
+data class ReviewAnswerRequest(
+    val challengeId: String,
+    val selectedOptionId: String? = null,
+    val selectedOptionIds: List<String>? = null,
+)
+
+@Serializable
+data class RemediationAnswerResultDto(
+    val challengeId: String,
+    val correct: Boolean,
+    val correctOptionIds: List<String> = emptyList(),
+    val explanation: String? = null,
+    val remaining: Int,
+    val completed: Boolean,
+)
+
+/** Một lựa chọn trong sổ lỗi sai. [correct] là null khi câu đang nằm trong bài thi chưa nộp. */
+@Serializable
+data class MistakeOptionDto(
+    val id: String,
+    val text: String,
+    val correct: Boolean? = null,
+    val imageSrc: String? = null,
+    val audioSrc: String? = null,
+)
+
+@Serializable
+data class MistakeDto(
+    val challengeId: String,
+    val lessonId: String,
+    val lessonTitle: String = "",
+    val question: String,
+    val type: ChallengeTypeDto,
+    val options: List<MistakeOptionDto> = emptyList(),
+    val correctText: String? = null,
+    val explanation: String? = null,
+    val wrongCount: Int,
+    val box: Int,
+    val mastered: Boolean,
+    val lastWrongAt: String,
+    val dueAt: String? = null,
+)
+
+@Serializable
+data class MistakePageDto(
+    val total: Int,
+    val items: List<MistakeDto> = emptyList(),
+)
+
+@Serializable
+data class ReviewSummaryDto(
+    val dueCount: Int = 0,
+    val activeCount: Int = 0,
+    val masteredCount: Int = 0,
+    val openRemediations: Int = 0,
+)
+
+@Serializable
+data class ReviewSessionItemDto(
+    val challenge: ChallengeDto,
+    val box: Int,
+)
+
+@Serializable
+data class ReviewSessionDto(
+    val dueCount: Int,
+    val items: List<ReviewSessionItemDto> = emptyList(),
+)
+
+@Serializable
+data class ReviewAnswerResultDto(
+    val challengeId: String,
+    val correct: Boolean,
+    val correctOptionIds: List<String> = emptyList(),
+    val explanation: String? = null,
+    val box: Int,
+    val mastered: Boolean,
+    val nextDueAt: String? = null,
+)

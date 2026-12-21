@@ -60,6 +60,7 @@ fun BattleResultScreen(
     onBackToPath: () -> Unit,
     onFightAgain: (String) -> Unit,
     onOpenQuests: () -> Unit,
+    onFixMistakes: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
@@ -128,30 +129,52 @@ fun BattleResultScreen(
             Spacer(Modifier.height(16.dp))
             LessonCard(finished)
 
+            finished.remediation?.let { gate ->
+                Spacer(Modifier.height(16.dp))
+                RemediationCard(remaining = gate.remaining)
+            }
+
             if (finished.questsCompleted.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 QuestsCompletedCard(finished.questsCompleted, onOpenQuests = onOpenQuests)
             }
 
             Spacer(Modifier.height(24.dp))
+            val gate = finished.remediation
+            if (gate != null) {
+                // Thắng mà còn câu sai: bước kế tiếp duy nhất đưa người học qua bài là sửa lỗi.
+                DuoButton(
+                    text = "Sửa ${gate.remaining} câu sai",
+                    onClick = {
+                        viewModel.acknowledge()
+                        onFixMistakes(gate.lessonId)
+                    },
+                    variant = DuoButtonVariant.Super,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+            }
             DuoButton(
                 text = "Về lộ trình",
                 onClick = {
                     viewModel.acknowledge()
                     onBackToPath()
                 },
+                variant = if (gate != null) DuoButtonVariant.Outline else DuoButtonVariant.Primary,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(12.dp))
-            DuoButton(
-                text = if (finished.outcome == BattleStatusDto.WON) "Đánh lại" else "Thử lại",
-                onClick = {
-                    viewModel.acknowledge()
-                    onFightAgain(lessonId)
-                },
-                variant = DuoButtonVariant.Outline,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (gate == null) {
+                Spacer(Modifier.height(12.dp))
+                DuoButton(
+                    text = if (finished.outcome == BattleStatusDto.WON) "Đánh lại" else "Thử lại",
+                    onClick = {
+                        viewModel.acknowledge()
+                        onFightAgain(lessonId)
+                    },
+                    variant = DuoButtonVariant.Outline,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         // Phủ lên phần nội dung, để khoảnh khắc đó được thấy trước khi người học cuộn xuống tới card.
         QuestToast(quests = finished.questsCompleted, modifier = Modifier.align(Alignment.TopCenter))
@@ -196,6 +219,24 @@ private fun BattleRewards(finished: BattleFinishedDto) {
     }
 }
 
+/** Quái đã gục, nhưng bài chỉ qua khi các câu sai trong trận được làm lại cho đúng. */
+@Composable
+private fun RemediationCard(remaining: Int) {
+    RewardCard {
+        Text(
+            text = "Còn $remaining câu cần sửa",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Orange400,
+        )
+        Text(
+            text = "Bạn đã trả lời sai $remaining câu trong trận. Làm lại đúng hết các câu này " +
+                "(không tính giờ, có giải thích) thì bài mới hoàn thành và bài kế tiếp mới mở.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
 /** Toàn bộ cốt lõi của tính năng: trận đấu đã làm lộ trình học nhích lên, không phải một bảng điểm
  * song song. */
 @Composable
@@ -203,7 +244,7 @@ private fun LessonCard(finished: BattleFinishedDto) {
     RewardCard {
         RewardRow(
             label = "Bài học",
-            value = finished.lessonProgress.status.label(),
+            value = if (finished.remediation != null) "Cần sửa lỗi" else finished.lessonProgress.status.label(),
             color = if (finished.lessonProgress.status == LessonProgressStatusDto.COMPLETED) {
                 Green500
             } else {

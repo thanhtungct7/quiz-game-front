@@ -21,6 +21,7 @@ import com.kma.quiz_game.data.remote.api.NotificationsApi
 import com.kma.quiz_game.data.remote.api.ProfileApi
 import com.kma.quiz_game.data.remote.api.ProgressApi
 import com.kma.quiz_game.data.remote.api.QuestApi
+import com.kma.quiz_game.data.remote.api.ReviewApi
 import com.kma.quiz_game.data.remote.api.UsersApi
 import com.kma.quiz_game.data.repository.AuthRepository
 import com.kma.quiz_game.data.repository.BattleRepository
@@ -30,6 +31,7 @@ import com.kma.quiz_game.data.repository.GameRepository
 import com.kma.quiz_game.data.repository.LearnRepository
 import com.kma.quiz_game.data.repository.ProfileRepository
 import com.kma.quiz_game.data.repository.QuestRepository
+import com.kma.quiz_game.data.repository.ReviewRepository
 import com.kma.quiz_game.data.security.LegacyTokenCleanup
 import com.kma.quiz_game.data.widget.WidgetSync
 import kotlinx.coroutines.CoroutineScope
@@ -134,6 +136,11 @@ class DuoGameApplication : Application() {
 
     val conversationRepository: ConversationRepository by lazy { ConversationRepository(conversationApi) }
 
+    private val reviewApi: ReviewApi by lazy { authenticatedRetrofit.create(ReviewApi::class.java) }
+
+    /** Cổng sửa lỗi sau trận, sổ lỗi sai và ôn tập ngắt quãng. */
+    val reviewRepository: ReviewRepository by lazy { ReviewRepository(reviewApi) }
+
     private val notificationsApi: NotificationsApi by lazy {
         authenticatedRetrofit.create(NotificationsApi::class.java)
     }
@@ -165,6 +172,7 @@ class DuoGameApplication : Application() {
         battleRepository.disconnect()
         authRepository.logout()
         profileRepository.clear()
+        reviewRepository.clear()
         gameRepository.clear()
         questRepository.clear()
         // Cuối cùng, và sau khi session đã mất: widget là mảnh duy nhất của tài khoản này còn

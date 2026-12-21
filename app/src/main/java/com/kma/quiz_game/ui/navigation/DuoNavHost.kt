@@ -44,6 +44,9 @@ import com.kma.quiz_game.ui.screens.leaderboard.LeaderboardScreen
 import com.kma.quiz_game.ui.screens.learn.LearnScreen
 import com.kma.quiz_game.ui.screens.profile.MyProfileScreen
 import com.kma.quiz_game.ui.screens.quests.DailyQuestsScreen
+import com.kma.quiz_game.ui.screens.review.MistakeNotebookScreen
+import com.kma.quiz_game.ui.screens.review.RemediationScreen
+import com.kma.quiz_game.ui.screens.review.ReviewSessionScreen
 import kotlinx.coroutines.launch
 
 /**
@@ -106,6 +109,37 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                     },
                     onOpenConversation = { navController.navigate(Destination.ConversationTopics) },
                     onOpenQuests = { navController.navigate(Destination.DailyQuests) },
+                    onOpenRemediation = { lessonId -> navController.navigate(Destination.Remediation(lessonId)) },
+                    onOpenReview = { navController.navigate(Destination.ReviewSession) },
+                    onOpenNotebook = { navController.navigate(Destination.MistakeNotebook) },
+                )
+            }
+            composable<Destination.Remediation> { entry ->
+                val route = entry.toRoute<Destination.Remediation>()
+                RemediationScreen(
+                    lessonId = route.lessonId,
+                    onExit = {
+                        if (!navController.popBackStack<Destination.Learn>(inclusive = false)) {
+                            navController.navigateToTab(Destination.Learn)
+                        }
+                    },
+                )
+            }
+            composable<Destination.MistakeNotebook> {
+                MistakeNotebookScreen(
+                    onBack = { navController.popBackStack() },
+                    onStartReview = { navController.navigate(Destination.ReviewSession) { launchSingleTop = true } },
+                )
+            }
+            composable<Destination.ReviewSession> {
+                ReviewSessionScreen(
+                    onExit = { navController.popBackStack() },
+                    onOpenNotebook = {
+                        navController.navigate(Destination.MistakeNotebook) {
+                            popUpTo<Destination.ReviewSession> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             composable<Destination.DailyQuests> {
@@ -258,6 +292,11 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 BattleResultScreen(
                     lessonId = route.lessonId,
                     onBackToPath = { navController.replaceBattleResultWith(Destination.Learn) },
+                    // Thay chỗ màn kết quả: Back từ phần sửa lỗi là về lộ trình, không về một
+                    // trận đã xong.
+                    onFixMistakes = { lessonId ->
+                        navController.replaceBattleResultWith(Destination.Remediation(lessonId))
+                    },
                     onOpenQuests = { navController.navigate(Destination.DailyQuests) },
                     onFightAgain = { lessonId ->
                         navController.navigate(Destination.Battle(lessonId)) {

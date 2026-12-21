@@ -317,6 +317,8 @@ data class BattleFinishedDto(
     val streak: BattleStreakDto? = null,
     /** Những nhiệm vụ hằng ngày mà battle này làm xong, tính cả lesson nó hoàn thành. */
     val questsCompleted: List<QuestCompletedDto> = emptyList(),
+    /** Khác null khi thắng mà còn câu sai: bài chỉ hoàn thành sau khi sửa đúng hết các câu đó. */
+    val remediation: RemediationBriefDto? = null,
 )
 
 /** Dấu thời gian được dội lại cộng với dấu của chính server, để ước lượng một lượt đi về. */

@@ -9,6 +9,7 @@ import com.kma.quiz_game.ui.components.LessonNodeStatus
 import com.kma.quiz_game.ui.components.LessonNodeStatus.ACTIVE
 import com.kma.quiz_game.ui.components.LessonNodeStatus.COMPLETE
 import com.kma.quiz_game.ui.components.LessonNodeStatus.LOCKED
+import com.kma.quiz_game.ui.components.LessonNodeStatus.NEEDS_REVIEW
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,11 +28,15 @@ class LessonUnlockTest {
         },
     )
 
-    private fun statuses(vararg completed: String): List<LessonNodeStatus> {
+    private fun statuses(
+        vararg completed: String,
+        remediations: Set<String> = emptySet(),
+    ): List<LessonNodeStatus> {
         val progress = completed.associateWith {
             LessonProgressDto(it, LessonProgressStatusDto.COMPLETED, 10, 10)
         }
-        return toUnitUi(tree, progress, emptyMap()).flatMap { unit -> unit.lessons.map { it.status } }
+        return toUnitUi(tree, progress, emptyMap(), remediations)
+            .flatMap { unit -> unit.lessons.map { it.status } }
     }
 
     @Test
@@ -59,5 +64,29 @@ class LessonUnlockTest {
     @Test
     fun `a finished course is complete throughout`() {
         assertEquals(List(6) { COMPLETE }, statuses("a1", "a2", "a3", "b1", "b2", "b3"))
+    }
+
+    @Test
+    fun `a won lesson with mistakes left to fix keeps the next one locked`() {
+        assertEquals(
+            listOf(COMPLETE, NEEDS_REVIEW, LOCKED, LOCKED, LOCKED, LOCKED),
+            statuses("a1", remediations = setOf("a2")),
+        )
+    }
+
+    @Test
+    fun `fixing the mistakes completes the lesson and opens the next`() {
+        assertEquals(
+            listOf(COMPLETE, COMPLETE, ACTIVE, LOCKED, LOCKED, LOCKED),
+            statuses("a1", "a2"),
+        )
+    }
+
+    @Test
+    fun `a completed lesson is never shown as needing review`() {
+        assertEquals(
+            listOf(COMPLETE, ACTIVE, LOCKED, LOCKED, LOCKED, LOCKED),
+            statuses("a1", remediations = setOf("a1")),
+        )
     }
 }

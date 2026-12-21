@@ -7,6 +7,7 @@ import com.kma.quiz_game.data.remote.dto.DailyQuestsDto
 import com.kma.quiz_game.data.remote.dto.CourseMonsterDto
 import com.kma.quiz_game.data.remote.dto.LessonProgressDto
 import com.kma.quiz_game.data.remote.dto.LessonProgressStatusDto
+import com.kma.quiz_game.data.remote.dto.ReviewSummaryDto
 import com.kma.quiz_game.data.remote.toUserMessage
 import com.kma.quiz_game.data.repository.BattleRepository
 import com.kma.quiz_game.data.repository.CourseTree
@@ -14,6 +15,7 @@ import com.kma.quiz_game.data.repository.GameRepository
 import com.kma.quiz_game.data.repository.LearnRepository
 import com.kma.quiz_game.data.repository.ProfileRepository
 import com.kma.quiz_game.data.repository.QuestRepository
+import com.kma.quiz_game.data.repository.ReviewRepository
 import com.kma.quiz_game.ui.components.LessonNodeStatus
 import com.kma.quiz_game.ui.components.LessonPathItem
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +33,11 @@ class LearnViewModel(
     private val gameRepository: GameRepository,
     private val settingsStore: SettingsStore,
     private val questRepository: QuestRepository,
+    private val reviewRepository: ReviewRepository,
 ) : ViewModel() {
+
+    /** Số câu đến hạn ôn hôm nay, cho thẻ "Ôn tập hôm nay" trên lộ trình. */
+    val reviewSummary: StateFlow<ReviewSummaryDto?> = reviewRepository.summary
 
     /**
      * Nhiệm vụ hôm nay cho cái banner trên lộ trình. Là flow riêng của nó chứ không phải một
@@ -55,8 +61,13 @@ class LearnViewModel(
 
     /** Ba flow mà bản thân lộ trình được dựng từ đó, gộp trước: `combine` chỉ có nạp chồng giữ
      * nguyên kiểu tới năm, và lộ trình thì xứng đáng phần dễ đọc của cái ngân sách đó. */
-    private val path = combine(tree, progressByLesson, monstersByLesson) { courseTree, progress, monsters ->
-        courseTree?.let { toUnitUi(it, progress, monsters) }.orEmpty() to (courseTree != null)
+    private val path = combine(
+        tree,
+        progressByLesson,
+        monstersByLesson,
+        reviewRepository.openRemediations,
+    ) { courseTree, progress, monsters, remediations ->
+        courseTree?.let { toUnitUi(it, progress, monsters, remediations.keys) }.orEmpty() to (courseTree != null)
     }
 
     /**
@@ -125,6 +136,8 @@ class LearnViewModel(
             // Cũng cố gắng hết sức: một battle vừa xong có thể đã dịch một nhiệm vụ, và cái banner
             // là chỗ đầu tiên người học rơi vào sau đó.
             questRepository.refresh()
+            // Cũng cố gắng hết sức: các bài đang chờ sửa lỗi và số câu đến hạn ôn.
+            reviewRepository.refresh()
             val result = learnRepository.refreshTree()
             errorMessage.value = result.exceptionOrNull()?.toUserMessage()
             // Kể cả một lần làm mới thất bại thì cái cây trong cache vẫn còn, và nó vẫn gọi tên khoá học.
@@ -156,6 +169,7 @@ internal fun toUnitUi(
     tree: CourseTree,
     progress: Map<String, LessonProgressDto>,
     monsters: Map<String, CourseMonsterDto>,
+    remediations: Set<String> = emptySet(),
 ): List<UnitUi> {
     var previousCompleted = true
     return tree.units.map { unit ->
@@ -163,6 +177,8 @@ internal fun toUnitUi(
             val completed = progress[lesson.id]?.status == LessonProgressStatusDto.COMPLETED
             val status = when {
                 completed -> LessonNodeStatus.COMPLETE
+                // Quái đã gục nhưng còn câu sai chưa sửa: bài chưa xong, bài sau vẫn khoá.
+                lesson.id in remediations -> LessonNodeStatus.NEEDS_REVIEW
                 previousCompleted -> LessonNodeStatus.ACTIVE
                 else -> LessonNodeStatus.LOCKED
             }

@@ -87,6 +87,21 @@ sealed interface Destination {
     @Serializable
     data class BenchmarkExam(val capLevel: Int) : Destination
 
+    /**
+     * Sửa lỗi sau trận: làm lại đúng hết các câu đã sai trong trận thắng thì bài mới hoàn thành.
+     * Toàn màn hình, như chính trận đánh nó nối tiếp.
+     */
+    @Serializable
+    data class Remediation(val lessonId: String) : Destination
+
+    /** Sổ lỗi sai: mọi câu từng trả lời sai, kèm đáp án và giải thích. Tới được từ tab Học. */
+    @Serializable
+    data object MistakeNotebook : Destination
+
+    /** Phiên ôn tập ngắt quãng của hôm nay. Toàn màn hình. */
+    @Serializable
+    data object ReviewSession : Destination
+
     /** Nhiệm vụ hằng ngày và các hòm hoạt động của hôm nay. Tới được từ tab Học, từ một màn hình
      * kết quả hoặc từ push buổi tối; toàn màn hình, như những chỗ khác tới được từ trong một tab. */
     @Serializable

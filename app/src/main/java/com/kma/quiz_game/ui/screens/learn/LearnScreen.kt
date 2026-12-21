@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.ui.AppViewModelFactory
 import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.DuoButtonVariant
 import com.kma.quiz_game.ui.components.LearnIntroDialog
 import com.kma.quiz_game.ui.components.LessonNodeStatus
 import com.kma.quiz_game.ui.components.LessonPath
@@ -49,11 +51,15 @@ fun LearnScreen(
     onStartBenchmark: (Int) -> Unit,
     onOpenConversation: () -> Unit,
     onOpenQuests: () -> Unit,
+    onOpenRemediation: (String) -> Unit,
+    onOpenReview: () -> Unit,
+    onOpenNotebook: () -> Unit,
     factory: AppViewModelFactory = rememberAppViewModelFactory(),
     viewModel: LearnViewModel = viewModel(factory = factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val quests by viewModel.quests.collectAsState()
+    val reviewSummary by viewModel.reviewSummary.collectAsState()
     var practiceLessonId by remember { mutableStateOf<String?>(null) }
 
     // Chạy lại khi màn hình vào lại composition trên đường về từ một lesson, làm mới các dấu
@@ -110,6 +116,16 @@ fun LearnScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+            item(key = "review") {
+                ReviewBanner(
+                    dueCount = reviewSummary?.dueCount ?: 0,
+                    activeCount = reviewSummary?.activeCount ?: 0,
+                    openRemediations = reviewSummary?.openRemediations ?: 0,
+                    onReview = onOpenReview,
+                    onNotebook = onOpenNotebook,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             item(key = "conversation") {
                 ConversationBanner(
                     onOpen = onOpenConversation,
@@ -125,6 +141,8 @@ fun LearnScreen(
                             val lesson = unit.lessons.first { it.id == lessonId }
                             when (lesson.status) {
                                 LessonNodeStatus.ACTIVE -> onLessonClick(lessonId)
+                                // Quái đã gục, còn câu sai: vào thẳng phần sửa lỗi chứ không đánh lại.
+                                LessonNodeStatus.NEEDS_REVIEW -> onOpenRemediation(lessonId)
                                 LessonNodeStatus.COMPLETE -> practiceLessonId = lessonId
                                 LessonNodeStatus.LOCKED -> Unit
                             }
@@ -189,6 +207,64 @@ private fun BenchmarkBanner(capLevel: Int, onStart: () -> Unit, modifier: Modifi
                 style = MaterialTheme.typography.bodyMedium,
             )
             DuoButton(text = "Vào thi", onClick = onStart)
+        }
+    }
+}
+
+/**
+ * Đường vào phần ôn tập: số câu từng sai đã đến hạn hôm nay, và Sổ lỗi sai. Nổi bật khi có câu cần
+ * ôn; khi không có thì chỉ còn là một lối nhỏ vào sổ.
+ */
+@Composable
+private fun ReviewBanner(
+    dueCount: Int,
+    activeCount: Int,
+    openRemediations: Int,
+    onReview: () -> Unit,
+    onNotebook: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (dueCount > 0) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.Psychology, contentDescription = null, modifier = Modifier.size(32.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (dueCount > 0) "Ôn tập hôm nay ($dueCount câu)" else "Ôn tập & Sổ lỗi sai",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = when {
+                            openRemediations > 0 ->
+                                "Có $openRemediations bài đang chờ sửa lỗi — bấm vào bài màu cam trên lộ trình."
+                            dueCount > 0 -> "Những câu bạn từng sai đã đến lúc ôn lại."
+                            activeCount > 0 -> "$activeCount câu đang ôn. Hôm nay không có câu đến hạn."
+                            else -> "Câu nào trả lời sai sẽ được lưu ở đây để ôn lại."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (dueCount > 0) {
+                    DuoButton(text = "Ôn ngay", onClick = onReview, modifier = Modifier.weight(1f))
+                }
+                DuoButton(
+                    text = "Sổ lỗi sai",
+                    onClick = onNotebook,
+                    variant = DuoButtonVariant.Outline,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

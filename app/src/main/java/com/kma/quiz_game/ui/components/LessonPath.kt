@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -37,9 +38,14 @@ import com.kma.quiz_game.ui.components.battle.monsterArt
 import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Green600
 import com.kma.quiz_game.ui.theme.Quiz_gameTheme
+import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.ShapeFull
 
-enum class LessonNodeStatus { LOCKED, ACTIVE, COMPLETE }
+/**
+ * [NEEDS_REVIEW]: quái đã bị hạ nhưng trận đó còn câu sai, nên bài chưa hoàn thành cho tới khi
+ * người học sửa đúng hết các câu đó. Bài sau nó vẫn khoá.
+ */
+enum class LessonNodeStatus { LOCKED, ACTIVE, NEEDS_REVIEW, COMPLETE }
 
 /**
  * Một cửa ải trên lộ trình.
@@ -101,14 +107,22 @@ fun LessonNode(
     // Monster ngồi trên một cái đĩa trơn có vành xanh chứ không phải trên nền xanh đặc: một số
     // hình vẽ vốn đã xanh (con slime là 🟢), và trên một cái đĩa xanh thì nó biến mất luôn.
     val showsMonster = status != LessonNodeStatus.LOCKED && monsterArtCode != null
-    val pulse = if (status == LessonNodeStatus.ACTIVE) rememberPulse() else null
+    val beckons = status == LessonNodeStatus.ACTIVE || status == LessonNodeStatus.NEEDS_REVIEW
+    val pulse = if (beckons) rememberPulse() else null
+    val ringColor = if (status == LessonNodeStatus.NEEDS_REVIEW) Orange400 else Green500
     Box(contentAlignment = Alignment.TopCenter, modifier = modifier) {
         if (status == LessonNodeStatus.ACTIVE) {
             StartTooltip(modifier = Modifier.offset(y = (-28).dp))
+        } else if (status == LessonNodeStatus.NEEDS_REVIEW) {
+            StartTooltip(
+                label = "SỬA LỖI",
+                color = Orange400,
+                modifier = Modifier.offset(y = (-28).dp),
+            )
         }
         Box(
             modifier = Modifier
-                .padding(top = if (status == LessonNodeStatus.ACTIVE) 20.dp else 0.dp)
+                .padding(top = if (beckons) 20.dp else 0.dp)
                 .graphicsLayer {
                     val scale = pulse?.value ?: 1f
                     scaleX = scale
@@ -123,7 +137,11 @@ fun LessonNode(
                         if (width > 0.dp) {
                             Modifier.border(
                                 width = width,
-                                color = if (showsMonster) Green500 else Green600.copy(alpha = 0.4f),
+                                color = when {
+                                    showsMonster -> ringColor
+                                    status == LessonNodeStatus.NEEDS_REVIEW -> Orange400.copy(alpha = 0.5f)
+                                    else -> Green600.copy(alpha = 0.4f)
+                                },
                                 shape = CircleShape,
                             )
                         } else {
@@ -158,6 +176,9 @@ fun LessonNode(
                 status == LessonNodeStatus.COMPLETE ->
                     Icon(Icons.Filled.Check, contentDescription = "đã hoàn thành", tint = Color.White, modifier = Modifier.size(28.dp))
 
+                status == LessonNodeStatus.NEEDS_REVIEW ->
+                    Icon(Icons.Filled.Edit, contentDescription = "cần sửa lỗi", tint = Color.White, modifier = Modifier.size(28.dp))
+
                 else ->
                     Icon(Icons.Filled.Star, contentDescription = "bắt đầu", tint = Color.White, modifier = Modifier.size(28.dp))
             }
@@ -165,6 +186,19 @@ fun LessonNode(
 
         // Một cửa ải mà monster đã gục thì giữ dấu tích của nó, vẽ chồng lên monster chứ không
         // phải vẽ thay cho nó.
+        if (status == LessonNodeStatus.NEEDS_REVIEW && showsMonster) {
+            Icon(
+                Icons.Filled.Edit,
+                contentDescription = "cần sửa lỗi",
+                tint = Color.White,
+                modifier = Modifier
+                    .offset(x = (-22).dp, y = 46.dp)
+                    .size(20.dp)
+                    .clip(ShapeFull)
+                    .background(Orange400)
+                    .padding(3.dp),
+            )
+        }
         if (cleared && status != LessonNodeStatus.LOCKED) {
             Icon(
                 Icons.Filled.Check,
@@ -193,7 +227,11 @@ private fun rememberPulse(): State<Float> =
     )
 
 @Composable
-private fun StartTooltip(modifier: Modifier = Modifier) {
+private fun StartTooltip(
+    modifier: Modifier = Modifier,
+    label: String = "BẮT ĐẦU",
+    color: Color = Color.Unspecified,
+) {
     Box(
         modifier = modifier
             .clip(ShapeFull)
@@ -204,9 +242,9 @@ private fun StartTooltip(modifier: Modifier = Modifier) {
         // Dùng `primary` chứ không phải Green600: cái viên thuốc này giờ lấy nền từ theme, và cùng
         // một token đó phải đọc được trên cả theme sáng lẫn theme tối.
         Text(
-            text = "BẮT ĐẦU",
+            text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color,
         )
     }
 }
@@ -223,11 +261,12 @@ private fun StartTooltip(modifier: Modifier = Modifier) {
 private fun nodeBackground(status: LessonNodeStatus): Color = when (status) {
     LessonNodeStatus.COMPLETE -> Green500
     LessonNodeStatus.ACTIVE -> Green500
+    LessonNodeStatus.NEEDS_REVIEW -> Orange400
     LessonNodeStatus.LOCKED -> MaterialTheme.colorScheme.surfaceContainerHighest
 }
 
 private fun nodeBorderWidth(status: LessonNodeStatus, showsMonster: Boolean) = when {
-    status == LessonNodeStatus.ACTIVE -> 4.dp
+    status == LessonNodeStatus.ACTIVE || status == LessonNodeStatus.NEEDS_REVIEW -> 4.dp
     status == LessonNodeStatus.COMPLETE && showsMonster -> 3.dp
     else -> 0.dp
 }
