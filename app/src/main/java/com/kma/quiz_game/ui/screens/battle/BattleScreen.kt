@@ -461,7 +461,7 @@ private fun QuestionBody(
         }
         Spacer(Modifier.height(if (ordering) 10.dp else 16.dp))
 
-        val audio = rememberOptionAudioPlayer()
+        val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
 
         if (ordering) {
             // Cái câu chính là câu trả lời, nên cả cái kho từ là cái mặt trả lời -- không có lưới
@@ -484,7 +484,7 @@ private fun QuestionBody(
                         onClick = { onSelect(option.id) },
                         enabled = enabled,
                         imagePath = option.imageSrc,
-                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                     )
                 }
             }
@@ -502,7 +502,7 @@ private fun QuestionBody(
                         onClick = { onSelect(option.id) },
                         enabled = enabled,
                         imagePath = option.imageSrc,
-                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                     )
                 }
             }

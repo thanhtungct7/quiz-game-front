@@ -112,7 +112,7 @@ fun ReviewQuestionBody(
             }
 
             ChallengeTypeDto.SELECT, ChallengeTypeDto.ASSIST -> {
-                val audio = rememberOptionAudioPlayer()
+                val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
                 if (question.type == ChallengeTypeDto.ASSIST) {
                     QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
                 } else {
@@ -125,7 +125,7 @@ fun ReviewQuestionBody(
                         onClick = { if (interactive) onSelect(option.id) },
                         enabled = interactive,
                         imagePath = option.imageSrc,
-                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                     )
                 }
             }

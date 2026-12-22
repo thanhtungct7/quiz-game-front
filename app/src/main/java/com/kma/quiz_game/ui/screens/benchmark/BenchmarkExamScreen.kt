@@ -158,7 +158,7 @@ fun BenchmarkExamScreen(
                     }
 
                     ChallengeTypeDto.ASSIST -> {
-                        val audio = rememberOptionAudioPlayer()
+                        val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
                         QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
                         Spacer(modifier = Modifier.height(16.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -169,14 +169,14 @@ fun BenchmarkExamScreen(
                                     onClick = { viewModel.selectOption(option.id) },
                                     enabled = !uiState.isSubmitting,
                                     imagePath = option.imageSrc,
-                                    onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                                    onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                                 )
                             }
                         }
                     }
 
                     ChallengeTypeDto.SELECT -> {
-                        val audio = rememberOptionAudioPlayer()
+                        val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
                         Text(
                             text = question.question,
                             style = MaterialTheme.typography.headlineMedium,
@@ -194,7 +194,7 @@ fun BenchmarkExamScreen(
                                     onClick = { viewModel.selectOption(option.id) },
                                     enabled = !uiState.isSubmitting,
                                     imagePath = option.imageSrc,
-                                    onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                                    onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                                 )
                             }
                         }

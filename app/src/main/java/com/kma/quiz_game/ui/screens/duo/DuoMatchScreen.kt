@@ -482,7 +482,7 @@ private fun QuestionBody(
         }
         Spacer(Modifier.height(16.dp))
 
-        val audio = rememberOptionAudioPlayer()
+        val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
         if (question.type == ChallengeTypeDto.ASSIST) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 question.options.forEach { option ->
@@ -492,7 +492,7 @@ private fun QuestionBody(
                         onClick = { onSelect(option.id) },
                         enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
-                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                     )
                 }
             }
@@ -510,7 +510,7 @@ private fun QuestionBody(
                         onClick = { onSelect(option.id) },
                         enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
-                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(src) } },
+                        onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
                     )
                 }
             }

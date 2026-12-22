@@ -14,7 +14,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,13 @@ import coil3.compose.SubcomposeAsyncImageScope
 import com.kma.quiz_game.data.remote.BUNDLED_IMAGE_DIR
 import com.kma.quiz_game.data.remote.bundledImageAsset
 import com.kma.quiz_game.data.remote.storageMediaUrl
+import com.kma.quiz_game.data.speech.AndroidSpeechSpeaker
+import com.kma.quiz_game.data.speech.SpeakerState
+import com.kma.quiz_game.data.speech.SpeechSpeaker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Ảnh của bộ từ vựng có kích thước 390x260. */
 private const val OPTION_IMAGE_ASPECT_RATIO = 3f / 2f
@@ -89,10 +98,42 @@ fun OptionImage(
 }
 
 /**
- * Phát các bản ghi âm mà option mang theo. Mỗi màn hình một cái: bắt đầu một bản ghi là dừng bản
- * trước đó, và [rememberOptionAudioPlayer] giải phóng nó khi màn hình đi.
+ * Đọc từ của một option. Giọng đọc của máy đi trước vì nó không cần mạng; bản ghi âm trên Firebase
+ * chỉ dùng khi máy không có giọng tiếng Anh.
+ *
+ * Mỗi màn hình một cái, và [rememberOptionAudioPlayer] giải phóng nó khi màn hình đi.
  */
-class OptionAudioPlayer {
+class OptionAudioPlayer(
+    private val scope: CoroutineScope,
+    private val newSpeaker: () -> SpeechSpeaker,
+    private val playRecording: (String) -> Unit,
+) {
+    private var speaker: SpeechSpeaker? = null
+    private var waiting: Job? = null
+
+    /** Dựng engine giọng nói trước khi cần: nó mất vài giây, mà trận đấu thì đang đếm giờ. */
+    fun warmUp(): SpeechSpeaker = speaker ?: newSpeaker().also { speaker = it }
+
+    fun play(word: String, recordingPath: String) {
+        val speaker = warmUp()
+        waiting?.cancel()
+        waiting = scope.launch {
+            when (speaker.state.first { it != SpeakerState.INITIALIZING }) {
+                SpeakerState.READY -> speaker.speak(recordingPath, word)
+                else -> playRecording(recordingPath)
+            }
+        }
+    }
+
+    fun release() {
+        waiting?.cancel()
+        speaker?.release()
+        speaker = null
+    }
+}
+
+/** Phát bản ghi âm từ Firebase. Bắt đầu một bản ghi là dừng bản trước đó. */
+private class RecordingPlayer {
     private var player: MediaPlayer? = null
 
     fun play(path: String) {
@@ -127,10 +168,26 @@ class OptionAudioPlayer {
     }
 }
 
+/** [hasAudio]: câu đang hiện có loa để bấm. Phần lớn câu không có, và chúng không cần engine nào. */
 @Composable
-fun rememberOptionAudioPlayer(): OptionAudioPlayer {
-    val player = remember { OptionAudioPlayer() }
-    DisposableEffect(player) { onDispose { player.release() } }
+fun rememberOptionAudioPlayer(hasAudio: Boolean): OptionAudioPlayer {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val recordings = remember { RecordingPlayer() }
+    val player = remember {
+        OptionAudioPlayer(
+            scope = scope,
+            newSpeaker = { AndroidSpeechSpeaker(context) },
+            playRecording = recordings::play,
+        )
+    }
+    LaunchedEffect(player, hasAudio) { if (hasAudio) player.warmUp() }
+    DisposableEffect(player) {
+        onDispose {
+            player.release()
+            recordings.release()
+        }
+    }
     return player
 }
 
