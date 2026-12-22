@@ -12,6 +12,7 @@ class PushRouteTest {
         assertEquals(PushRoute.LEARN, PushRoute.fromWire("learn"))
         assertEquals(PushRoute.LEADERBOARD, PushRoute.fromWire("leaderboard"))
         assertEquals(PushRoute.QUESTS, PushRoute.fromWire("quests"))
+        assertEquals(PushRoute.REVIEW, PushRoute.fromWire("review"))
     }
 
     @Test
@@ -31,5 +32,6 @@ class PushRouteTest {
         assertEquals("streak", NotificationChannels.STREAK)
         assertEquals("season", NotificationChannels.SEASON)
         assertEquals("quest", NotificationChannels.QUEST)
+        assertEquals("review", NotificationChannels.REVIEW)
     }
 }

@@ -329,9 +329,12 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
         LaunchedEffect(pushRoute) {
             val route = pushRoute ?: return@LaunchedEffect
             navController.navigateToTab(route.destination())
-            // Màn hình nhiệm vụ không phải một tab: nó mở chồng lên cái tab mà nó được tới từ đó,
+            // Màn nhiệm vụ và phiên ôn không phải tab: chúng mở chồng lên tab mà chúng được tới từ đó,
             // nên Back rơi vào lộ trình chứ không rơi ra khỏi app.
             if (route == PushRoute.QUESTS) navController.navigate(Destination.DailyQuests)
+            if (route == PushRoute.REVIEW) {
+                navController.navigate(Destination.ReviewSession) { launchSingleTop = true }
+            }
             onPushRouteConsumed()
         }
     }
@@ -339,7 +342,7 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
 
 /** Tab mà một push mở ra. */
 private fun PushRoute.destination(): Destination = when (this) {
-    PushRoute.LEARN, PushRoute.QUESTS -> Destination.Learn
+    PushRoute.LEARN, PushRoute.QUESTS, PushRoute.REVIEW -> Destination.Learn
     PushRoute.LEADERBOARD -> Destination.Leaderboard
 }
 

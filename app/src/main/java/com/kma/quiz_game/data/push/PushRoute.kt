@@ -13,6 +13,7 @@ enum class PushRoute(val wireName: String) {
     LEARN("learn"),
     LEADERBOARD("leaderboard"),
     QUESTS("quests"),
+    REVIEW("review"),
     ;
 
     companion object {
