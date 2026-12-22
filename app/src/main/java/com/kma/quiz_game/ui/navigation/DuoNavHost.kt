@@ -25,6 +25,7 @@ import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.data.push.PushRoute
 import com.kma.quiz_game.ui.screens.battle.BattleResultScreen
 import com.kma.quiz_game.ui.screens.battle.BattleScreen
+import com.kma.quiz_game.ui.screens.guide.LessonGuideScreen
 import com.kma.quiz_game.data.remote.dto.ConversationStatus
 import com.kma.quiz_game.ui.screens.benchmark.BenchmarkExamScreen
 import com.kma.quiz_game.ui.screens.conversation.ConversationChatScreen
@@ -102,8 +103,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
         ) {
             composable<Destination.Learn> {
                 LearnScreen(
-                    // Một cửa ải trên lộ trình giờ là một monster.
-                    onLessonClick = { lessonId -> navController.navigate(Destination.Battle(lessonId)) },
+                    // Một cửa ải trên lộ trình là một monster, và trước nó là phần học của chính nó.
+                    onLessonClick = { lessonId -> navController.navigate(Destination.LessonGuide(lessonId)) },
                     onStartBenchmark = { capLevel ->
                         navController.navigate(Destination.BenchmarkExam(capLevel))
                     },
@@ -274,6 +275,20 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                     capLevel = route.capLevel,
                     // Đằng nào cũng về lại lộ trình. Một lần đỗ thì đã cập nhật game profile trong
                     // cache rồi, nên cái banner nó đến từ đó đã mất vào lúc màn hình vẽ lại.
+                    onExit = { navController.popBackStack() },
+                )
+            }
+            composable<Destination.LessonGuide> { entry ->
+                val route = entry.toRoute<Destination.LessonGuide>()
+                LessonGuideScreen(
+                    lessonId = route.lessonId,
+                    // Thay chỗ phần học: Back từ trận là về lộ trình.
+                    onStartBattle = {
+                        navController.navigate(Destination.Battle(route.lessonId)) {
+                            popUpTo<Destination.LessonGuide> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onExit = { navController.popBackStack() },
                 )
             }

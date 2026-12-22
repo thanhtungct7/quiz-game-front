@@ -7,6 +7,7 @@ import com.kma.quiz_game.data.local.entities.CachedUnitEntity
 import com.kma.quiz_game.data.remote.api.ContentApi
 import com.kma.quiz_game.data.remote.api.ProgressApi
 import com.kma.quiz_game.data.remote.dto.CourseTreeDto
+import com.kma.quiz_game.data.remote.dto.LessonGuideDto
 import com.kma.quiz_game.data.remote.dto.LessonProgressDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -98,6 +99,10 @@ class LearnRepository(
         )
         tree.id
     }
+
+    /** Phần học trước trận của một lesson: mẹo và thẻ từ cho đúng các câu nó sẽ hỏi. */
+    suspend fun loadGuide(lessonId: String): Result<LessonGuideDto> =
+        runCatching { contentApi.getLessonGuide(lessonId) }
 
     /** Tiến độ lesson của cả khoá học, khoá theo id lesson. Rỗng nếu lời gọi thất bại. */
     suspend fun loadProgress(courseId: String): Map<String, LessonProgressDto> =

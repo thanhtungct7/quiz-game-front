@@ -74,6 +74,10 @@ sealed interface Destination {
     @Serializable
     data class Battle(val lessonId: String) : Destination
 
+    /** Học trước trận: mẹo và thẻ từ của lesson, rồi nhường chỗ cho [Battle]. Toàn màn hình. */
+    @Serializable
+    data class LessonGuide(val lessonId: String) : Destination
+
     @Serializable
     data class BattleResult(val lessonId: String) : Destination
 

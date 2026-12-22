@@ -4,6 +4,7 @@ import com.kma.quiz_game.data.remote.dto.ChallengeDto
 import com.kma.quiz_game.data.remote.dto.CourseDto
 import com.kma.quiz_game.data.remote.dto.CourseTreeDto
 import com.kma.quiz_game.data.remote.dto.LessonDto
+import com.kma.quiz_game.data.remote.dto.LessonGuideDto
 import com.kma.quiz_game.data.remote.dto.UnitDto
 import retrofit2.Response
 import retrofit2.http.GET
@@ -45,6 +46,10 @@ interface ContentApi {
         @Query("limit") limit: Int? = null,
         @Query("offset") offset: Int? = null,
     ): List<ChallengeDto>
+
+    /** Mẹo và thẻ từ để học trước trận của lesson. */
+    @GET("lessons/{lessonId}/guide")
+    suspend fun getLessonGuide(@Path("lessonId") lessonId: String): LessonGuideDto
 
     @GET("challenges/{challengeId}")
     suspend fun getChallenge(@Path("challengeId") challengeId: String): ChallengeDto
