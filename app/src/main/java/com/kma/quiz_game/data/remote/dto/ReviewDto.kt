@@ -105,6 +105,8 @@ data class ReviewSessionItemDto(
     val box: Int,
     val kind: String = "MISTAKE",
     val reviewKey: String? = null,
+    /** Từ cần đọc thành tiếng: nghe rồi chọn hình. Null với câu không phải dạng nghe. */
+    val spoken: String? = null,
 )
 
 @Serializable

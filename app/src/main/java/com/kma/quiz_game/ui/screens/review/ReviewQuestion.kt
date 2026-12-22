@@ -65,6 +65,8 @@ data class AnswerDraft(
 /**
  * Thân một câu hỏi không đếm giờ: đoạn văn (nếu có), đề bài và mặt trả lời. Khi đã có [feedback],
  * mặt trả lời bị khoá và được tô màu: đáp án đúng màu xanh, lựa chọn sai màu đỏ.
+ *
+ * [prompt] thay cho dòng đề bài của câu SELECT, dùng cho câu nghe: đề bài ở đó viết sẵn từ cần nghe.
  */
 @Composable
 fun ReviewQuestionBody(
@@ -76,6 +78,7 @@ fun ReviewQuestionBody(
     onPlace: (String) -> Unit,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
+    prompt: (@Composable () -> Unit)? = null,
 ) {
     val interactive = enabled && feedback == null
     Column(
@@ -113,7 +116,9 @@ fun ReviewQuestionBody(
 
             ChallengeTypeDto.SELECT, ChallengeTypeDto.ASSIST -> {
                 val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
-                if (question.type == ChallengeTypeDto.ASSIST) {
+                if (prompt != null) {
+                    prompt()
+                } else if (question.type == ChallengeTypeDto.ASSIST) {
                     QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
                 } else {
                     Text(text = question.question, style = MaterialTheme.typography.headlineSmall)

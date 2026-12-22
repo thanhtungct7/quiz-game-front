@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +97,7 @@ private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNoteboo
                     progress = state.index.toFloat() / state.items.size,
                     onClose = onExit,
                 )
+                val spoken = item.spoken
                 ReviewQuestionBody(
                     question = item.challenge,
                     draft = state.draft,
@@ -107,6 +109,17 @@ private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNoteboo
                     modifier = Modifier
                         .weight(1f)
                         .padding(16.dp),
+                    prompt = spoken?.let { word ->
+                        {
+                            key(state.index) {
+                                ListenPrompt(
+                                    word = word,
+                                    writtenQuestion = item.challenge.question,
+                                    answered = state.feedback != null,
+                                )
+                            }
+                        }
+                    },
                 )
                 val feedback = state.feedback
                 if (feedback != null) {
