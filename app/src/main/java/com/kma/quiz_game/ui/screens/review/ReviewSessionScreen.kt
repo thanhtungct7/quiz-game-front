@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +90,7 @@ private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNoteboo
 
         else -> {
             val item = state.current!!
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 ReviewHeader(
                     title = practice?.title ?: reviewTitle(item.kind),
                     subtitle = "Câu ${state.index + 1}/${state.items.size}" +
@@ -97,30 +98,43 @@ private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNoteboo
                     progress = state.index.toFloat() / state.items.size,
                     onClose = onExit,
                 )
+                val bodyModifier = Modifier.weight(1f).padding(16.dp)
+                val typing = item.typing
                 val spoken = item.spoken
-                ReviewQuestionBody(
-                    question = item.challenge,
-                    draft = state.draft,
-                    feedback = state.feedback,
-                    enabled = !state.isSubmitting,
-                    onSelect = viewModel::select,
-                    onPlace = viewModel::place,
-                    onRemove = viewModel::remove,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(16.dp),
-                    prompt = spoken?.let { word ->
-                        {
-                            key(state.index) {
-                                ListenPrompt(
-                                    word = word,
-                                    writtenQuestion = item.challenge.question,
-                                    answered = state.feedback != null,
-                                )
+                if (typing != null) {
+                    TypedWordBody(
+                        question = item.challenge.question,
+                        hint = typing,
+                        typed = state.draft.typed,
+                        feedback = state.feedback,
+                        enabled = !state.isSubmitting,
+                        onType = viewModel::type,
+                        onDone = viewModel::check,
+                        modifier = bodyModifier,
+                    )
+                } else {
+                    ReviewQuestionBody(
+                        question = item.challenge,
+                        draft = state.draft,
+                        feedback = state.feedback,
+                        enabled = !state.isSubmitting,
+                        onSelect = viewModel::select,
+                        onPlace = viewModel::place,
+                        onRemove = viewModel::remove,
+                        modifier = bodyModifier,
+                        prompt = spoken?.let { word ->
+                            {
+                                key(state.index) {
+                                    ListenPrompt(
+                                        word = word,
+                                        writtenQuestion = item.challenge.question,
+                                        answered = state.feedback != null,
+                                    )
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
                 val feedback = state.feedback
                 if (feedback != null) {
                     FeedbackPanel(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -41,8 +42,8 @@ import com.kma.quiz_game.ui.theme.Rose500
 /**
  * Sửa lỗi sau trận: cửa giữa một trận thắng và việc qua bài.
  *
- * Không đếm giờ, không tốn năng lượng. Mỗi chỗ sai được hỏi bằng câu khác về cùng điều đó.
- * Lại sai thì thấy đáp án và lời giải thích ngay, rồi hỏi tiếp ở cuối hàng;
+ * Không đếm giờ, không tốn năng lượng. Mỗi chỗ sai được hỏi bằng câu khác về cùng điều đó, tự gõ
+ * khi có thể. Lại sai thì thấy đáp án và lời giải thích ngay, rồi hỏi tiếp ở cuối hàng;
  * đúng hết là bài hoàn thành.
  */
 @Composable
@@ -74,25 +75,37 @@ fun RemediationScreen(
         else -> {
             val item = state.current!!
             val question = item.challenge
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 ReviewHeader(
                     title = "Sửa lỗi",
                     subtitle = "Đã sửa ${state.fixed}/${state.total} lỗi",
                     progress = if (state.total == 0) 0f else state.fixed.toFloat() / state.total,
                     onClose = onExit,
                 )
-                ReviewQuestionBody(
-                    question = question,
-                    draft = state.draft,
-                    feedback = state.feedback,
-                    enabled = !state.isSubmitting,
-                    onSelect = viewModel::select,
-                    onPlace = viewModel::place,
-                    onRemove = viewModel::remove,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(16.dp),
-                )
+                val bodyModifier = Modifier.weight(1f).padding(16.dp)
+                if (item.typing != null) {
+                    TypedWordBody(
+                        question = question.question,
+                        hint = item.typing,
+                        typed = state.draft.typed,
+                        feedback = state.feedback,
+                        enabled = !state.isSubmitting,
+                        onType = viewModel::type,
+                        onDone = viewModel::check,
+                        modifier = bodyModifier,
+                    )
+                } else {
+                    ReviewQuestionBody(
+                        question = question,
+                        draft = state.draft,
+                        feedback = state.feedback,
+                        enabled = !state.isSubmitting,
+                        onSelect = viewModel::select,
+                        onPlace = viewModel::place,
+                        onRemove = viewModel::remove,
+                        modifier = bodyModifier,
+                    )
+                }
                 val feedback = state.feedback
                 if (feedback != null) {
                     FeedbackPanel(

@@ -58,6 +58,15 @@ class RemediationQueueTest {
     }
 
     @Test
+    fun `a word to spell out is answered by typing, not by its options`() {
+        val chosen = AnswerDraft(selectedOptionId = "q1-b")
+        assertFalse(chosen.isComplete(q1.challenge, isTyped = true))
+        val request = AnswerDraft(typed = " love ").toRequest(q1.challenge, isTyped = true)
+        assertEquals("love", request.typedText)
+        assertNull(request.selectedOptionId)
+    }
+
+    @Test
     fun `a word order answer needs every tile and is sent in order`() {
         val order = question("o1", ChallengeTypeDto.ORDER)
         val partial = AnswerDraft().place("o1-b")

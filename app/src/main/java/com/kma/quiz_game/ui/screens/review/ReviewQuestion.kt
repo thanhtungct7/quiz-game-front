@@ -46,14 +46,19 @@ data class AnswerFeedback(
 data class AnswerDraft(
     val selectedOptionId: String? = null,
     val placedIds: List<String> = emptyList(),
+    /** Chữ tự gõ, chỉ dùng cho câu gõ từ. */
+    val typed: String = "",
 ) {
-    fun isComplete(question: ChallengeDto): Boolean = when (question.type) {
-        ChallengeTypeDto.ORDER -> placedIds.size == question.options.size
+    /** [isTyped]: câu này được trả lời bằng cách gõ từ, không phải bằng các lựa chọn của nó. */
+    fun isComplete(question: ChallengeDto, isTyped: Boolean = false): Boolean = when {
+        isTyped -> typed.isNotBlank()
+        question.type == ChallengeTypeDto.ORDER -> placedIds.size == question.options.size
         else -> selectedOptionId != null
     }
 
-    fun toRequest(question: ChallengeDto): ReviewAnswerRequest = when (question.type) {
-        ChallengeTypeDto.ORDER -> ReviewAnswerRequest(question.id, selectedOptionIds = placedIds)
+    fun toRequest(question: ChallengeDto, isTyped: Boolean = false): ReviewAnswerRequest = when {
+        isTyped -> ReviewAnswerRequest(question.id, typedText = typed.trim())
+        question.type == ChallengeTypeDto.ORDER -> ReviewAnswerRequest(question.id, selectedOptionIds = placedIds)
         else -> ReviewAnswerRequest(question.id, selectedOptionId = selectedOptionId)
     }
 

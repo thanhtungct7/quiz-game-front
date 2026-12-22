@@ -22,6 +22,8 @@ data class RemediationItemDto(
     val challenge: ChallengeDto,
     val cleared: Boolean,
     val attempts: Int = 0,
+    /** Khác null thì phải tự gõ từ thay vì chọn. */
+    val typing: TypingHintDto? = null,
 )
 
 @Serializable
@@ -32,12 +34,14 @@ data class RemediationDto(
     val items: List<RemediationItemDto> = emptyList(),
 )
 
-/** Một câu trả lời, ở đúng một trong hai dạng như [AnswerCheckRequest], kèm câu nào. */
+/** Một câu trả lời, ở dạng như [AnswerCheckRequest] hoặc là chữ tự gõ, kèm câu nào. */
 @Serializable
 data class ReviewAnswerRequest(
     val challengeId: String,
     val selectedOptionId: String? = null,
     val selectedOptionIds: List<String>? = null,
+    /** Từ người học tự gõ, cho câu có [ReviewSessionItemDto.typing]. */
+    val typedText: String? = null,
     /** Gửi lại [ReviewSessionItemDto.reviewKey], để server biết câu này được hỏi để ôn thứ gì. */
     val reviewKey: String? = null,
 )
@@ -107,6 +111,21 @@ data class ReviewSessionItemDto(
     val reviewKey: String? = null,
     /** Từ cần đọc thành tiếng: nghe rồi chọn hình. Null với câu không phải dạng nghe. */
     val spoken: String? = null,
+    /** Gợi ý để tự gõ từ. Null với câu không phải dạng gõ. */
+    val typing: TypingHintDto? = null,
+)
+
+/** Gợi ý vừa đủ để câu tự gõ chỉ còn một đáp án hợp lý. */
+@Serializable
+data class TypingHintDto(
+    /** Mỗi chữ cái một gạch dưới, chữ đầu có thể được cho sẵn: `f_____ ___`. */
+    val pattern: String,
+    /** Nghĩa của từ vựng; trống với ngữ pháp và cụm từ. */
+    val meaningVi: String = "",
+    /** Tên điểm ngữ pháp. */
+    val topic: String? = null,
+    /** Một dạng sai của đáp án, để sửa lại cho đúng. */
+    val fix: String? = null,
 )
 
 @Serializable

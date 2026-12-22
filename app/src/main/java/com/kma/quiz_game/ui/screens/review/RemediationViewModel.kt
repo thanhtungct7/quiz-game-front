@@ -30,7 +30,8 @@ data class RemediationUiState(
     val current: RemediationItemDto? get() = queue.firstOrNull()
     val fixed: Int get() = total - remaining
     val canCheck: Boolean
-        get() = current?.let { draft.isComplete(it.challenge) } == true && feedback == null && !isSubmitting
+        get() = current?.let { draft.isComplete(it.challenge, it.typing != null) } == true &&
+            feedback == null && !isSubmitting
 }
 
 /**
@@ -92,6 +93,8 @@ class RemediationViewModel(
 
     fun select(optionId: String) = _uiState.update { it.copy(draft = it.draft.copy(selectedOptionId = optionId)) }
 
+    fun type(text: String) = _uiState.update { it.copy(draft = it.draft.copy(typed = text)) }
+
     fun place(optionId: String) = _uiState.update { it.copy(draft = it.draft.place(optionId)) }
 
     fun remove(optionId: String) = _uiState.update { it.copy(draft = it.draft.remove(optionId)) }
@@ -102,7 +105,7 @@ class RemediationViewModel(
         if (!state.canCheck) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-            reviewRepository.answerRemediation(lessonId, state.draft.toRequest(item.challenge))
+            reviewRepository.answerRemediation(lessonId, state.draft.toRequest(item.challenge, item.typing != null))
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(

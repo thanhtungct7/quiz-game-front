@@ -247,7 +247,7 @@ private fun RemediationCard(remaining: Int) {
             color = Orange400,
         )
         Text(
-            text = "Mỗi câu sai được hỏi lại bằng một câu khác về cùng điều đó. " +
+            text = "Mỗi câu sai được hỏi lại bằng một câu khác về cùng điều đó, và bạn sẽ phải tự gõ đáp án khi có thể. " +
                 "Không tính giờ, có giải thích. Sửa hết thì bài mới hoàn thành và bài kế tiếp mới mở.",
             style = MaterialTheme.typography.bodyMedium,
         )

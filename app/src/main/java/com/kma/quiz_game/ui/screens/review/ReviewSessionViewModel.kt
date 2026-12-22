@@ -28,7 +28,8 @@ data class ReviewSessionUiState(
     val current: ReviewSessionItemDto? get() = items.getOrNull(index)
     val finished: Boolean get() = !isLoading && items.isNotEmpty() && index >= items.size
     val canCheck: Boolean
-        get() = current?.let { draft.isComplete(it.challenge) } == true && feedback == null && !isSubmitting
+        get() = current?.let { draft.isComplete(it.challenge, it.typing != null) } == true &&
+            feedback == null && !isSubmitting
 }
 
 /**
@@ -68,6 +69,8 @@ class ReviewSessionViewModel(
 
     fun select(optionId: String) = _uiState.update { it.copy(draft = it.draft.copy(selectedOptionId = optionId)) }
 
+    fun type(text: String) = _uiState.update { it.copy(draft = it.draft.copy(typed = text)) }
+
     fun place(optionId: String) = _uiState.update { it.copy(draft = it.draft.place(optionId)) }
 
     fun remove(optionId: String) = _uiState.update { it.copy(draft = it.draft.remove(optionId)) }
@@ -78,7 +81,7 @@ class ReviewSessionViewModel(
         if (!state.canCheck) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-            val request = state.draft.toRequest(item.challenge)
+            val request = state.draft.toRequest(item.challenge, item.typing != null)
             reviewRepository.answerReview(request.copy(reviewKey = item.reviewKey))
                 .onSuccess { result ->
                     _uiState.update {
