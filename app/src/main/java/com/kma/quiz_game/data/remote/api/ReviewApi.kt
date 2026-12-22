@@ -1,5 +1,6 @@
 package com.kma.quiz_game.data.remote.api
 
+import com.kma.quiz_game.data.remote.dto.GrammarOverviewDto
 import com.kma.quiz_game.data.remote.dto.MistakePageDto
 import com.kma.quiz_game.data.remote.dto.RemediationAnswerResultDto
 import com.kma.quiz_game.data.remote.dto.RemediationBriefDto
@@ -40,6 +41,13 @@ interface ReviewApi {
 
     @GET("review/session")
     suspend fun getSession(@Query("limit") limit: Int = 20): ReviewSessionDto
+
+    @GET("review/grammar")
+    suspend fun getGrammar(): GrammarOverviewDto
+
+    /** Câu trả lời của phiên luyện cũng gửi về [answerReview]. */
+    @GET("review/grammar/{reviewKey}/practice")
+    suspend fun getGrammarPractice(@Path("reviewKey") reviewKey: String): ReviewSessionDto
 
     @POST("review/session/answer")
     suspend fun answerReview(@Body body: ReviewAnswerRequest): ReviewAnswerResultDto

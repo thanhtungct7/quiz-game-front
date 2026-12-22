@@ -35,8 +35,13 @@ data class ReviewSessionUiState(
  * Một phiên ôn tập: tối đa 20 câu đến hạn, mỗi câu hỏi một lần, gồm từ và ngữ pháp đã học lẫn
  * những câu từng sai. Server dời lịch từng thứ theo hộp
  * Leitner -- đúng thì lên một mức và hẹn xa hơn, sai thì về mức 1 và hẹn ngày mai.
+ *
+ * Có [grammarKey] thì là phiên luyện riêng điểm ngữ pháp đó, không cần tới hạn.
  */
-class ReviewSessionViewModel(private val reviewRepository: ReviewRepository) : ViewModel() {
+class ReviewSessionViewModel(
+    private val reviewRepository: ReviewRepository,
+    private val grammarKey: String? = null,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewSessionUiState())
     val uiState: StateFlow<ReviewSessionUiState> = _uiState.asStateFlow()
@@ -48,7 +53,12 @@ class ReviewSessionViewModel(private val reviewRepository: ReviewRepository) : V
     fun load() {
         viewModelScope.launch {
             _uiState.value = ReviewSessionUiState(isLoading = true)
-            reviewRepository.session()
+            val loaded = if (grammarKey == null) {
+                reviewRepository.session()
+            } else {
+                reviewRepository.grammarPractice(grammarKey)
+            }
+            loaded
                 .onSuccess { session -> _uiState.value = ReviewSessionUiState(isLoading = false, items = session.items) }
                 .onFailure { error ->
                     _uiState.value = ReviewSessionUiState(isLoading = false, errorMessage = error.toUserMessage())

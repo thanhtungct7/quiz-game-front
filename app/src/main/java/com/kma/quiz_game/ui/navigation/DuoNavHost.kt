@@ -45,6 +45,8 @@ import com.kma.quiz_game.ui.screens.leaderboard.LeaderboardScreen
 import com.kma.quiz_game.ui.screens.learn.LearnScreen
 import com.kma.quiz_game.ui.screens.profile.MyProfileScreen
 import com.kma.quiz_game.ui.screens.quests.DailyQuestsScreen
+import com.kma.quiz_game.ui.screens.review.GrammarPracticeScreen
+import com.kma.quiz_game.ui.screens.review.GrammarStatsScreen
 import com.kma.quiz_game.ui.screens.review.MistakeNotebookScreen
 import com.kma.quiz_game.ui.screens.review.RemediationScreen
 import com.kma.quiz_game.ui.screens.review.ReviewSessionScreen
@@ -113,6 +115,7 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                     onOpenRemediation = { lessonId -> navController.navigate(Destination.Remediation(lessonId)) },
                     onOpenReview = { navController.navigate(Destination.ReviewSession) },
                     onOpenNotebook = { navController.navigate(Destination.MistakeNotebook) },
+                    onOpenGrammar = { navController.navigate(Destination.GrammarStats) },
                 )
             }
             composable<Destination.Remediation> { entry ->
@@ -141,6 +144,24 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                             launchSingleTop = true
                         }
                     },
+                )
+            }
+            composable<Destination.GrammarStats> {
+                GrammarStatsScreen(
+                    onBack = { navController.popBackStack() },
+                    onPractice = { point ->
+                        navController.navigate(Destination.GrammarPractice(point.reviewKey, point.title)) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable<Destination.GrammarPractice> { entry ->
+                val route = entry.toRoute<Destination.GrammarPractice>()
+                GrammarPracticeScreen(
+                    reviewKey = route.reviewKey,
+                    title = route.title,
+                    onExit = { navController.popBackStack() },
                 )
             }
             composable<Destination.DailyQuests> {

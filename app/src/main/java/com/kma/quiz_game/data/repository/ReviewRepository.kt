@@ -1,6 +1,7 @@
 package com.kma.quiz_game.data.repository
 
 import com.kma.quiz_game.data.remote.api.ReviewApi
+import com.kma.quiz_game.data.remote.dto.GrammarOverviewDto
 import com.kma.quiz_game.data.remote.dto.MistakePageDto
 import com.kma.quiz_game.data.remote.dto.RemediationAnswerResultDto
 import com.kma.quiz_game.data.remote.dto.RemediationBriefDto
@@ -59,6 +60,11 @@ class ReviewRepository(private val api: ReviewApi) {
         runCatching { api.getMistakes(filter.wire, limit, offset) }
 
     suspend fun session(limit: Int = 20): Result<ReviewSessionDto> = runCatching { api.getSession(limit) }
+
+    suspend fun grammar(): Result<GrammarOverviewDto> = runCatching { api.getGrammar() }
+
+    suspend fun grammarPractice(reviewKey: String): Result<ReviewSessionDto> =
+        runCatching { api.getGrammarPractice(reviewKey) }
 
     suspend fun answerReview(request: ReviewAnswerRequest): Result<ReviewAnswerResultDto> =
         runCatching { api.answerReview(request) }

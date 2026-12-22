@@ -31,10 +31,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 
 /** Ôn tập hôm nay: từ, ngữ pháp đã học và câu từng sai đã đến hạn, không đếm giờ, có giải thích sau mỗi câu. */
 @Composable
-fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
+fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) =
+    SessionScreen(practice = null, onExit = onExit, onOpenNotebook = onOpenNotebook)
+
+/** Luyện riêng một điểm ngữ pháp đã học: câu từng sai trước, rồi câu chưa gặp. */
+@Composable
+fun GrammarPracticeScreen(reviewKey: String, title: String, onExit: () -> Unit) =
+    SessionScreen(practice = Practice(reviewKey, title), onExit = onExit, onOpenNotebook = {})
+
+private data class Practice(val reviewKey: String, val title: String)
+
+@Composable
+private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNotebook: () -> Unit) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: ReviewSessionViewModel = viewModel(
-        factory = viewModelFactory { initializer { ReviewSessionViewModel(app.reviewRepository) } },
+        factory = viewModelFactory { initializer { ReviewSessionViewModel(app.reviewRepository, practice?.reviewKey) } },
     )
     val state by viewModel.uiState.collectAsState()
 
@@ -43,12 +54,27 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
             CircularProgressIndicator()
         }
 
+        state.items.isEmpty() && practice != null -> CenteredMessage(
+            emoji = "📭",
+            title = "Chưa có câu để luyện",
+            body = state.errorMessage ?: "Các câu về điểm này đang nằm trong bài thi chưa nộp.",
+            primary = "Quay lại" to onExit,
+        )
+
         state.items.isEmpty() -> CenteredMessage(
             emoji = "✅",
             title = "Hôm nay không có câu cần ôn",
             body = state.errorMessage ?: "Từ và ngữ pháp bạn đã học sẽ quay lại đây đúng lúc bạn sắp quên chúng.",
             primary = "Về lộ trình" to onExit,
             secondary = "Xem sổ lỗi sai" to onOpenNotebook,
+        )
+
+        state.finished && practice != null -> CenteredMessage(
+            emoji = "💪",
+            title = "Xong lượt luyện!",
+            body = "Đúng ${state.correctCount}/${state.items.size} câu về “${practice.title}”.",
+            primary = "Luyện tiếp" to viewModel::load,
+            secondary = "Quay lại" to onExit,
         )
 
         state.finished -> CenteredMessage(
@@ -64,8 +90,9 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
             val item = state.current!!
             Column(modifier = Modifier.fillMaxSize()) {
                 ReviewHeader(
-                    title = reviewTitle(item.kind),
-                    subtitle = "Câu ${state.index + 1}/${state.items.size} · Mức nhớ ${item.box}/5",
+                    title = practice?.title ?: reviewTitle(item.kind),
+                    subtitle = "Câu ${state.index + 1}/${state.items.size}" +
+                        if (practice == null) " · Mức nhớ ${item.box}/5" else "",
                     progress = state.index.toFloat() / state.items.size,
                     onClose = onExit,
                 )
@@ -87,7 +114,9 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
                         question = item.challenge,
                         feedback = feedback.copy(
                             explanation = listOfNotNull(
-                                scheduleNote(item.kind, feedback.correct, state.lastBox, state.lastMastered),
+                                // Luyện đúng khi chưa tới hạn không dời lịch, nên chỉ báo lúc sai.
+                                scheduleNote(item.kind, feedback.correct, state.lastBox, state.lastMastered)
+                                    .takeUnless { practice != null && feedback.correct },
                                 feedback.explanation,
                             ).joinToString("\n\n"),
                         ),

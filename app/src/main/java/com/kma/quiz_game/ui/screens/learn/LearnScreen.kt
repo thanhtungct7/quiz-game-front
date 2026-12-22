@@ -54,6 +54,7 @@ fun LearnScreen(
     onOpenRemediation: (String) -> Unit,
     onOpenReview: () -> Unit,
     onOpenNotebook: () -> Unit,
+    onOpenGrammar: () -> Unit,
     factory: AppViewModelFactory = rememberAppViewModelFactory(),
     viewModel: LearnViewModel = viewModel(factory = factory),
 ) {
@@ -123,6 +124,7 @@ fun LearnScreen(
                     openRemediations = reviewSummary?.openRemediations ?: 0,
                     onReview = onOpenReview,
                     onNotebook = onOpenNotebook,
+                    onGrammar = onOpenGrammar,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -222,6 +224,7 @@ private fun ReviewBanner(
     openRemediations: Int,
     onReview: () -> Unit,
     onNotebook: () -> Unit,
+    onGrammar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -265,6 +268,12 @@ private fun ReviewBanner(
                     modifier = Modifier.weight(1f),
                 )
             }
+            DuoButton(
+                text = "Ngữ pháp của tôi",
+                onClick = onGrammar,
+                variant = DuoButtonVariant.Outline,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

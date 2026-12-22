@@ -106,6 +106,14 @@ sealed interface Destination {
     @Serializable
     data object ReviewSession : Destination
 
+    /** Từng điểm ngữ pháp đã học đang vững tới đâu. Tới được từ tab Học. */
+    @Serializable
+    data object GrammarStats : Destination
+
+    /** Luyện riêng một điểm ngữ pháp. Toàn màn hình. */
+    @Serializable
+    data class GrammarPractice(val reviewKey: String, val title: String) : Destination
+
     /** Nhiệm vụ hằng ngày và các hòm hoạt động của hôm nay. Tới được từ tab Học, từ một màn hình
      * kết quả hoặc từ push buổi tối; toàn màn hình, như những chỗ khác tới được từ trong một tab. */
     @Serializable
