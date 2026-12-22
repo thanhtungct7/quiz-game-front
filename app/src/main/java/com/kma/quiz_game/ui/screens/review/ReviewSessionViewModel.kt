@@ -32,7 +32,8 @@ data class ReviewSessionUiState(
 }
 
 /**
- * Một phiên ôn tập: tối đa 20 câu đến hạn, mỗi câu hỏi một lần. Server dời lịch từng câu theo hộp
+ * Một phiên ôn tập: tối đa 20 câu đến hạn, mỗi câu hỏi một lần, gồm từ và ngữ pháp đã học lẫn
+ * những câu từng sai. Server dời lịch từng thứ theo hộp
  * Leitner -- đúng thì lên một mức và hẹn xa hơn, sai thì về mức 1 và hẹn ngày mai.
  */
 class ReviewSessionViewModel(private val reviewRepository: ReviewRepository) : ViewModel() {
@@ -67,7 +68,8 @@ class ReviewSessionViewModel(private val reviewRepository: ReviewRepository) : V
         if (!state.canCheck) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-            reviewRepository.answerReview(state.draft.toRequest(item.challenge))
+            val request = state.draft.toRequest(item.challenge)
+            reviewRepository.answerReview(request.copy(reviewKey = item.reviewKey))
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(

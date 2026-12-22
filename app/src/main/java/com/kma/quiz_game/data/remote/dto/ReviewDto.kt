@@ -34,6 +34,8 @@ data class ReviewAnswerRequest(
     val challengeId: String,
     val selectedOptionId: String? = null,
     val selectedOptionIds: List<String>? = null,
+    /** Gửi lại [ReviewSessionItemDto.reviewKey], để server biết câu này được hỏi để ôn thứ gì. */
+    val reviewKey: String? = null,
 )
 
 @Serializable
@@ -87,10 +89,16 @@ data class ReviewSummaryDto(
     val openRemediations: Int = 0,
 )
 
+/**
+ * Một câu trong phiên ôn. [kind] cho biết đang ôn gì: `WORD` (từ), `PHRASE` (cụm từ), `GRAMMAR`
+ * (điểm ngữ pháp) đã học, mỗi lần hỏi bằng một câu khác; hay `MISTAKE`, đúng câu đã từng sai.
+ */
 @Serializable
 data class ReviewSessionItemDto(
     val challenge: ChallengeDto,
     val box: Int,
+    val kind: String = "MISTAKE",
+    val reviewKey: String? = null,
 )
 
 @Serializable

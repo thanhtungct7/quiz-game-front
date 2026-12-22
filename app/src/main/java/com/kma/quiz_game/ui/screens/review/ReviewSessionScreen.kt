@@ -29,7 +29,7 @@ import com.kma.quiz_game.ui.theme.Neutral500
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
-/** Ôn tập hôm nay: các câu từng sai đã đến hạn, không đếm giờ, có giải thích sau mỗi câu. */
+/** Ôn tập hôm nay: từ, ngữ pháp đã học và câu từng sai đã đến hạn, không đếm giờ, có giải thích sau mỗi câu. */
 @Composable
 fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
@@ -46,7 +46,7 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
         state.items.isEmpty() -> CenteredMessage(
             emoji = "✅",
             title = "Hôm nay không có câu cần ôn",
-            body = state.errorMessage ?: "Những câu bạn từng sai sẽ quay lại đây đúng lúc bạn sắp quên chúng.",
+            body = state.errorMessage ?: "Từ và ngữ pháp bạn đã học sẽ quay lại đây đúng lúc bạn sắp quên chúng.",
             primary = "Về lộ trình" to onExit,
             secondary = "Xem sổ lỗi sai" to onOpenNotebook,
         )
@@ -64,7 +64,7 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
             val item = state.current!!
             Column(modifier = Modifier.fillMaxSize()) {
                 ReviewHeader(
-                    title = "Ôn tập",
+                    title = reviewTitle(item.kind),
                     subtitle = "Câu ${state.index + 1}/${state.items.size} · Mức nhớ ${item.box}/5",
                     progress = state.index.toFloat() / state.items.size,
                     onClose = onExit,
@@ -87,7 +87,7 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
                         question = item.challenge,
                         feedback = feedback.copy(
                             explanation = listOfNotNull(
-                                scheduleNote(feedback.correct, state.lastBox, state.lastMastered),
+                                scheduleNote(item.kind, feedback.correct, state.lastBox, state.lastMastered),
                                 feedback.explanation,
                             ).joinToString("\n\n"),
                         ),
@@ -107,11 +107,26 @@ fun ReviewSessionScreen(onExit: () -> Unit, onOpenNotebook: () -> Unit) {
     }
 }
 
-private fun scheduleNote(correct: Boolean, box: Int?, mastered: Boolean): String? = when {
-    mastered -> "Bạn đã thuộc câu này, nó sẽ không quay lại nữa."
-    box == null -> null
-    correct -> "Lên mức nhớ $box/5 — câu này sẽ quay lại muộn hơn."
-    else -> "Câu này về mức 1 và sẽ quay lại vào ngày mai."
+internal fun reviewTitle(kind: String): String = when (kind) {
+    "WORD" -> "Ôn từ đã học"
+    "PHRASE" -> "Ôn cụm từ đã học"
+    "GRAMMAR" -> "Ôn ngữ pháp đã học"
+    else -> "Ôn câu từng sai"
+}
+
+internal fun scheduleNote(kind: String, correct: Boolean, box: Int?, mastered: Boolean): String? {
+    val subject = when (kind) {
+        "WORD" -> "từ này"
+        "PHRASE" -> "cụm từ này"
+        "GRAMMAR" -> "điểm ngữ pháp này"
+        else -> "câu này"
+    }
+    return when {
+        mastered -> "Bạn đã thuộc $subject, nó sẽ không quay lại nữa."
+        box == null -> null
+        correct -> "Mức nhớ $box/5 — $subject sẽ quay lại muộn hơn."
+        else -> "${subject.replaceFirstChar { it.uppercase() }} về mức 1 và sẽ quay lại vào ngày mai."
+    }
 }
 
 @Composable

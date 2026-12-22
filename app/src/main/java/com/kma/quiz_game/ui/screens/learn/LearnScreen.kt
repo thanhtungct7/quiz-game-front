@@ -212,7 +212,7 @@ private fun BenchmarkBanner(capLevel: Int, onStart: () -> Unit, modifier: Modifi
 }
 
 /**
- * Đường vào phần ôn tập: số câu từng sai đã đến hạn hôm nay, và Sổ lỗi sai. Nổi bật khi có câu cần
+ * Đường vào phần ôn tập: số từ, ngữ pháp và câu từng sai đến hạn hôm nay, và Sổ lỗi sai. Nổi bật khi có câu cần
  * ôn; khi không có thì chỉ còn là một lối nhỏ vào sổ.
  */
 @Composable
@@ -246,9 +246,9 @@ private fun ReviewBanner(
                         text = when {
                             openRemediations > 0 ->
                                 "Có $openRemediations bài đang chờ sửa lỗi — bấm vào bài màu cam trên lộ trình."
-                            dueCount > 0 -> "Những câu bạn từng sai đã đến lúc ôn lại."
-                            activeCount > 0 -> "$activeCount câu đang ôn. Hôm nay không có câu đến hạn."
-                            else -> "Câu nào trả lời sai sẽ được lưu ở đây để ôn lại."
+                            dueCount > 0 -> "Từ, ngữ pháp đã học và câu từng sai đã đến lúc ôn lại."
+                            activeCount > 0 -> "$activeCount câu sai đang ôn. Hôm nay không có câu đến hạn."
+                            else -> "Học xong bài nào, từ và ngữ pháp của bài đó sẽ quay lại đây để ôn."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
