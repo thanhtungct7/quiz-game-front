@@ -41,8 +41,9 @@ import com.kma.quiz_game.ui.theme.Rose500
 /**
  * Sửa lỗi sau trận: cửa giữa một trận thắng và việc qua bài.
  *
- * Không đếm giờ, không tốn năng lượng. Sai thì thấy đáp án và lời giải thích ngay, rồi câu đó quay
- * lại ở cuối hàng; đúng hết là bài hoàn thành.
+ * Không đếm giờ, không tốn năng lượng. Mỗi chỗ sai được hỏi bằng câu khác về cùng điều đó.
+ * Lại sai thì thấy đáp án và lời giải thích ngay, rồi hỏi tiếp ở cuối hàng;
+ * đúng hết là bài hoàn thành.
  */
 @Composable
 fun RemediationScreen(
@@ -71,11 +72,12 @@ fun RemediationScreen(
         )
 
         else -> {
-            val question = state.current!!
+            val item = state.current!!
+            val question = item.challenge
             Column(modifier = Modifier.fillMaxSize()) {
                 ReviewHeader(
                     title = "Sửa lỗi",
-                    subtitle = "Đã sửa ${state.fixed}/${state.total} câu",
+                    subtitle = "Đã sửa ${state.fixed}/${state.total} lỗi",
                     progress = if (state.total == 0) 0f else state.fixed.toFloat() / state.total,
                     onClose = onExit,
                 )
@@ -99,7 +101,7 @@ fun RemediationScreen(
                         continueLabel = when {
                             state.remaining == 0 -> "Hoàn thành"
                             feedback.correct -> "Tiếp tục"
-                            else -> "Đã hiểu, làm lại sau"
+                            else -> "Đã hiểu, thử lại sau"
                         },
                         onContinue = viewModel::next,
                     )
@@ -168,7 +170,7 @@ private fun RemediationDone(total: Int, onExit: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = if (total > 0) {
-                "Bạn đã trả lời đúng cả $total câu từng sai. Bài học đã hoàn thành và bài kế tiếp đã mở."
+                "Bạn đã sửa xong cả $total lỗi. Bài học đã hoàn thành và bài kế tiếp đã mở."
             } else {
                 "Bài này không còn câu nào cần sửa."
             },

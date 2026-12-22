@@ -236,7 +236,7 @@ private fun BattleRewards(finished: BattleFinishedDto) {
     }
 }
 
-/** Quái đã gục, nhưng bài chỉ qua khi các câu sai trong trận được làm lại cho đúng. */
+/** Quái đã gục, nhưng bài chỉ qua khi các chỗ sai trong trận được sửa cho đúng. */
 @Composable
 private fun RemediationCard(remaining: Int) {
     RewardCard {
@@ -247,8 +247,8 @@ private fun RemediationCard(remaining: Int) {
             color = Orange400,
         )
         Text(
-            text = "Bạn đã trả lời sai $remaining câu trong trận. Làm lại đúng hết các câu này " +
-                "(không tính giờ, có giải thích) thì bài mới hoàn thành và bài kế tiếp mới mở.",
+            text = "Mỗi câu sai được hỏi lại bằng một câu khác về cùng điều đó. " +
+                "Không tính giờ, có giải thích. Sửa hết thì bài mới hoàn thành và bài kế tiếp mới mở.",
             style = MaterialTheme.typography.bodyMedium,
         )
     }

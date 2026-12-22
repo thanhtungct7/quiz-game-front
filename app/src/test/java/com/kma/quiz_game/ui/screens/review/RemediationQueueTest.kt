@@ -3,6 +3,7 @@ package com.kma.quiz_game.ui.screens.review
 import com.kma.quiz_game.data.remote.dto.ChallengeDto
 import com.kma.quiz_game.data.remote.dto.ChallengeOptionDto
 import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
+import com.kma.quiz_game.data.remote.dto.RemediationItemDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,31 +24,34 @@ class RemediationQueueTest {
         ),
     )
 
-    private val q1 = question("q1")
-    private val q2 = question("q2")
-    private val q3 = question("q3")
+    private fun item(id: String) = RemediationItemDto(question(id), cleared = false)
+
+    private val q1 = item("q1")
+    private val q2 = item("q2")
+    private val q3 = item("q3")
+    private val other = item("other")
 
     @Test
     fun `a right answer takes the question out of the queue`() {
-        assertEquals(listOf(q2, q3), advanceQueue(listOf(q1, q2, q3), correct = true))
+        assertEquals(listOf(q2, q3), advanceQueue(listOf(q1, q2, q3), correct = true, retry = null))
     }
 
     @Test
-    fun `a wrong answer sends the question to the back to be tried again`() {
-        assertEquals(listOf(q2, q3, q1), advanceQueue(listOf(q1, q2, q3), correct = false))
+    fun `a wrong answer puts the question the server asks instead at the back`() {
+        assertEquals(listOf(q2, q3, other), advanceQueue(listOf(q1, q2, q3), correct = false, retry = other))
     }
 
     @Test
-    fun `the last question answered wrong comes straight back`() {
-        assertEquals(listOf(q1), advanceQueue(listOf(q1), correct = false))
-        assertEquals(emptyList<ChallengeDto>(), advanceQueue(listOf(q1), correct = true))
+    fun `the last question answered wrong is followed by its replacement`() {
+        assertEquals(listOf(other), advanceQueue(listOf(q1), correct = false, retry = other))
+        assertEquals(emptyList<RemediationItemDto>(), advanceQueue(listOf(q1), correct = true, retry = null))
     }
 
     @Test
     fun `a single choice answer is sent as one option`() {
         val draft = AnswerDraft(selectedOptionId = "q1-b")
-        assertTrue(draft.isComplete(q1))
-        val request = draft.toRequest(q1)
+        assertTrue(draft.isComplete(q1.challenge))
+        val request = draft.toRequest(q1.challenge)
         assertEquals("q1", request.challengeId)
         assertEquals("q1-b", request.selectedOptionId)
         assertNull(request.selectedOptionIds)

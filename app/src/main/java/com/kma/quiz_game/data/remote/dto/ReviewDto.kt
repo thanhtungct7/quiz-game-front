@@ -13,6 +13,10 @@ data class RemediationBriefDto(
     val remaining: Int,
 )
 
+/**
+ * Một chỗ cần sửa. [challenge] thường không phải câu đã sai mà là câu khác về cùng từ hay cùng điểm
+ * ngữ pháp, vì đáp án của câu đã sai vừa được cho xem.
+ */
 @Serializable
 data class RemediationItemDto(
     val challenge: ChallengeDto,
@@ -46,6 +50,8 @@ data class RemediationAnswerResultDto(
     val explanation: String? = null,
     val remaining: Int,
     val completed: Boolean,
+    /** Trả lời sai thì đây là câu sẽ hỏi thay, sau các câu còn lại. */
+    val retry: RemediationItemDto? = null,
 )
 
 /** Một lựa chọn trong sổ lỗi sai. [correct] là null khi câu đang nằm trong bài thi chưa nộp. */

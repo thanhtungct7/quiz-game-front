@@ -2,7 +2,7 @@ package com.kma.quiz_game.ui.screens.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kma.quiz_game.data.remote.dto.ChallengeDto
+import com.kma.quiz_game.data.remote.dto.RemediationItemDto
 import com.kma.quiz_game.data.remote.toUserMessage
 import com.kma.quiz_game.data.repository.ReviewRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,32 +17,39 @@ data class RemediationUiState(
     val total: Int = 0,
     val remaining: Int = 0,
     /** Các câu chưa sửa, theo thứ tự sẽ hỏi; câu đang hỏi là phần tử đầu. */
-    val queue: List<ChallengeDto> = emptyList(),
+    val queue: List<RemediationItemDto> = emptyList(),
     val draft: AnswerDraft = AnswerDraft(),
     val feedback: AnswerFeedback? = null,
+    /** Câu server đưa ra thay cho câu vừa trả lời sai. */
+    val retry: RemediationItemDto? = null,
     val isSubmitting: Boolean = false,
     /** Mọi câu đã được sửa đúng: bài đã hoàn thành và bài kế tiếp đã mở. */
     val completed: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    val current: ChallengeDto? get() = queue.firstOrNull()
+    val current: RemediationItemDto? get() = queue.firstOrNull()
     val fixed: Int get() = total - remaining
     val canCheck: Boolean
-        get() = current?.let { draft.isComplete(it) } == true && feedback == null && !isSubmitting
+        get() = current?.let { draft.isComplete(it.challenge) } == true && feedback == null && !isSubmitting
 }
 
 /**
- * Câu vừa trả lời đi đâu trong hàng đợi: đúng thì ra khỏi hàng, sai thì xuống cuối hàng để làm lại
- * sau các câu còn lại -- người học thấy đáp án ngay, nhưng phải tự trả lời đúng nó thêm một lần.
+ * Câu vừa trả lời đi đâu trong hàng đợi: đúng thì ra khỏi hàng, sai thì [retry] vào cuối hàng, sau
+ * các câu còn lại. Đáp án của câu vừa sai đã được cho xem, nên hỏi lại chính nó thì chỉ là bấm theo
+ * trí nhớ; server đưa ra câu khác về cùng điều đó, nếu có.
  */
-internal fun advanceQueue(queue: List<ChallengeDto>, correct: Boolean): List<ChallengeDto> {
+internal fun advanceQueue(
+    queue: List<RemediationItemDto>,
+    correct: Boolean,
+    retry: RemediationItemDto?,
+): List<RemediationItemDto> {
     if (queue.isEmpty()) return queue
     val rest = queue.drop(1)
-    return if (correct) rest else rest + queue.first()
+    return if (correct) rest else rest + (retry ?: queue.first())
 }
 
 /**
- * Phần Sửa lỗi của một bài: làm lại từng câu đã sai trong trận, không đếm giờ, cho tới khi đúng hết.
+ * Phần Sửa lỗi của một bài: làm lại từng chỗ đã sai trong trận, không đếm giờ, cho tới khi đúng hết.
  *
  * Server mới là nơi biết câu nào đã sửa: mở lại màn hình (kể cả trên máy khác) là tải lại đúng các
  * câu còn thiếu, và câu trả lời cuối cùng đúng là chính nó hoàn thành bài.
@@ -68,7 +75,7 @@ class RemediationViewModel(
                         isLoading = false,
                         total = gate.total,
                         remaining = gate.remaining,
-                        queue = gate.items.filterNot { it.cleared }.map { it.challenge },
+                        queue = gate.items.filterNot { it.cleared },
                         completed = gate.remaining == 0,
                     )
                 }
@@ -91,17 +98,18 @@ class RemediationViewModel(
 
     fun check() {
         val state = _uiState.value
-        val question = state.current ?: return
+        val item = state.current ?: return
         if (!state.canCheck) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-            reviewRepository.answerRemediation(lessonId, state.draft.toRequest(question))
+            reviewRepository.answerRemediation(lessonId, state.draft.toRequest(item.challenge))
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             remaining = result.remaining,
                             feedback = AnswerFeedback(result.correct, result.correctOptionIds, result.explanation),
+                            retry = result.retry,
                         )
                     }
                     if (result.completed) reviewRepository.refresh()
@@ -117,9 +125,10 @@ class RemediationViewModel(
         _uiState.update { state ->
             val feedback = state.feedback ?: return@update state
             state.copy(
-                queue = advanceQueue(state.queue, feedback.correct),
+                queue = advanceQueue(state.queue, feedback.correct, state.retry),
                 draft = AnswerDraft(),
                 feedback = null,
+                retry = null,
                 completed = state.remaining == 0,
             )
         }
