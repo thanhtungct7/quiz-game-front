@@ -155,8 +155,8 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
                 }
                 item(key = "hint") {
                     Text(
-                        text = "Tiến độ được tính khi kết thúc mỗi ải, trận đối kháng, bài học " +
-                            "và hội thoại AI. Phần thưởng chưa nhận sẽ mất lúc 0 giờ.",
+                        text = "Tiến độ được tính khi kết thúc mỗi ải, trận đối kháng, bài học, " +
+                            "hội thoại AI và sau mỗi câu ôn đến hạn. Phần thưởng chưa nhận sẽ mất lúc 0 giờ.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
