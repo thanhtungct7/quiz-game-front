@@ -134,6 +134,23 @@ fun BattleResultScreen(
                 RemediationCard(remaining = gate.remaining)
             }
 
+            if (finished.lessonNotRecorded) {
+                Spacer(Modifier.height(16.dp))
+                RewardCard {
+                    Text(
+                        text = "Chưa lưu được bài học này",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Orange400,
+                    )
+                    Text(
+                        text = "Máy chủ gặp lỗi khi ghi các câu sai nên bài chưa được tính hoàn thành. " +
+                            "Phần thưởng trận vẫn giữ nguyên; hãy đánh lại để qua bài.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
             if (finished.questsCompleted.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 QuestsCompletedCard(finished.questsCompleted, onOpenQuests = onOpenQuests)
@@ -257,6 +274,11 @@ private fun LessonCard(finished: BattleFinishedDto) {
         )
     }
 }
+
+/** Thắng, không có câu cần sửa, mà bài vẫn chưa xong: server đã không ghi được các câu sai. */
+internal val BattleFinishedDto.lessonNotRecorded: Boolean
+    get() = outcome == BattleStatusDto.WON && remediation == null &&
+        lessonProgress.status != LessonProgressStatusDto.COMPLETED
 
 private fun BattleStatusDto.title(): String = when (this) {
     BattleStatusDto.WON -> "Hạ gục!"
