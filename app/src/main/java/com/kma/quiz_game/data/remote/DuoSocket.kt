@@ -32,8 +32,8 @@ private val RETRY_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000)
 /**
  * Socket của match 1v1, bọc quanh [okhttp3.WebSocket].
  *
- * Phần handshake không mang được header `Authorization`, nên access token đi trong query string
- * đúng như backend mong đợi: `.../api/v1/duo/ws?token=<access-token>`.
+ * Access token đi trong header `Authorization` của handshake, không bao giờ trên URL: URL bị ghi vào
+ * log của mọi proxy trên đường, và backend cũng từ chối `?token=`.
  *
  * @param tokenProvider phải trả về access token *còn mới*; nó được gọi lại trước mỗi lần kết nối
  *   lại, vì access token 30 phút có thể hết hạn trong lúc một socket đang mở.

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.first
 /**
  * Phát ra một access token biết chắc là dùng được *ngay lúc này*.
  *
- * Socket duo xác thực đúng một lần, ở lúc handshake, qua query parameter `token` -- nó không thể
+ * Socket duo xác thực đúng một lần, ở lúc handshake, qua header `Authorization` -- nó không thể
  * xác thực lại sau đó như một request HTTP. Với access token 30 phút và một match có thể được mở
  * rất lâu sau khi đăng nhập, kết nối bằng bất cứ thứ gì đang nằm trong [TokenStore] đôi khi sẽ bị
  * từ chối thẳng.
