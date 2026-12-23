@@ -142,6 +142,11 @@ sealed interface Destination {
     @Serializable
     data object ForgotPassword : Destination
 
+    /** Nhập mã xác minh email. Không mang tham số: route bị lưu xuống đĩa cùng saved state, mà màn
+     * này cần cả mật khẩu -- xem PendingVerification. */
+    @Serializable
+    data object VerifyEmail : Destination
+
     /** Màn hình đặt lại mật khẩu bằng mã OTP 6 chữ số. [email] được truyền từ ForgotPassword sang. */
     @Serializable
     data class ResetPassword(val email: String = "") : Destination

@@ -8,8 +8,10 @@ import com.kma.quiz_game.data.remote.dto.GoogleLoginRequest
 import com.kma.quiz_game.data.remote.dto.LoginRequest
 import com.kma.quiz_game.data.remote.dto.RefreshTokenRequest
 import com.kma.quiz_game.data.remote.dto.RegisterRequest
+import com.kma.quiz_game.data.remote.dto.ResendVerificationRequest
 import com.kma.quiz_game.data.remote.dto.ResetPasswordRequest
 import com.kma.quiz_game.data.remote.dto.TokenResponse
+import com.kma.quiz_game.data.remote.dto.VerifyEmailRequest
 import com.kma.quiz_game.data.remote.throwIfUnsuccessful
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -23,12 +25,21 @@ class AuthRepository(
     val currentUserId: Flow<String?> = tokenStore.currentUserId
     val isLoggedIn: Flow<Boolean> = currentUserId.map { it != null }
 
+    /** Tạo tài khoản và gửi mã xác minh. Chưa có session nào cho tới [verifyEmail]. */
     suspend fun register(email: String, password: String, username: String?): Result<Unit> =
         runCatching {
-            authApi.register(RegisterRequest(email, password, username))
-            // Backend không tự đăng nhập khi đăng ký -- nên đăng nhập bằng đúng chứng danh đó.
-            establishSession { authApi.login(LoginRequest(email, password)) }
+            authApi.register(RegisterRequest(email, password, username)).throwIfUnsuccessful()
         }
+
+    /** Xác minh email bằng mã đã gửi, rồi đăng nhập luôn. */
+    suspend fun verifyEmail(email: String, password: String, code: String): Result<Unit> =
+        runCatching {
+            establishSession { authApi.verifyEmail(VerifyEmailRequest(email, password, code)) }
+        }
+
+    suspend fun resendVerification(email: String): Result<Unit> = runCatching {
+        authApi.resendVerification(ResendVerificationRequest(email)).throwIfUnsuccessful()
+    }
 
     suspend fun login(email: String, password: String): Result<Unit> = runCatching {
         establishSession { authApi.login(LoginRequest(email, password)) }

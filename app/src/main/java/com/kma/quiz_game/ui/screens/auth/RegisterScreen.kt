@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,12 +29,22 @@ import com.kma.quiz_game.ui.components.PasswordField
 import com.kma.quiz_game.ui.theme.Rose500
 
 @Composable
-fun RegisterScreen(onNavigateToLogin: () -> Unit) {
+fun RegisterScreen(
+    onNavigateToLogin: () -> Unit,
+    onVerifyEmail: (email: String, password: String) -> Unit,
+) {
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val viewModel: RegisterViewModel = viewModel(
         factory = viewModelFactory { initializer { RegisterViewModel(app.authRepository) } },
     )
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.isRegistered) {
+        if (uiState.isRegistered) {
+            onVerifyEmail(uiState.email.trim(), uiState.password)
+            viewModel.onVerificationOpened()
+        }
+    }
 
     Column(
         modifier = Modifier

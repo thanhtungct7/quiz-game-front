@@ -18,20 +18,11 @@ import com.kma.quiz_game.data.push.PushRoute
  * ngắn ngủi "chưa đọc DataStore", khác với "đã đăng xuất", nên một session đã lưu không bị nháy ra
  * thành màn hình Đăng nhập ở lần khởi động lạnh.
  *
- * [resetToken] là token từ một link `quizgame://reset-password?token=...`. Nó giữ graph auth mở
- * trong lúc session đang bị dẹp (MainActivity đăng xuất khi gặp một link như thế), nên màn hình
- * đặt lại không bao giờ nháy qua trên đường vào phòng chờ.
- *
  * [pushRoute] là nơi một push notification được bấm muốn đi tới. Chỉ graph chính mới đi theo được
  * nó, nên một người học đã đăng xuất thì giữ nó lại chờ và rơi vào đó khi họ đăng nhập.
- *
- * [AuthNavHost] được gọi từ đúng một chỗ, và đó là cố ý: hai chỗ gọi sẽ là hai composable với
- * Compose, và di chuyển qua lại giữa chúng sẽ dựng lại nav graph và làm mất state của nó.
  */
 @Composable
 fun RootNavHost(
-    resetToken: String? = null,
-    onResetTokenConsumed: () -> Unit = {},
     pushRoute: PushRoute? = null,
     onPushRouteConsumed: () -> Unit = {},
 ) {
@@ -39,9 +30,8 @@ fun RootNavHost(
     val isLoggedIn by app.authRepository.isLoggedIn.collectAsState(initial = null)
 
     when {
-        isLoggedIn == null && resetToken == null -> SplashScreen()
-        isLoggedIn == false || resetToken != null ->
-            AuthNavHost(resetToken = resetToken, onResetTokenConsumed = onResetTokenConsumed)
+        isLoggedIn == null -> SplashScreen()
+        isLoggedIn == false -> AuthNavHost()
         else -> DuoNavHost(pushRoute = pushRoute, onPushRouteConsumed = onPushRouteConsumed)
     }
 }

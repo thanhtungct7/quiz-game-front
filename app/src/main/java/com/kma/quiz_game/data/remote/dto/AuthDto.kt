@@ -38,7 +38,20 @@ data class ForgotPasswordRequest(
     val email: String,
 )
 
-/** [token] là token dùng một lần lấy từ link `quizgame://reset-password?token=...` gửi qua email. */
+@Serializable
+data class ResendVerificationRequest(
+    val email: String,
+)
+
+/** Cần cả mật khẩu lẫn [code]: chỉ người đã đăng ký mới biết mật khẩu, chỉ chủ hộp thư mới có mã. */
+@Serializable
+data class VerifyEmailRequest(
+    val email: String,
+    val password: String,
+    val code: String,
+)
+
+/** [code] là mã 6 số dùng một lần gửi qua email. */
 @Serializable
 data class ResetPasswordRequest(
     val email: String,

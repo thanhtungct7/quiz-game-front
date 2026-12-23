@@ -13,8 +13,8 @@ Mục tiêu là giữ người học quay lại mỗi ngày bằng chuỗi ngày
 
 ## Tính năng (Features)
 
-- **Tài khoản**: đăng ký/đăng nhập email, đăng nhập Google, quên mật khẩu (link trong email
-  mở thẳng màn hình đặt lại qua deep link `quizgame://reset-password`), sửa hồ sơ và ảnh đại diện.
+- **Tài khoản**: đăng ký (xác minh email bằng mã 6 số)/đăng nhập email, đăng nhập Google, quên mật khẩu (nhập mã 6 số
+  gửi qua email), sửa hồ sơ và ảnh đại diện.
 - **Lộ trình học**: bản đồ bài học dạng đường đi, 60 chặng TOEIC từ 250 đến 990 điểm xen kẽ các
   chặng từ vựng *4000 Essential English Words* (chọn hình, định nghĩa, ví dụ). Dạng câu hỏi:
   điền từ, ghép câu, đúng/sai, tìm lỗi sai, đọc hiểu.

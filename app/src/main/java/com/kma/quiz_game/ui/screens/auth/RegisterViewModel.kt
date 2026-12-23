@@ -14,6 +14,7 @@ data class RegisterUiState(
     val password: String = "",
     val username: String = "",
     val isSubmitting: Boolean = false,
+    val isRegistered: Boolean = false,
     val errorMessage: String? = null,
 ) {
     /** Phản chiếu các ràng buộc của RegisterRequest ở backend: mật khẩu 8-128 ký tự, username tuỳ
@@ -39,6 +40,11 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
         _uiState.value = _uiState.value.copy(username = value, errorMessage = null)
     }
 
+    /** Đã chuyển sang màn nhập mã; Back về đây thì form lại dùng được bình thường. */
+    fun onVerificationOpened() {
+        _uiState.value = _uiState.value.copy(isRegistered = false)
+    }
+
     fun register() {
         val state = _uiState.value
         if (!state.canSubmit) return
@@ -54,7 +60,7 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
                 username = state.username.trim().ifBlank { null },
             )
             result.onSuccess {
-                _uiState.value = _uiState.value.copy(isSubmitting = false)
+                _uiState.value = _uiState.value.copy(isSubmitting = false, isRegistered = true)
             }.onFailure { e ->
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,

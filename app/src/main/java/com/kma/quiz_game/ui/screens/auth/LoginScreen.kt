@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import com.kma.quiz_game.ui.theme.Rose500
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
+    onVerifyEmail: (email: String, password: String) -> Unit,
     /** Thông điệp mang sang từ một màn hình khác trong luồng auth, ví dụ một lần đặt lại đã xong. */
     notice: String? = null,
 ) {
@@ -64,6 +66,13 @@ fun LoginScreen(
         factory = viewModelFactory { initializer { LoginViewModel(app.authRepository) } },
     )
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.needsVerification) {
+        if (uiState.needsVerification) {
+            onVerifyEmail(uiState.email.trim(), uiState.password)
+            viewModel.onVerificationOpened()
+        }
+    }
 
     val googleSignInClient = remember {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)

@@ -8,11 +8,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
     val isSubmitting: Boolean = false,
+    /** Mật khẩu đúng nhưng email chưa xác minh: phải nhập mã trước. */
+    val needsVerification: Boolean = false,
     val errorMessage: String? = null,
 ) {
     val canSubmit: Boolean
@@ -39,6 +42,10 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
         _uiState.value = _uiState.value.copy(password = value, errorMessage = null)
     }
 
+    fun onVerificationOpened() {
+        _uiState.value = _uiState.value.copy(needsVerification = false)
+    }
+
     fun login() {
         val state = _uiState.value
         if (!state.canSubmit) return
@@ -52,10 +59,14 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
             result.onSuccess {
                 _uiState.value = _uiState.value.copy(isSubmitting = false)
             }.onFailure { e ->
-                _uiState.value = _uiState.value.copy(
-                    isSubmitting = false,
-                    errorMessage = e.toUserMessage(LOGIN_ERRORS),
-                )
+                _uiState.value = if (e is HttpException && e.code() == 403) {
+                    _uiState.value.copy(isSubmitting = false, needsVerification = true)
+                } else {
+                    _uiState.value.copy(
+                        isSubmitting = false,
+                        errorMessage = e.toUserMessage(LOGIN_ERRORS),
+                    )
+                }
             }
         }
     }
