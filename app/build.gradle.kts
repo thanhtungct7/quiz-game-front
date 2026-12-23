@@ -1,3 +1,5 @@
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -59,6 +61,23 @@ val keystoreProperties = Properties().apply {
 fun keystoreProperty(name: String, fallback: String = ""): String =
     (keystoreProperties.getProperty(name) ?: System.getenv(name) ?: fallback).trim()
 
+// SHA-256 của chứng chỉ ký, đọc thẳng từ keystore khi không điền tay `releaseSignatureSha256`:
+// quên bước chép tay đó thì chốt chống repackage tắt mà không ai hay.
+val releaseSignatureSha256: String = keystoreProperty("releaseSignatureSha256").ifEmpty {
+    val path = keystoreProperty("storeFile")
+    if (path.isEmpty()) {
+        logger.warn("Chưa có keystore.properties: bản release không được ký và không kiểm tra chữ ký.")
+        ""
+    } else {
+        val certificate = KeyStore
+            .getInstance(rootProject.file(path), keystoreProperty("storePassword").toCharArray())
+            .getCertificate(keystoreProperty("keyAlias"))
+            ?: error("Không có alias '${keystoreProperty("keyAlias")}' trong $path")
+        MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+            .joinToString("") { "%02X".format(it) }
+    }
+}
+
 // Host và SPKI pin của backend. Ghim *intermediate* Let's Encrypt YE1, với ISRG Root X2 làm
 // pin dự phòng -- chứ không ghim leaf: leaf của ngrok/Let's Encrypt xoay vòng sau 60-90 ngày,
 // ghim nó là tự khoá app ra khỏi backend của chính mình. Vẫn chặn được Burp/mitmproxy, vì CA
@@ -102,10 +121,11 @@ android {
         // URL HTTPS công khai của đường hầm ngrok trỏ về backend dev, để máy thật vào được mà
         // không cần dùng chung Wi-Fi với máy host. Cũng phải có trong ALLOWED_HOSTS ở
         // duo-game-back/.env, không thì server trả về 400 "Invalid host header". Vì là HTTPS nên
-        // không cần khai báo trong res/xml/network_security_config.xml -- file đó chỉ mở rộng cho
+        // không cần khai báo trong src/debug/res/xml/network_security_config.xml -- file đó chỉ mở rộng cho
         // HTTP cleartext, thứ mà nhánh dự phòng qua LAN bên dưới vẫn cần.
         //
-        // Dự phòng khi offline, lúc chỗ demo không có internet: đổi chỗ hai dòng này. Khi đó IP
+        // Dự phòng khi offline, lúc chỗ demo không có internet: đổi chỗ hai dòng này và
+        // dùng bản debug (bản release chặn hẳn HTTP). Khi đó IP
         // LAN phải có trong network_security_config.xml VÀ cả trong ALLOWED_HOSTS.
         // buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.8:8000/api/v1/\"")
         buildConfigField(
@@ -137,7 +157,7 @@ android {
         buildConfigField(
             "String",
             "RELEASE_SIGNATURE_SHA256",
-            "\"${keystoreProperty("releaseSignatureSha256")}\"",
+            "\"$releaseSignatureSha256\"",
         )
 
         // Certificate pinning (MASVS-NETWORK). Danh sách rỗng = không ghim, xem NetworkModule.
