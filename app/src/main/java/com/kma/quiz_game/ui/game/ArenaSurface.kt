@@ -8,7 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -51,16 +55,31 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
     )
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isActive = remember(lifecycleOwner) { AtomicBoolean(false) }
+    val initialDelayDone = remember(lifecycleOwner, bridge) { AtomicBoolean(false) }
+
+    fun attachIfReady(manager: androidx.fragment.app.FragmentManager) {
+        if (!isActive.get() || manager.isStateSaved || manager.findFragmentByTag(tag) != null) return
+        ArenaFragment.pending = bridge
+        manager.commitNow { add(containerId, ArenaFragment(), tag) }
+        ArenaFragment.pending = null
+    }
+
+    // Trì hoãn attach() tới sau khi hiệu ứng fade-in 160ms hoàn tất để vào trận không khựng
+    // bởi việc khởi tạo OpenGL context ngay giữa lúc màn hình đang hiện ra.
+    LaunchedEffect(activity, containerId, lifecycleOwner, bridge) {
+        withFrameNanos { }
+        delay(200)
+        initialDelayDone.set(true)
+        attachIfReady(activity.supportFragmentManager)
+    }
+
     DisposableEffect(activity, containerId, lifecycleOwner, bridge) {
         val manager = activity.supportFragmentManager
+        isActive.set(true)
 
         fun attach() {
-            if (manager.isStateSaved || manager.findFragmentByTag(tag) != null) return
-            ArenaFragment.pending = bridge
-            // Dùng `commitNow` chứ không `commit`: cái container vừa mới được thêm vào cây, và một
-            // transaction được post đi có thể về sau khi composable đã rời khỏi nó rồi.
-            manager.commitNow { add(containerId, ArenaFragment(), tag) }
-            ArenaFragment.pending = null
+            if (initialDelayDone.get()) attachIfReady(manager)
         }
 
         fun detach() {
@@ -69,36 +88,23 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
             manager.commitNow(allowStateLoss = true) { remove(existing) }
         }
 
-        /**
-         * Gắn với vòng đời của màn hình chứ không chỉ với lúc bị dispose, và đó là một bản sửa
-         * lỗi, không phải một sự tinh chỉnh.
-         *
-         * libGDX tạm nghỉ bằng cách xếp một event lên luồng GL rồi chờ nó; nếu bốn giây không ai
-         * trả lời thì nó cho là đã deadlock và gọi `Process.killProcess` -- app đơn giản là biến
-         * mất. `GLSurfaceView` tắt cái luồng đó ngay khi view của nó rời khỏi window, nên bỏ
-         * fragment này đi *sau* khi Compose đã tách cái container ra nghĩa là câu trả lời không bao
-         * giờ tới được. Compose tách view ra trước khi nó chạy `onDispose`, nên trước đây điều
-         * hướng ra khỏi một trận đấu là một cú tung đồng xu xem tiến trình có sống sót hay không.
-         *
-         * ON_PAUSE bắn ra lúc hiệu ứng chuyển ra bắt đầu, khi cái mặt vẽ còn đang gắn, mà đó đúng
-         * là khoảnh khắc libGDX còn tự tạm nghỉ đúng cách được. Cái chốt canh giữ chuyện này chỉ
-         * cho việc điều hướng: khi cả activity đang tạm nghỉ, fragment tự tạm nghỉ với view vẫn
-         * còn tại chỗ, và commit một transaction trong lúc dispatch đó sẽ throw.
-         */
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> attach()
-                Lifecycle.Event.ON_PAUSE ->
+                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> {
+                    isActive.set(true)
+                    attach()
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    isActive.set(false)
                     if (activity.lifecycle.currentState == Lifecycle.State.RESUMED) detach()
+                }
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        // Một màn hình chỉ mới STARTED -- đang giữa hiệu ứng chuyển vào -- thì vẫn có đấu trường
-        // của nó ngay bây giờ chứ không muộn một phần ba giây.
-        attach()
 
         onDispose {
+            isActive.set(false)
             lifecycleOwner.lifecycle.removeObserver(observer)
             ArenaFragment.pending = null
             detach()

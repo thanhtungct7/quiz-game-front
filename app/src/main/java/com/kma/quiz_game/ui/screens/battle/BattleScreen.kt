@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,7 +98,6 @@ fun BattleScreen(
     )
     val state by viewModel.uiState.collectAsState()
     val session = state.session
-    val now = rememberHudClock()
 
     // Một lần rung cho mỗi câu trả lời được chấm, bắn ra cho cả màn hình chứ không từ từng card
     // option: việc chấm làm card đúng thành CORRECT *và* card vừa bấm thành WRONG, nên một cú rung
@@ -137,15 +138,26 @@ fun BattleScreen(
                 session = session,
                 onExit = { viewModel.setExitDialogVisible(true) },
             )
-            MonsterHeader(session = session)
 
-            // Cái sân khấu. Không gì được vẽ chồng lên nó ngoài lời cảnh báo về cái giá của lần
-            // niệm phép đó.
-            Box(modifier = Modifier.height(stageHeight).fillMaxWidth()) {
+            // Sân khấu gọn hơn (~24% màn hình), đặt thanh máu Slime gọn ngay mép trên trong sân
+            // để tiết kiệm tối đa diện tích cho câu hỏi và đáp án.
+            Box(
+                modifier = Modifier
+                    .height(stageHeight)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(BattleTheme.Night)
+                    .border(1.dp, BattleTheme.Edge, RoundedCornerShape(18.dp)),
+            ) {
                 ArenaSurface(bridge = viewModel.arena, modifier = Modifier.fillMaxSize())
+                MonsterOverlayBar(
+                    session = session,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
                 SwingWarning(
                     session = session,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
                 )
             }
 
@@ -177,13 +189,9 @@ fun BattleScreen(
                     }
                 }
 
-                BattleSkillDock(
-                    slots = state.loadout,
-                    mana = session.mana,
-                    // Một skill không còn gắn với một câu hỏi nữa: dựng một lá khiên trong lúc đọc
-                    // phần giải thích vừa rồi đúng là lúc nó xứng với số mana đó.
-                    canCast = session.isFighting,
-                    usedCodes = state.rechargingCodes(session.serverNowMs(now)),
+                LiveBattleSkillDock(
+                    state = state,
+                    session = session,
                     onCast = viewModel::castSkill,
                 )
             }
@@ -199,23 +207,38 @@ fun BattleScreen(
 }
 
 /**
- * Một cái đồng hồ thô cho HUD.
- *
- * Mười lần mỗi giây, không phải mỗi frame một lần: ở phía này, những thứ duy nhất dịch chuyển theo
- * thời gian là một cái nút skill bị xám đi và một dòng gợi ý về thời gian khoá, mà compose lại cái
- * lưới option ở 60 Hz để dựng hoạt ảnh cho chúng thì chỉ là phí. Thứ duy nhất thực sự buộc phải
- * mượt -- thanh lấy đà -- thì được đấu trường vẽ trên luồng GL, hoàn toàn ngoài cái đồng hồ này.
+ * Cô lập đồng hồ HUD 10Hz xuống duy nhất thanh skill, và chỉ cập nhật state khi tập `usedCodes`
+ * thực sự thay đổi -- giúp câu hỏi, đáp án và cả thanh skill đạt 0 recomposition/giây khi rảnh.
  */
 @Composable
-private fun rememberHudClock(): Long {
-    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
+private fun LiveBattleSkillDock(
+    state: BattleUiState,
+    session: BattleSession,
+    onCast: (com.kma.quiz_game.data.remote.dto.LoadoutSlotDto) -> Unit,
+) {
+    val usedCodesState = remember {
+        androidx.compose.runtime.mutableStateOf(
+            state.rechargingCodes(session.serverNowMs(android.os.SystemClock.elapsedRealtime())),
+        )
+    }
+    LaunchedEffect(state.skillReadyAt, session.serverOffsetMs, session.isFighting) {
         while (true) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val next = state.rechargingCodes(session.serverNowMs(now))
+            if (next != usedCodesState.value) {
+                usedCodesState.value = next
+            }
+            if (next.isEmpty()) break
             delay(HUD_TICK_MS)
-            now = android.os.SystemClock.elapsedRealtime()
         }
     }
-    return now
+    BattleSkillDock(
+        slots = state.loadout,
+        mana = session.mana,
+        canCast = session.isFighting,
+        usedCodes = usedCodesState.value,
+        onCast = onCast,
+    )
 }
 
 @Composable
@@ -233,21 +256,34 @@ private fun TopBar(session: BattleSession, onExit: () -> Unit) {
             color = BattleTheme.Parchment,
             modifier = Modifier.weight(1f),
         )
-        // Không phải một bộ đếm tiến độ: bộ câu hỏi sẽ quay lại từ đầu, nên con số này nói bao
-        // nhiêu phần lesson đang được đem ra chơi chứ không nói người chơi đã đi qua nó tới đâu.
+        // Giữ nguyên ngữ nghĩa pool câu hỏi lặp vòng theo máu quái (không phải tiến độ 1/10)
         Text(
-            text = poolLabel(session),
-            style = MaterialTheme.typography.bodyMedium,
-            color = BattleTheme.ParchmentFaint,
-            modifier = Modifier.padding(end = 12.dp),
+            text = "Bộ ${poolLabel(session)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = BattleTheme.ParchmentDim,
+            modifier = Modifier
+                .padding(end = 12.dp)
+                .clip(BattleTheme.TileShape)
+                .background(BattleTheme.StoneSunken)
+                .border(1.dp, BattleTheme.Edge, BattleTheme.TileShape)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }
 
+/** Thanh máu quái gọn đặt chồng mép trên sân đấu (nền tối bán trong suốt) cho đỡ tốn chỗ. */
 @Composable
-private fun MonsterHeader(session: BattleSession) {
+private fun MonsterOverlayBar(session: BattleSession, modifier: Modifier = Modifier) {
     val monster = session.monster ?: return
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(BattleTheme.Night.copy(alpha = 0.72f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,20 +291,20 @@ private fun MonsterHeader(session: BattleSession) {
         ) {
             Text(
                 text = if (monster.isBoss) "${monster.name} · Trùm" else monster.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = if (monster.isBoss) BattleTheme.Ember else BattleTheme.Gold,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = "${session.monsterHp}/${session.monsterMaxHp}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = BattleTheme.ParchmentDim,
+                style = MaterialTheme.typography.labelMedium,
+                color = BattleTheme.Parchment,
             )
         }
-        Spacer(Modifier.height(6.dp))
         BattleHpBar(
             fraction = session.monsterHpFraction,
             color = BattleTheme.Blood,
+            height = 9.dp,
             impactDelayMillis = IMPACT_DELAY_MS,
         )
     }
@@ -277,66 +313,81 @@ private fun MonsterHeader(session: BattleSession) {
 /** Lần lấy đà đang đầy lên trên đầu monster sẽ gây giá gì khi nó giáng xuống. */
 @Composable
 private fun SwingWarning(session: BattleSession, modifier: Modifier = Modifier) {
-    val text = BattleRepository.swingText(session)
-    if (text.isEmpty() || !session.isFighting) return
+    val raw = BattleRepository.swingText(session)
+    if (raw.isEmpty() || !session.isFighting) return
+    val text = raw.replace(Regex("^Đòn tới ăn (\\d+)$"), "Quái sắp đánh: -$1 HP")
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.labelMedium,
         color = if (session.enragedNext) BattleTheme.Blood else BattleTheme.Ember,
         fontWeight = FontWeight.Bold,
         modifier = modifier
             .clip(BattleTheme.TileShape)
-            .background(BattleTheme.Night.copy(alpha = 0.82f))
+            .background(BattleTheme.Night.copy(alpha = 0.86f))
             .border(1.dp, BattleTheme.Edge, BattleTheme.TileShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
 
+/** Máu & Mana người chơi đặt song song trên 1 hàng gọn để nhường tối đa chỗ cho câu hỏi. */
 @Composable
 private fun PlayerBar(session: BattleSession) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (session.combo >= 2) {
             Text(
-                text = "Máu ${session.hp}/${session.maxHp}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = BattleTheme.Parchment,
-            )
-            if (session.combo >= 2) {
-                Text(
-                    text = "Chuỗi x${session.combo}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BattleTheme.Gold,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Text(
-                text = "Mana ${session.mana}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = BattleTheme.Mana,
+                text = "🔥 Combo x${session.combo}",
+                style = MaterialTheme.typography.labelMedium,
+                color = BattleTheme.Gold,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
             )
         }
-        Spacer(Modifier.height(6.dp))
-        BattleHpBar(fraction = session.hpFraction, impactDelayMillis = IMPACT_DELAY_MS)
-        Spacer(Modifier.height(4.dp))
-        BattleManaBar(mana = session.mana)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "Máu ${session.hp}/${session.maxHp}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BattleTheme.Parchment,
+                )
+                BattleHpBar(
+                    fraction = session.hpFraction,
+                    height = 9.dp,
+                    impactDelayMillis = IMPACT_DELAY_MS,
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "Mana ${session.mana}/100",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BattleTheme.Mana,
+                )
+                BattleManaBar(mana = session.mana, height = 9.dp)
+            }
+        }
     }
 }
 
 @Composable
 private fun StatusBanners(session: BattleSession) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        // Đáng nói thẳng ra: từ đây trở đi các câu trả lời không còn làm lesson nhích lên nữa, mà
-        // một người chơi không được nói cho biết sẽ đọc lần lặp lại đó thành một lỗi.
+    Column(Modifier.padding(horizontal = 14.dp)) {
         if (session.poolPass > 0) {
             Text(
-                text = "Đã hết câu trong bài — câu lặp lại không tính vào tiến độ nữa.",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "Vòng lặp câu hỏi (không cộng thêm tiến độ bài)",
+                style = MaterialTheme.typography.labelSmall,
                 color = BattleTheme.ParchmentDim,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .clip(BattleTheme.TileShape)
+                    .background(BattleTheme.StoneSunken)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 textAlign = TextAlign.Center,
             )
         }
@@ -475,9 +526,14 @@ private fun QuestionBody(
                 onCheck = onCheck,
                 enabled = enabled,
             )
-        } else if (question.type == ChallengeTypeDto.ASSIST) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                options.forEach { option ->
+        } else if (question.type == ChallengeTypeDto.ASSIST ||
+            options.size == 3 ||
+            options.any { it.text.length > 16 && it.imageSrc == null }
+        ) {
+            // Bỏ staggerEnter ở màn Battle tốc độ cao để đáp án luôn hiện tức thì, không nhấp nháy.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                options.forEachIndexed { index, option ->
+                    val letter = ('A' + index).toString()
                     BattleOptionCard(
                         text = option.text,
                         state = optionState(option.id, session),
@@ -485,6 +541,8 @@ private fun QuestionBody(
                         enabled = enabled,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                        animationKey = "${session.questionToken}:${option.id}",
+                        choiceLabel = if (option.imageSrc == null) letter else null,
                     )
                 }
             }
@@ -495,7 +553,7 @@ private fun QuestionBody(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.heightIn(max = 400.dp),
             ) {
-                items(options) { option ->
+                itemsIndexed(options, key = { _, option -> "${session.questionToken}:${option.id}" }) { _, option ->
                     BattleOptionCard(
                         text = option.text,
                         state = optionState(option.id, session),
@@ -503,6 +561,7 @@ private fun QuestionBody(
                         enabled = enabled,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                        animationKey = "${session.questionToken}:${option.id}",
                     )
                 }
             }
@@ -582,6 +641,22 @@ private fun AnswerReveal(session: BattleSession) {
                 color = BattleTheme.ParchmentDim,
             )
         }
+
+        // Báo rõ đang chờ server đẩy câu tiếp (tránh cảm giác đứng hình khi trả lời sai).
+        Spacer(Modifier.height(4.dp))
+        LinearProgressIndicator(
+            color = if (blow != null) BattleTheme.Venom else BattleTheme.Blood,
+            trackColor = BattleTheme.Edge.copy(alpha = 0.35f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(RoundedCornerShape(50)),
+        )
+        Text(
+            text = "Đang chuyển sang câu tiếp theo…",
+            style = MaterialTheme.typography.labelSmall,
+            color = BattleTheme.ParchmentDim,
+        )
     }
 }
 
@@ -618,8 +693,8 @@ private fun poolLabel(session: BattleSession): String = when {
     else -> "${session.questionsInPool} câu"
 }
 
-/** Cái sân khấu lấy một phần ba màn hình; panel câu hỏi được phần còn lại. */
-private const val STAGE_FRACTION = 1f / 3f
+/** Sân khấu gọn ~24% chiều cao màn hình để ưu tiên không gian cho câu hỏi và đáp án. */
+private const val STAGE_FRACTION = 0.24f
 private const val HUD_TICK_MS = 100L
 /** Khớp với thời gian lao tới của đấu trường, nên một cái thanh vơi đi đúng lúc cú đánh giáng xuống. */
 private const val IMPACT_DELAY_MS = 180
