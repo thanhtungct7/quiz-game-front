@@ -1,25 +1,46 @@
 package com.kma.quiz_game.ui.screens.learn
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +52,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.ui.AppViewModelFactory
@@ -41,10 +71,14 @@ import com.kma.quiz_game.ui.components.LessonNodeStatus
 import com.kma.quiz_game.ui.components.LessonPath
 import com.kma.quiz_game.ui.components.PracticeDialog
 import com.kma.quiz_game.ui.components.UserProgressBar
-import com.kma.quiz_game.ui.components.game.QuestBanner
-import com.kma.quiz_game.ui.screens.benchmark.BenchmarkExam
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
+import com.kma.quiz_game.ui.screens.benchmark.BenchmarkExam
+import com.kma.quiz_game.ui.theme.ShapeFull
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LearnScreen(
     onLessonClick: (String) -> Unit,
@@ -62,6 +96,7 @@ fun LearnScreen(
     val quests by viewModel.quests.collectAsState()
     val reviewSummary by viewModel.reviewSummary.collectAsState()
     var practiceLessonId by remember { mutableStateOf<String?>(null) }
+    var showReviewSheet by remember { mutableStateOf(false) }
 
     // Chạy lại khi màn hình vào lại composition trên đường về từ một lesson, làm mới các dấu
     // hoàn thành/đang học. Bản thân lộ trình thì phục vụ từ cache và kiểm tra lại bằng một ETag.
@@ -110,33 +145,36 @@ fun LearnScreen(
                     )
                 }
             }
-            item(key = "quests") {
-                QuestBanner(
-                    day = quests,
-                    onOpen = onOpenQuests,
+            item(key = "quick_dock") {
+                val claimable = quests?.claimableCount ?: 0
+                val questsDone = quests?.quests?.count { it.completed } ?: 0
+                val questsTotal = quests?.quests?.size ?: 0
+                val dueCount = reviewSummary?.dueCount ?: 0
+                val openRemediations = reviewSummary?.openRemediations ?: 0
+                QuickDockRow(
+                    questSubtitle = if (questsTotal > 0) "$questsDone/$questsTotal xong" else "Hằng ngày",
+                    questBadge = claimable,
+                    reviewSubtitle = when {
+                        openRemediations > 0 -> "$openRemediations cần sửa"
+                        dueCount > 0 -> "$dueCount đến hạn"
+                        else -> "Sổ & Ngữ pháp"
+                    },
+                    reviewBadge = dueCount + openRemediations,
+                    onOpenQuests = onOpenQuests,
+                    onOpenReviewSheet = { showReviewSheet = true },
+                    onOpenConversation = onOpenConversation,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            item(key = "review") {
-                ReviewBanner(
-                    dueCount = reviewSummary?.dueCount ?: 0,
-                    activeCount = reviewSummary?.activeCount ?: 0,
-                    openRemediations = reviewSummary?.openRemediations ?: 0,
-                    onReview = onOpenReview,
-                    onNotebook = onOpenNotebook,
-                    onGrammar = onOpenGrammar,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            item(key = "conversation") {
-                ConversationBanner(
-                    onOpen = onOpenConversation,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            items(uiState.units) { unit ->
+            items(uiState.units, key = { it.id }) { unit ->
+                val completedCount = unit.lessons.count { it.status == LessonNodeStatus.COMPLETE }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    UnitBanner(title = unit.title, description = unit.description)
+                    UnitBanner(
+                        title = unit.title,
+                        description = unit.description,
+                        completed = completedCount,
+                        total = unit.lessons.size,
+                    )
                     LessonPath(
                         lessons = unit.lessons,
                         onLessonClick = { lessonId ->
@@ -152,9 +190,12 @@ fun LearnScreen(
                         // Chừa chỗ cho tooltip "BẮT ĐẦU", thứ ngồi phía trên nút đầu tiên.
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 32.dp),
+                            .padding(top = 16.dp),
                     )
-                    HorizontalDivider(modifier = Modifier.padding(top = 24.dp))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                        modifier = Modifier.padding(top = 28.dp, start = 24.dp, end = 24.dp),
+                    )
                 }
             }
         }
@@ -175,6 +216,53 @@ fun LearnScreen(
                 onLessonClick(lessonId)
             },
         )
+    }
+
+    if (showReviewSheet) {
+        val dueCount = reviewSummary?.dueCount ?: 0
+        val activeCount = reviewSummary?.activeCount ?: 0
+        val openRemediations = reviewSummary?.openRemediations ?: 0
+        ModalBottomSheet(onDismissRequest = { showReviewSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = if (dueCount > 0) "Ôn tập hôm nay ($dueCount câu)" else "Ôn tập & Sổ lỗi sai",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = when {
+                        openRemediations > 0 ->
+                            "Có $openRemediations bài đang chờ sửa lỗi — bấm vào bài màu cam trên lộ trình."
+                        dueCount > 0 -> "Từ, ngữ pháp đã học và câu từng sai đã đến lúc ôn lại."
+                        activeCount > 0 -> "$activeCount câu sai đang ôn. Hôm nay không có câu đến hạn."
+                        else -> "Học xong bài nào, từ và ngữ pháp của bài đó sẽ quay lại đây để ôn."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (dueCount > 0) {
+                    DuoButton(
+                        text = "Ôn ngay ($dueCount câu)",
+                        onClick = { showReviewSheet = false; onOpenReview() },
+                    )
+                }
+                DuoButton(
+                    text = "Sổ lỗi sai",
+                    variant = DuoButtonVariant.Outline,
+                    onClick = { showReviewSheet = false; onOpenNotebook() },
+                )
+                DuoButton(
+                    text = "Ngữ pháp của tôi",
+                    variant = DuoButtonVariant.Outline,
+                    onClick = { showReviewSheet = false; onOpenGrammar() },
+                )
+            }
+        }
     }
 }
 
@@ -214,95 +302,141 @@ private fun BenchmarkBanner(capLevel: Int, onStart: () -> Unit, modifier: Modifi
 }
 
 /**
- * Đường vào phần ôn tập: số từ, ngữ pháp và câu từng sai đến hạn hôm nay, và Sổ lỗi sai. Nổi bật khi có câu cần
- * ôn; khi không có thì chỉ còn là một lối nhỏ vào sổ.
+ * Hàng lối tắt 3 ô gọn (Quick-Dock) thay cho 3 banner lớn để UnitBanner và nút bài học hiện tại
+ * xuất hiện ngay trong khung hình đầu tiên mà không cần cuộn.
  */
 @Composable
-private fun ReviewBanner(
-    dueCount: Int,
-    activeCount: Int,
-    openRemediations: Int,
-    onReview: () -> Unit,
-    onNotebook: () -> Unit,
-    onGrammar: () -> Unit,
+private fun QuickDockRow(
+    questSubtitle: String,
+    questBadge: Int,
+    reviewSubtitle: String,
+    reviewBadge: Int,
+    onOpenQuests: () -> Unit,
+    onOpenReviewSheet: () -> Unit,
+    onOpenConversation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    val ext = MaterialTheme.extendedColors
+    Row(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (dueCount > 0) {
-                MaterialTheme.colorScheme.tertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            },
-        ),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Filled.Psychology, contentDescription = null, modifier = Modifier.size(32.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (dueCount > 0) "Ôn tập hôm nay ($dueCount câu)" else "Ôn tập & Sổ lỗi sai",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = when {
-                            openRemediations > 0 ->
-                                "Có $openRemediations bài đang chờ sửa lỗi — bấm vào bài màu cam trên lộ trình."
-                            dueCount > 0 -> "Từ, ngữ pháp đã học và câu từng sai đã đến lúc ôn lại."
-                            activeCount > 0 -> "$activeCount câu sai đang ôn. Hôm nay không có câu đến hạn."
-                            else -> "Học xong bài nào, từ và ngữ pháp của bài đó sẽ quay lại đây để ôn."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (dueCount > 0) {
-                    DuoButton(text = "Ôn ngay", onClick = onReview, modifier = Modifier.weight(1f))
-                }
-                DuoButton(
-                    text = "Sổ lỗi sai",
-                    onClick = onNotebook,
-                    variant = DuoButtonVariant.Outline,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            DuoButton(
-                text = "Ngữ pháp của tôi",
-                onClick = onGrammar,
-                variant = DuoButtonVariant.Outline,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        QuickDockTile(
+            icon = Icons.Rounded.Flag,
+            title = "Nhiệm vụ",
+            subtitle = questSubtitle,
+            tint = ext.warning,
+            container = ext.warningContainer,
+            badgeCount = questBadge,
+            onClick = onOpenQuests,
+            modifier = Modifier.weight(1f),
+        )
+        QuickDockTile(
+            icon = Icons.Rounded.Psychology,
+            title = "Ôn tập",
+            subtitle = reviewSubtitle,
+            tint = ext.premium,
+            container = ext.premiumContainer,
+            badgeCount = reviewBadge,
+            onClick = onOpenReviewSheet,
+            modifier = Modifier.weight(1f),
+        )
+        QuickDockTile(
+            icon = Icons.Rounded.Forum,
+            title = "Nói AI",
+            subtitle = "Thực hành",
+            tint = ext.info,
+            container = ext.infoContainer,
+            badgeCount = 0,
+            onClick = onOpenConversation,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
-/** Đường vào phần luyện hội thoại với AI: tiếng Anh thường ngày, rời khỏi lộ trình lesson. */
 @Composable
-private fun ConversationBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        onClick = onOpen,
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+private fun QuickDockTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    tint: Color,
+    container: Color,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = interactionSource,
+        shape = ShapeXl,
+        color = if (pressed) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (pressed) 1.5.dp else 1.dp,
+            color = if (pressed) tint.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
         ),
+        modifier = modifier.pressScale(pressed, targetScale = 0.94f),
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(Icons.Filled.Forum, contentDescription = null, modifier = Modifier.size(36.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Luyện hội thoại với AI", style = MaterialTheme.typography.titleMedium)
+        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.extendedColors.error)
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        text = if (badgeCount > 9) "9+" else "$badgeCount",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(container),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
                 Text(
-                    text = "Gọi đồ, hỏi đường, phỏng vấn... nói tiếng Anh và nhận nhận xét.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }
 }
@@ -325,21 +459,113 @@ private fun EmptyPath(message: String?, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun UnitBanner(title: String, description: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.primary,
-        shape = MaterialTheme.shapes.medium,
+private fun UnitBanner(
+    title: String,
+    description: String,
+    completed: Int,
+    total: Int,
+) {
+    val ext = MaterialTheme.extendedColors
+    val fraction = if (total > 0) (completed.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = tween(durationMillis = 360),
+        label = "unitProgress",
+    )
+    val shadowDepth = 4.dp
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(bottom = shadowDepth),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(text = title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
-            Text(
-                text = unitSubtitle(title, description),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowDepth)
+                .clip(ShapeXl)
+                .background(ext.successShadow),
+        )
+        Surface(
+            color = Color.Transparent,
+            shape = ShapeXl,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShapeXl)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFF4CC100), Color(0xFF3FA000)),
+                    ),
+                ),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Họa tiết hình học mờ nhẹ tạo chiều sâu, giảm cảm giác mảng xanh phẳng chói.
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.10f),
+                        radius = size.height * 0.85f,
+                        center = Offset(size.width * 0.94f, size.height * 0.15f),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.07f),
+                        radius = size.height * 0.55f,
+                        center = Offset(size.width * 0.80f, size.height * 1.05f),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.06f),
+                        radius = size.height * 0.30f,
+                        center = Offset(size.width * 0.10f, size.height * 0.95f),
+                    )
+                }
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (total > 0) {
+                            Text(
+                                text = "$completed/$total bài",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .clip(ShapeFull)
+                                    .background(Color.Black.copy(alpha = 0.20f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = unitSubtitle(title, description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.92f),
+                    )
+                    if (total > 0) {
+                        Spacer(Modifier.height(2.dp))
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            color = Color.White,
+                            trackColor = Color.Black.copy(alpha = 0.20f),
+                            strokeCap = StrokeCap.Round,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(ShapeFull),
+                        )
+                    }
+                }
+            }
         }
     }
 }
