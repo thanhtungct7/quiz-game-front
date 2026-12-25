@@ -1,35 +1,45 @@
 package com.kma.quiz_game.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral200
-import com.kma.quiz_game.ui.theme.Neutral300
-import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Quiz_gameTheme
-import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.ShapeXl
-import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * [REMOVED] là một option mà một skill đã gạt khỏi bàn, và chỉ với riêng người chơi này.
@@ -39,14 +49,49 @@ import com.kma.quiz_game.ui.theme.Sky500
  */
 enum class ChallengeOptionState { NONE, SELECTED, CORRECT, WRONG, REMOVED }
 
-private data class OptionColors(val border: Color, val background: Color, val content: Color)
+private data class OptionColors(
+    val border: Color,
+    val shadow: Color,
+    val background: Color,
+    val content: Color,
+)
 
-private fun colorsFor(state: ChallengeOptionState): OptionColors = when (state) {
-    ChallengeOptionState.NONE -> OptionColors(Neutral200, Color.White, Neutral700)
-    ChallengeOptionState.SELECTED -> OptionColors(Sky500, Sky500.copy(alpha = 0.1f), Sky500)
-    ChallengeOptionState.CORRECT -> OptionColors(Green500, Green500.copy(alpha = 0.1f), Green500)
-    ChallengeOptionState.WRONG -> OptionColors(Rose500, Rose500.copy(alpha = 0.1f), Rose500)
-    ChallengeOptionState.REMOVED -> OptionColors(Neutral200, Neutral050, Neutral300)
+@Composable
+private fun colorsFor(state: ChallengeOptionState): OptionColors {
+    val scheme = MaterialTheme.colorScheme
+    val ext = MaterialTheme.extendedColors
+    return when (state) {
+        ChallengeOptionState.NONE -> OptionColors(
+            border = scheme.outline,
+            shadow = scheme.outline,
+            background = scheme.surface,
+            content = scheme.onSurface,
+        )
+        ChallengeOptionState.SELECTED -> OptionColors(
+            border = ext.info,
+            shadow = ext.infoShadow,
+            background = ext.infoContainer,
+            content = ext.onInfoContainer,
+        )
+        ChallengeOptionState.CORRECT -> OptionColors(
+            border = ext.success,
+            shadow = ext.successShadow,
+            background = ext.successContainer,
+            content = ext.onSuccessContainer,
+        )
+        ChallengeOptionState.WRONG -> OptionColors(
+            border = ext.error,
+            shadow = ext.errorShadow,
+            background = ext.errorContainer,
+            content = ext.onErrorContainer,
+        )
+        ChallengeOptionState.REMOVED -> OptionColors(
+            border = ext.lockedBorder,
+            shadow = ext.lockedBorder,
+            background = ext.locked,
+            content = ext.lockedContent,
+        )
+    }
 }
 
 /**
@@ -64,51 +109,130 @@ fun ChallengeOptionCard(
     enabled: Boolean = true,
     imagePath: String? = null,
     onPlayAudio: (() -> Unit)? = null,
+    animationKey: Any? = text,
 ) {
-    val colors = colorsFor(state)
+    val targetColors = colorsFor(state)
+    val borderColor by animateColorAsState(
+        targetValue = targetColors.border,
+        animationSpec = tween(MotionDuration.FEEDBACK_COLOR_MS),
+        label = "optBorder",
+    )
+    val backgroundColor by animateColorAsState(
+        targetValue = targetColors.background,
+        animationSpec = tween(MotionDuration.FEEDBACK_COLOR_MS),
+        label = "optBg",
+    )
+    val shadowColor = targetColors.shadow
+    val contentColor = targetColors.content
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     val graded = state == ChallengeOptionState.CORRECT || state == ChallengeOptionState.WRONG
+    val shadowDepth = 3.dp
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ShapeXl)
-            .background(colors.background)
-            .border(width = 2.dp, color = colors.border, shape = ShapeXl)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .padding(if (imagePath != null) 8.dp else 16.dp),
-        contentAlignment = Alignment.Center,
+            .pressScale(pressed && enabled, targetScale = 0.975f)
+            .bounceOnTrigger(trigger = state == ChallengeOptionState.CORRECT, resetKey = animationKey)
+            .shakeOnTrigger(trigger = state == ChallengeOptionState.WRONG, resetKey = animationKey)
+            .padding(bottom = shadowDepth),
     ) {
-        val label: @Composable () -> Unit = {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.content,
-                textDecoration = if (state == ChallengeOptionState.REMOVED) TextDecoration.LineThrough else null,
-            )
-        }
-        when {
-            imagePath != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                OptionImage(
-                    path = imagePath,
-                    contentDescription = if (graded) text else null,
-                    modifier = Modifier.clip(ShapeXl),
-                    fallback = label,
+        // Viền bóng 3D mảnh ở cạnh đáy
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowDepth)
+                .clip(ShapeXl)
+                .background(shadowColor),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(y = if (pressed && enabled) 2.dp else 0.dp)
+                .clip(ShapeXl)
+                .background(backgroundColor)
+                .border(width = 2.dp, color = borderColor, shape = ShapeXl)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick,
                 )
-                if (graded) label()
+                .alpha(if (state == ChallengeOptionState.REMOVED) 0.55f else 1f)
+                .padding(if (imagePath != null) 8.dp else 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val statusIcon: @Composable () -> Unit = {
+                AnimatedVisibility(
+                    visible = graded,
+                    enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                    exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+                ) {
+                    val icon = if (state == ChallengeOptionState.CORRECT) {
+                        Icons.Rounded.CheckCircle
+                    } else {
+                        Icons.Rounded.Cancel
+                    }
+                    val iconTint = if (state == ChallengeOptionState.CORRECT) {
+                        MaterialTheme.extendedColors.success
+                    } else {
+                        MaterialTheme.extendedColors.error
+                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = if (state == ChallengeOptionState.CORRECT) "Đúng" else "Sai",
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-            onPlayAudio != null -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(modifier = Modifier.weight(1f, fill = false)) { label() }
-                SpeakerButton(onClick = onPlayAudio, tint = colors.content)
+            val label: @Composable () -> Unit = {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor,
+                    textDecoration = if (state == ChallengeOptionState.REMOVED) TextDecoration.LineThrough else null,
+                )
             }
-            else -> label()
+            when {
+                imagePath != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    OptionImage(
+                        path = imagePath,
+                        contentDescription = if (graded) text else null,
+                        modifier = Modifier.clip(ShapeXl),
+                        fallback = label,
+                    )
+                    if (graded) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 4.dp),
+                        ) {
+                            label()
+                            statusIcon()
+                        }
+                    }
+                }
+                onPlayAudio != null -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { label() }
+                    SpeakerButton(onClick = onPlayAudio, tint = contentColor)
+                    statusIcon()
+                }
+                else -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        label()
+                    }
+                    statusIcon()
+                }
+            }
         }
     }
 }
