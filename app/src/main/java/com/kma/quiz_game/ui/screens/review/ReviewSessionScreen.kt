@@ -1,6 +1,17 @@
 package com.kma.quiz_game.ui.screens.review
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import com.kma.quiz_game.ui.components.MotionDuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -98,59 +109,79 @@ private fun SessionScreen(practice: Practice?, onExit: () -> Unit, onOpenNoteboo
                     progress = state.index.toFloat() / state.items.size,
                     onClose = onExit,
                 )
-                val bodyModifier = Modifier.weight(1f).padding(16.dp)
-                val typing = item.typing
-                val spoken = item.spoken
-                if (typing != null) {
-                    TypedWordBody(
-                        question = item.challenge.question,
-                        hint = typing,
-                        typed = state.draft.typed,
-                        feedback = state.feedback,
-                        enabled = !state.isSubmitting,
-                        onType = viewModel::type,
-                        onDone = viewModel::check,
-                        modifier = bodyModifier,
-                    )
-                } else {
-                    ReviewQuestionBody(
-                        question = item.challenge,
-                        draft = state.draft,
-                        feedback = state.feedback,
-                        enabled = !state.isSubmitting,
-                        onSelect = viewModel::select,
-                        onPlace = viewModel::place,
-                        onRemove = viewModel::remove,
-                        modifier = bodyModifier,
-                        prompt = spoken?.let { word ->
-                            {
-                                key(state.index) {
-                                    ListenPrompt(
-                                        word = word,
-                                        writtenQuestion = item.challenge.question,
-                                        answered = state.feedback != null,
-                                    )
+                AnimatedContent(
+                    targetState = state.index,
+                    transitionSpec = {
+                        (slideInHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS)) { it / 6 } +
+                            fadeIn(tween(MotionDuration.QUESTION_TRANSITION_MS))) togetherWith
+                            (slideOutHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)) { -it / 8 } +
+                                fadeOut(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)))
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "reviewQuestionTransition",
+                ) { targetIndex ->
+                    val currentItem = state.items.getOrNull(targetIndex) ?: item
+                    val bodyModifier = Modifier.fillMaxSize().padding(16.dp)
+                    val typing = currentItem.typing
+                    val spoken = currentItem.spoken
+                    if (typing != null) {
+                        TypedWordBody(
+                            question = currentItem.challenge.question,
+                            hint = typing,
+                            typed = state.draft.typed,
+                            feedback = state.feedback,
+                            enabled = !state.isSubmitting,
+                            onType = viewModel::type,
+                            onDone = viewModel::check,
+                            modifier = bodyModifier,
+                        )
+                    } else {
+                        ReviewQuestionBody(
+                            question = currentItem.challenge,
+                            draft = state.draft,
+                            feedback = state.feedback,
+                            enabled = !state.isSubmitting,
+                            onSelect = viewModel::select,
+                            onPlace = viewModel::place,
+                            onRemove = viewModel::remove,
+                            modifier = bodyModifier,
+                            prompt = spoken?.let { word ->
+                                {
+                                    key(targetIndex) {
+                                        ListenPrompt(
+                                            word = word,
+                                            writtenQuestion = currentItem.challenge.question,
+                                            answered = state.feedback != null,
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
                 val feedback = state.feedback
-                if (feedback != null) {
-                    FeedbackPanel(
-                        question = item.challenge,
-                        feedback = feedback.copy(
-                            explanation = listOfNotNull(
-                                // Luyện đúng khi chưa tới hạn không dời lịch, nên chỉ báo lúc sai.
-                                scheduleNote(item.kind, feedback.correct, state.lastBox, state.lastMastered)
-                                    .takeUnless { practice != null && feedback.correct },
-                                feedback.explanation,
-                            ).joinToString("\n\n"),
-                        ),
-                        continueLabel = if (state.index + 1 >= state.items.size) "Xem kết quả" else "Tiếp tục",
-                        onContinue = viewModel::next,
-                    )
-                } else {
+                AnimatedVisibility(
+                    visible = feedback != null,
+                    enter = slideInVertically(tween(200)) { it / 2 } + fadeIn(tween(180)),
+                    exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(140)),
+                ) {
+                    if (feedback != null) {
+                        FeedbackPanel(
+                            question = item.challenge,
+                            feedback = feedback.copy(
+                                explanation = listOfNotNull(
+                                    // Luyện đúng khi chưa tới hạn không dời lịch, nên chỉ báo lúc sai.
+                                    scheduleNote(item.kind, feedback.correct, state.lastBox, state.lastMastered)
+                                        .takeUnless { practice != null && feedback.correct },
+                                    feedback.explanation,
+                                ).joinToString("\n\n"),
+                            ),
+                            continueLabel = if (state.index + 1 >= state.items.size) "Xem kết quả" else "Tiếp tục",
+                            onContinue = viewModel::next,
+                        )
+                    }
+                }
+                if (feedback == null) {
                     CheckBar(
                         errorMessage = state.errorMessage,
                         isSubmitting = state.isSubmitting,

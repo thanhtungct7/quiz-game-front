@@ -1,6 +1,17 @@
 package com.kma.quiz_game.ui.screens.review
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import com.kma.quiz_game.ui.components.MotionDuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,43 +93,62 @@ fun RemediationScreen(
                     progress = if (state.total == 0) 0f else state.fixed.toFloat() / state.total,
                     onClose = onExit,
                 )
-                val bodyModifier = Modifier.weight(1f).padding(16.dp)
-                if (item.typing != null) {
-                    TypedWordBody(
-                        question = question.question,
-                        hint = item.typing,
-                        typed = state.draft.typed,
-                        feedback = state.feedback,
-                        enabled = !state.isSubmitting,
-                        onType = viewModel::type,
-                        onDone = viewModel::check,
-                        modifier = bodyModifier,
-                    )
-                } else {
-                    ReviewQuestionBody(
-                        question = question,
-                        draft = state.draft,
-                        feedback = state.feedback,
-                        enabled = !state.isSubmitting,
-                        onSelect = viewModel::select,
-                        onPlace = viewModel::place,
-                        onRemove = viewModel::remove,
-                        modifier = bodyModifier,
-                    )
+                AnimatedContent(
+                    targetState = "${item.challenge.id}:${state.fixed}",
+                    transitionSpec = {
+                        (slideInHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS)) { it / 6 } +
+                            fadeIn(tween(MotionDuration.QUESTION_TRANSITION_MS))) togetherWith
+                            (slideOutHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)) { -it / 8 } +
+                                fadeOut(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)))
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "remediationQuestionTransition",
+                ) {
+                    val bodyModifier = Modifier.fillMaxSize().padding(16.dp)
+                    if (item.typing != null) {
+                        TypedWordBody(
+                            question = question.question,
+                            hint = item.typing,
+                            typed = state.draft.typed,
+                            feedback = state.feedback,
+                            enabled = !state.isSubmitting,
+                            onType = viewModel::type,
+                            onDone = viewModel::check,
+                            modifier = bodyModifier,
+                        )
+                    } else {
+                        ReviewQuestionBody(
+                            question = question,
+                            draft = state.draft,
+                            feedback = state.feedback,
+                            enabled = !state.isSubmitting,
+                            onSelect = viewModel::select,
+                            onPlace = viewModel::place,
+                            onRemove = viewModel::remove,
+                            modifier = bodyModifier,
+                        )
+                    }
                 }
                 val feedback = state.feedback
-                if (feedback != null) {
-                    FeedbackPanel(
-                        question = question,
-                        feedback = feedback,
-                        continueLabel = when {
-                            state.remaining == 0 -> "Hoàn thành"
-                            feedback.correct -> "Tiếp tục"
-                            else -> "Đã hiểu, thử lại sau"
-                        },
-                        onContinue = viewModel::next,
-                    )
-                } else {
+                AnimatedVisibility(
+                    visible = feedback != null,
+                    enter = slideInVertically(tween(200)) { it / 2 } + fadeIn(tween(180)),
+                    exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(140)),
+                ) {
+                    if (feedback != null) {
+                        FeedbackPanel(
+                            question = question,
+                            feedback = feedback,
+                            continueLabel = when {
+                                state.remaining == 0 -> "Hoàn thành"
+                                feedback.correct -> "Tiếp tục"
+                                else -> "Đã hiểu, thử lại sau"
+                            },
+                            onContinue = viewModel::next,
+                        )
+                    }
+                }
+                if (feedback == null) {
                     CheckBar(
                         errorMessage = state.errorMessage,
                         isSubmitting = state.isSubmitting,

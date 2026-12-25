@@ -51,6 +51,7 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.OptionImage
 import com.kma.quiz_game.ui.components.SpeakerButton
 import com.kma.quiz_game.ui.components.rememberOptionAudioPlayer
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
@@ -154,7 +155,11 @@ private fun TipsPage(tips: List<GrammarTipDto>) {
         GuideCard {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = if (tips.size > 1) Modifier.clickable { expanded = !expanded } else Modifier,
+                modifier = if (tips.size > 1) {
+                    Modifier.tactileClickable(targetScale = 0.98f) { expanded = !expanded }
+                } else {
+                    Modifier
+                },
             ) {
                 Text(
                     tip.title,

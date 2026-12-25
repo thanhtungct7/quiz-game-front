@@ -1,6 +1,8 @@
 package com.kma.quiz_game.ui.screens.review
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,10 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,10 +46,9 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
 import com.kma.quiz_game.ui.components.game.ProgressTrack
 import com.kma.quiz_game.ui.screens.guide.TipBody
-import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Orange400
+import com.kma.quiz_game.ui.theme.ShapeFull
 import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Từng điểm ngữ pháp đã học đang vững tới đâu, điểm yếu lên đầu, và nút luyện riêng điểm đó.
@@ -69,20 +73,41 @@ fun GrammarStatsScreen(onBack: () -> Unit, onPractice: (GrammarPointDto) -> Unit
                 CircularProgressIndicator()
             }
 
-            points.isEmpty() -> Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            points.isEmpty() -> {
+                val ext = MaterialTheme.extendedColors
                 val error = result.exceptionOrNull()
-                Text(
-                    text = error?.toUserMessage()
-                        ?: "Qua bài ngữ pháp đầu tiên, điểm ngữ pháp của bài đó sẽ hiện ở đây.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral500,
-                    textAlign = TextAlign.Center,
-                )
-                if (error != null) DuoButton(text = "Thử lại", onClick = { loaded = null; attempt++ })
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .background(ext.infoContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                            contentDescription = null,
+                            tint = ext.info,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                    Text(
+                        text = if (error != null) "Không tải được dữ liệu" else "Chưa có điểm ngữ pháp nào",
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = error?.toUserMessage()
+                            ?: "Qua bài ngữ pháp đầu tiên, thống kê và mẹo ôn tập của bài đó sẽ hiện ở đây.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (error != null) DuoButton(text = "Thử lại", onClick = { loaded = null; attempt++ })
+                }
             }
 
             else -> LazyColumn(
@@ -99,35 +124,51 @@ fun GrammarStatsScreen(onBack: () -> Unit, onPractice: (GrammarPointDto) -> Unit
 
 @Composable
 private fun GrammarPointCard(point: GrammarPointDto, onPractice: () -> Unit) {
+    val ext = MaterialTheme.extendedColors
     var showTip by rememberSaveable(point.reviewKey) { mutableStateOf(false) }
+    val color = if (point.weak) ext.warning else ext.success
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShapeXl)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), ShapeXl)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 point.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            Text(point.cefrLevel, style = MaterialTheme.typography.labelLarge, color = Neutral500)
+            Text(
+                point.cefrLevel,
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.info,
+                modifier = Modifier
+                    .clip(ShapeFull)
+                    .background(ext.infoContainer)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
         }
-        val color = if (point.weak) Orange400 else Green500
         if (point.recentTotal > 0) {
             ProgressTrack(fraction = point.recentCorrect.toFloat() / point.recentTotal, color = color)
         }
-        Text(grammarStanding(point), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            grammarStanding(point),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         val tip = point.tip
         if (tip != null) {
             TextButton(onClick = { showTip = !showTip }, contentPadding = PaddingValues(0.dp)) {
                 Text(if (showTip) "Ẩn mẹo" else "Xem lại mẹo")
             }
-            if (showTip) TipBody(tip)
+            AnimatedVisibility(visible = showTip) {
+                TipBody(tip)
+            }
         }
         DuoButton(
             text = "Luyện điểm này",

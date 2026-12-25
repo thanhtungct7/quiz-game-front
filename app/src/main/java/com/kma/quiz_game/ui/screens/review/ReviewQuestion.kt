@@ -20,6 +20,7 @@ import com.kma.quiz_game.data.remote.dto.ChallengeDto
 import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
 import com.kma.quiz_game.data.remote.dto.ReviewAnswerRequest
 import com.kma.quiz_game.ui.components.ChallengeOptionCard
+import com.kma.quiz_game.ui.theme.extendedColors
 import com.kma.quiz_game.ui.components.ChallengeOptionState
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
@@ -128,7 +129,7 @@ fun ReviewQuestionBody(
                 } else {
                     Text(text = question.question, style = MaterialTheme.typography.headlineSmall)
                 }
-                question.options.forEach { option ->
+                question.options.forEachIndexed { index, option ->
                     ChallengeOptionCard(
                         text = option.text,
                         state = optionState(option.id, draft.selectedOptionId, feedback),
@@ -136,6 +137,7 @@ fun ReviewQuestionBody(
                         enabled = interactive,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                        animationKey = "${question.id}:${option.id}",
                     )
                 }
             }
@@ -155,11 +157,14 @@ fun FeedbackPanel(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (feedback.correct) Green500 else Rose500
+    val ext = MaterialTheme.extendedColors
+    val containerColor = if (feedback.correct) ext.successContainer else ext.errorContainer
+    val contentColor = if (feedback.correct) ext.onSuccessContainer else ext.onErrorContainer
+    val accentColor = if (feedback.correct) ext.success else ext.error
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = 0.12f))
+            .background(containerColor)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -167,7 +172,7 @@ fun FeedbackPanel(
             text = if (feedback.correct) "Chính xác!" else "Chưa đúng",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = color,
+            color = accentColor,
         )
         if (!feedback.correct) {
             correctAnswerText(question, feedback)?.let { answer ->
@@ -175,11 +180,12 @@ fun FeedbackPanel(
                     text = "Đáp án đúng: $answer",
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
+                    color = contentColor,
                 )
             }
         }
         feedback.explanation?.takeIf { it.isNotBlank() }?.let { explanation ->
-            Text(text = explanation, style = MaterialTheme.typography.bodyMedium)
+            Text(text = explanation, style = MaterialTheme.typography.bodyMedium, color = contentColor)
         }
         Spacer(Modifier.height(4.dp))
         DuoButton(
