@@ -5,32 +5,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
 
 // Các vai container và surfaceContainer được ghi rõ ra, và đó là cố ý: để mặc cho giá trị mặc định
 // của Material thì chúng ra màu hoa oải hương, mà đó đúng là thứ thanh dưới và banner benchmark đã hiện.
 private val DarkColorScheme = darkColorScheme(
     primary = Green500,
     onPrimary = SurfaceLight,
-    primaryContainer = Green900,
+    primaryContainer = Color(0xFF1A3224),
     onPrimaryContainer = Green100,
     secondary = Sky500,
     onSecondary = SurfaceLight,
-    secondaryContainer = Sky900,
+    secondaryContainer = Color(0xFF142F3E),
     onSecondaryContainer = Sky100,
     tertiary = Indigo500,
     error = Rose500,
-    background = Neutral800,
+    background = NightBg,
     onBackground = Neutral100,
-    surface = Neutral700,
+    surface = NightSurface,
     onSurface = Neutral100,
-    surfaceVariant = Neutral600,
-    onSurfaceVariant = Neutral200,
-    surfaceContainerLowest = Neutral800,
-    surfaceContainerLow = Neutral800,
-    surfaceContainer = Neutral700,
-    surfaceContainerHigh = Neutral700,
-    surfaceContainerHighest = Neutral600,
-    outline = Neutral500,
+    surfaceVariant = NightSurfaceHigh,
+    onSurfaceVariant = Neutral400,
+    surfaceContainerLowest = NightBg,
+    surfaceContainerLow = NightBg,
+    surfaceContainer = NightSurface,
+    surfaceContainerHigh = NightSurfaceHigh,
+    surfaceContainerHighest = NightSurfaceHighest,
+    outline = NightBorder,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -58,17 +61,25 @@ private val LightColorScheme = lightColorScheme(
     outline = Neutral200,
 )
 
+val MaterialTheme.extendedColors: ExtendedColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalExtendedColors.current
+
 @Composable
 fun Quiz_gameTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

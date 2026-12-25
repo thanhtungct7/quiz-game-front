@@ -7,6 +7,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +66,7 @@ import com.kma.quiz_game.data.remote.dto.DailyQuestsDto
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonSize
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.components.game.PixelTile
 import com.kma.quiz_game.ui.components.game.ProgressTrack
 import com.kma.quiz_game.ui.components.game.RewardCelebrationDialog
@@ -88,24 +93,11 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { viewModel.load() }
 
-    // Tích đồng hồ đếm ngược, và tải bộ nhiệm vụ của ngày kế tiếp ngay khi bộ này hết hạn.
-    var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(state.day?.resetsAt) {
-        val resetsAt = state.day?.resetsAt ?: return@LaunchedEffect
-        while (true) {
-            now = Instant.now()
-            if (hasExpired(resetsAt, now)) {
-                viewModel.load()
-                break
-            }
-            delay(1_000)
-        }
-    }
-
     Column(modifier = Modifier.fillMaxSize()) {
         QuestTopBar(
             onBack = onBack,
-            subtitle = state.day?.let { "Làm mới sau ${countdown(it.resetsAt, now)}" },
+            resetsAt = state.day?.resetsAt,
+            onExpired = viewModel::load,
         )
 
         val day = state.day
@@ -195,25 +187,46 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun QuestTopBar(onBack: () -> Unit, subtitle: String?) {
+private fun QuestTopBar(onBack: () -> Unit, resetsAt: String?, onExpired: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
+        val haptic = LocalHapticFeedback.current
+        IconButton(onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onBack()
+        }) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = "Nhiệm vụ ngày", style = MaterialTheme.typography.titleLarge)
-            subtitle?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (resetsAt != null) {
+                QuestCountdownSubtitle(resetsAt = resetsAt, onExpired = onExpired)
             }
         }
     }
+}
+
+/** Cô lập đồng hồ đếm ngược 1s thành composable lá để không recompose cả LazyColumn mỗi giây. */
+@Composable
+private fun QuestCountdownSubtitle(resetsAt: String, onExpired: () -> Unit) {
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(resetsAt) {
+        while (true) {
+            now = Instant.now()
+            if (hasExpired(resetsAt, now)) {
+                onExpired()
+                break
+            }
+            delay(1_000)
+        }
+    }
+    Text(
+        text = "Làm mới sau ${countdown(resetsAt, now)}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Điểm hoạt động của hôm nay, và ba cái hòm nằm trên đường tới mức cực đại. */
@@ -265,24 +278,38 @@ private fun ChestTile(
     modifier: Modifier = Modifier,
 ) {
     val state = chest.state()
-    val bob by rememberInfiniteTransition(label = "chest").animateFloat(
-        initialValue = 1f,
-        targetValue = if (state == ChestState.READY) 1.12f else 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 600), RepeatMode.Reverse),
-        label = "chest-bob",
-    )
+    // Chỉ khởi tạo rememberInfiniteTransition khi rương thực sự READY để không tốn 3 animation rỗng.
+    val bob = if (state == ChestState.READY) {
+        val animated by rememberInfiniteTransition(label = "chest").animateFloat(
+            initialValue = 1f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 600), RepeatMode.Reverse),
+            label = "chest-bob",
+        )
+        animated
+    } else {
+        1f
+    }
     val accent = when (state) {
         ChestState.READY -> Orange400
         ChestState.OPENED -> Green500
         ChestState.LOCKED -> MaterialTheme.colorScheme.outline
     }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val enabled = state == ChestState.READY && !claiming
     Surface(
-        onClick = onOpen,
-        enabled = state == ChestState.READY && !claiming,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onOpen()
+        },
+        interactionSource = interactionSource,
+        enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         color = if (state == ChestState.READY) Orange400.copy(alpha = 0.12f) else Color.Transparent,
         border = BorderStroke(2.dp, accent),
-        modifier = modifier,
+        modifier = modifier.pressScale(pressed && enabled, targetScale = 0.93f),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),

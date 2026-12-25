@@ -5,8 +5,11 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -51,10 +54,16 @@ fun PixelTile(
     colorFilter: ColorFilter? = null,
 ) {
     val context = LocalContext.current
-    val tile = remember(context, path) { PixelTiles.load(context, path) }
+    // Đọc cache trước để ảnh đã tải hiện tức thì ở frame 0 (0ms, không chớp);
+    // chỉ giải mã trên Dispatchers.IO khi lần đầu chưa có trong cache.
+    val tile by produceState(initialValue = PixelTiles.peek(path), key1 = context, key2 = path) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) { PixelTiles.load(context, path) }
+        }
+    }
 
     Canvas(modifier = modifier.size(size)) {
-        if (tile != null) drawTile(tile, alpha, colorFilter)
+        tile?.let { drawTile(it, alpha, colorFilter) }
     }
 }
 
@@ -81,6 +90,8 @@ private fun DrawScope.drawTile(tile: ImageBitmap, alpha: Float, colorFilter: Col
 private object PixelTiles {
     private val cached = ConcurrentHashMap<String, ImageBitmap>()
     private val missing = ConcurrentHashMap.newKeySet<String>()
+
+    fun peek(path: String): ImageBitmap? = cached[path]
 
     fun load(context: Context, path: String): ImageBitmap? {
         cached[path]?.let { return it }

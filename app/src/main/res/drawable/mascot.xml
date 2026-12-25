@@ -1,27 +1,70 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="80dp"
-    android:height="80dp"
-    android:viewportWidth="80"
-    android:viewportHeight="80">
-    <!-- Simplified friendly owl mascot (original SVG's gradients are flattened to solid fills). -->
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Nền bo tròn xanh đêm có vầng sáng dịu -->
+    <path android:pathData="M24,4H72C83.05,4 92,12.95 92,24V72C92,83.05 83.05,92 72,92H24C12.95,92 4,83.05 4,72V24C4,12.95 12.95,4 24,4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="48"
+                android:centerY="50"
+                android:gradientRadius="50">
+                <item android:color="#1F4257" android:offset="0.0" />
+                <item android:color="#131F24" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Bóng mềm dưới thân Slime -->
     <path
-        android:fillColor="#58CC02"
-        android:pathData="M80,14C79.83,7.33 76.32,4 69.45,4H10.5C3.67,4 0.17,7.33 0,14V69.95C0.17,76.65 3.67,80 10.5,80H69.45C76.32,80 79.83,76.65 80,69.95Z" />
-    <!-- eyes -->
+        android:fillColor="#55000000"
+        android:pathData="M22,74a26,5.5 0,1 0,52 0a26,5.5 0,1 0,-52 0Z" />
+    <!-- Thân giọt Slime xanh dương bầu bĩnh bóng bẩy -->
+    <path android:pathData="M48,22C29,22 15,39 15,57C15,69 29,74 48,74C67,74 81,69 81,57C81,39 67,22 48,22Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="48"
+                android:startY="20"
+                android:endX="48"
+                android:endY="75">
+                <item android:color="#81D4FA" android:offset="0.0" />
+                <item android:color="#29B6F6" android:offset="0.52" />
+                <item android:color="#0288D1" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Phản sáng trong suốt ở đáy -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M15.12,45.01a10,10 0,1 1,20 0a10,10 0,1 1,-20 0Z" />
+        android:fillColor="#38B3E5FC"
+        android:pathData="M24,61C30,69 66,69 72,61C69,69 60,72 48,72C36,72 27,69 24,61Z" />
+    <!-- Highlight bóng kính -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M45.12,45.01a10,10 0,1 1,20 0a10,10 0,1 1,-20 0Z" />
+        android:fillColor="#BBFFFFFF"
+        android:pathData="M29,39C30,32 37,27 42,27C39,31 35,35 33,41Z" />
     <path
-        android:fillColor="#3D465D"
-        android:pathData="M19.12,45.01a6,6 0,1 1,12 0a6,6 0,1 1,-12 0Z" />
+        android:fillColor="#AAFFFFFF"
+        android:pathData="M25,44.5a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0Z" />
+    <!-- Hai nét mắt cười ngang đặc trưng -->
     <path
-        android:fillColor="#3D465D"
-        android:pathData="M49.12,45.01a6,6 0,1 1,12 0a6,6 0,1 1,-12 0Z" />
-    <!-- beak -->
+        android:strokeColor="#0D2538"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M29,53Q36,49.5 42,53" />
     <path
-        android:fillColor="#FF9600"
-        android:pathData="M34,54c2.5,4 9.5,4 12,0c-2,4.5 -10,4.5 -12,0Z" />
+        android:strokeColor="#0D2538"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,53Q60,49.5 67,53" />
+    <!-- Má hồng nhẹ -->
+    <path
+        android:fillColor="#77FF80AB"
+        android:pathData="M24,59a4.8,2.5 0,1 0,9.6 0a4.8,2.5 0,1 0,-9.6 0Z" />
+    <path
+        android:fillColor="#77FF80AB"
+        android:pathData="M62.4,59a4.8,2.5 0,1 0,9.6 0a4.8,2.5 0,1 0,-9.6 0Z" />
 </vector>

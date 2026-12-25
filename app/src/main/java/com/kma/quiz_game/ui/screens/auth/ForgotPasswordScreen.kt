@@ -1,12 +1,25 @@
 package com.kma.quiz_game.ui.screens.auth
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LockReset
+import androidx.compose.material3.Icon
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,15 +52,32 @@ fun ForgotPasswordScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
+    val ext = MaterialTheme.extendedColors
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Spacer(modifier = Modifier.height(64.dp))
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(ext.infoContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.LockReset,
+                contentDescription = null,
+                tint = ext.info,
+                modifier = Modifier.size(38.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
         Text(text = "Quên mật khẩu", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         if (uiState.isSent) {
             SentConfirmation(
@@ -71,13 +101,19 @@ fun ForgotPasswordScreen(
                 onValueChange = viewModel::onEmailChange,
                 label = { Text("Email") },
                 singleLine = true,
+                shape = ShapeXl,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             uiState.errorMessage?.let { message ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = message, color = Rose500, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = message,
+                    color = ext.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -85,6 +121,7 @@ fun ForgotPasswordScreen(
                 text = if (uiState.isSubmitting) "Đang gửi..." else "Gửi mã xác thực",
                 onClick = viewModel::submit,
                 enabled = uiState.canSubmit,
+                isLoading = uiState.isSubmitting,
             )
         }
 

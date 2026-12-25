@@ -5,9 +5,13 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -57,7 +61,11 @@ fun HeroPortrait(
 ) {
     val context = LocalContext.current
     val art = BattleArt.heroFor(classCode, skinCode)
-    val sheet = remember(context, art.page) { HeroSheet.load(context, art.page) }
+    val sheet by produceState(initialValue = HeroSheet.peek(art.page), key1 = context, key2 = art.page) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) { HeroSheet.load(context, art.page) }
+        }
+    }
     val idle = art.clip(HeroClip.IDLE)
     val frame = remember(art) { mutableIntStateOf(idle.start) }
 
@@ -78,21 +86,23 @@ fun HeroPortrait(
         // Đọc ở đây chứ không phải trong lúc composition: đây chính là thứ giữ vòng lặp đứng im
         // nằm trong pha vẽ. Xem comment của class.
         val index = frame.intValue
-        if (sheet == null) drawSilhouette(glow) else drawHeroFrame(sheet, index, art)
+        val loaded = sheet
+        if (loaded == null) drawSilhouette(glow) else drawHeroFrame(loaded, index, art)
     }
 }
 
 /** Vũng sáng anh ta đứng trong đó, và cái bóng anh ta đổ vào nó. */
 private fun DrawScope.drawPlinth(glow: Color) {
-    val radius = size.minDimension * 0.62f
+    val radius = size.minDimension * 0.66f
+    val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.72f)
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = 0.38f), Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.72f),
+            colors = listOf(glow.copy(alpha = 0.52f), glow.copy(alpha = 0.16f), Color.Transparent),
+            center = center,
             radius = radius,
         ),
         radius = radius,
-        center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.72f),
+        center = center,
     )
     drawOval(
         color = Color.Black.copy(alpha = 0.20f),
@@ -174,6 +184,8 @@ private object HeroSheet {
     // Mỗi skin một mục chứ không phải một trang duy nhất: một bảng xếp hạng vẽ nhiều người chơi
     // cùng lúc và họ không nhất thiết mặc cùng một thứ. Tổng cộng có bảy trang, mỗi trang vài KB.
     private val cached = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+    fun peek(page: String): ImageBitmap? = cached[page]
 
     fun load(context: Context, page: String): ImageBitmap? {
         cached[page]?.let { return it }

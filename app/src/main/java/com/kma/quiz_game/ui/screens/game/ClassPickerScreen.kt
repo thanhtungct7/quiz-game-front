@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.data.remote.dto.GameClassDto
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import androidx.compose.ui.graphics.Color
 import com.kma.quiz_game.ui.components.profile.HeroPortrait
@@ -173,7 +174,7 @@ private fun ClassCard(gameClass: GameClassDto, onClick: () -> Unit, modifier: Mo
                 color = if (gameClass.isCurrent) Green500 else MaterialTheme.colorScheme.outline,
                 shape = ShapeXl,
             )
-            .clickable(enabled = !gameClass.isCurrent, onClick = onClick)
+            .tactileClickable(enabled = !gameClass.isCurrent, targetScale = 0.95f, onClick = onClick)
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

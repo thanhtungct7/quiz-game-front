@@ -4,13 +4,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 
@@ -164,6 +164,6 @@ val BOTTOM_NAV_ITEMS = listOf(
     BottomNavItem(Destination.Learn, "Học", Icons.Filled.School, Icons.Outlined.School),
     BottomNavItem(Destination.Duo, "Đấu", Icons.Filled.SportsEsports, Icons.Outlined.SportsEsports),
     BottomNavItem(Destination.Leaderboard, "Xếp hạng", Icons.Filled.Leaderboard, Icons.Outlined.Leaderboard),
-    BottomNavItem(Destination.Shop, "Nhân vật", Icons.Filled.Storefront, Icons.Outlined.Storefront),
+    BottomNavItem(Destination.Shop, "Nhân vật", Icons.Filled.Shield, Icons.Outlined.Shield),
     BottomNavItem(Destination.Profile, "Hồ sơ", Icons.Filled.Person, Icons.Outlined.Person),
 )

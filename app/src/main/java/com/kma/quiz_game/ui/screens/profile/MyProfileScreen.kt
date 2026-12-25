@@ -49,7 +49,9 @@ import com.kma.quiz_game.data.remote.dto.ItemDto
 import com.kma.quiz_game.data.remote.dto.SelfProfileDto
 import com.kma.quiz_game.ui.AppViewModelFactory
 import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.components.game.rarityColor
 import com.kma.quiz_game.ui.components.game.rarityLabel
 import com.kma.quiz_game.ui.components.profile.AchievementBadge
@@ -160,29 +162,15 @@ fun MyProfileScreen(
         }
 
         item(key = "actions") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DuoButton(
-                    text = "Chỉnh sửa",
-                    onClick = viewModel::openEditor,
-                    fullWidth = false,
-                    modifier = Modifier.weight(1f),
-                    leadingIcon = {
-                        Icon(Icons.Filled.Edit, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                    },
-                )
-                DuoButton(
-                    text = "Đăng xuất",
-                    onClick = onLogout,
-                    variant = DuoButtonVariant.DangerOutline,
-                    fullWidth = false,
-                    modifier = Modifier.weight(1f),
-                    leadingIcon = {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                    },
-                )
-            }
+            DuoButton(
+                text = "Chỉnh sửa hồ sơ",
+                onClick = viewModel::openEditor,
+                variant = DuoButtonVariant.Outline,
+                leadingIcon = {
+                    Icon(Icons.Filled.Edit, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                },
+            )
         }
 
         // App không có màn hình cài đặt, và đây là màn hình duy nhất nói về chính người chơi. Nó
@@ -204,7 +192,19 @@ fun MyProfileScreen(
 
         uiState.errorMessage?.let { message ->
             item(key = "error") {
-                Text(text = message, color = Rose500, style = MaterialTheme.typography.bodyMedium)
+                SectionCard(title = "Kết nối máy chủ") {
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    DuoButton(
+                        text = "Thử lại",
+                        onClick = viewModel::load,
+                        variant = DuoButtonVariant.Outline,
+                    )
+                }
             }
         }
 
@@ -218,6 +218,20 @@ fun MyProfileScreen(
             ProfileTab.OVERVIEW -> overviewTab(uiState)
             ProfileTab.STATISTICS -> statisticsTab(uiState)
             ProfileTab.WARDROBE -> wardrobeTab(uiState)
+        }
+
+        // Tách Đăng xuất xuống cuối trang để tránh bấm nhầm khi thao tác ở giữa màn hình.
+        item(key = "logout") {
+            DuoButton(
+                text = "Đăng xuất",
+                onClick = onLogout,
+                variant = DuoButtonVariant.DangerOutline,
+                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                },
+            )
         }
     }
 
@@ -600,7 +614,7 @@ private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .background(
                 if (selected) Sky500 else MaterialTheme.colorScheme.surfaceContainerHighest,
             )
-            .clickable(onClickLabel = "Chọn giao diện $label", onClick = onClick)
+            .tactileClickable(targetScale = 0.92f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     )
 }

@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
 import com.kma.quiz_game.ui.components.ChallengeOptionCard
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import com.kma.quiz_game.ui.components.ChallengeOptionState
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
@@ -162,7 +163,7 @@ fun BenchmarkExamScreen(
                         QuestionBubble(question = question.question, modifier = Modifier.fillMaxWidth())
                         Spacer(modifier = Modifier.height(16.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            question.options.forEach { option ->
+                            question.options.forEachIndexed { index, option ->
                                 ChallengeOptionCard(
                                     text = option.text,
                                     state = selectionState(option.id, uiState.selectedOptionId),
@@ -170,6 +171,7 @@ fun BenchmarkExamScreen(
                                     enabled = !uiState.isSubmitting,
                                     imagePath = option.imageSrc,
                                     onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                                    animationKey = "${question.id}:${option.id}",
                                 )
                             }
                         }
@@ -187,7 +189,7 @@ fun BenchmarkExamScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(question.options) { option ->
+                            itemsIndexed(question.options, key = { _, option -> "${question.id}:${option.id}" }) { index, option ->
                                 ChallengeOptionCard(
                                     text = option.text,
                                     state = selectionState(option.id, uiState.selectedOptionId),
@@ -195,6 +197,7 @@ fun BenchmarkExamScreen(
                                     enabled = !uiState.isSubmitting,
                                     imagePath = option.imageSrc,
                                     onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                                    animationKey = "${question.id}:${option.id}",
                                 )
                             }
                         }

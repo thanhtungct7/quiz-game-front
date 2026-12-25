@@ -1,17 +1,28 @@
 package com.kma.quiz_game.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,9 +81,9 @@ private fun colorsFor(variant: DuoButtonVariant): DuoButtonColors {
         )
         DuoButtonVariant.Outline -> DuoButtonColors(
             background = scheme.surface,
-            shadow = scheme.outline,
+            shadow = scheme.outline.copy(alpha = 0.65f),
             content = scheme.onSurface,
-            border = scheme.outline,
+            border = scheme.outline.copy(alpha = 0.75f),
         )
         DuoButtonVariant.DangerOutline ->
             DuoButtonColors(scheme.surface, Rose500, Rose500, border = Rose500)
@@ -95,51 +110,110 @@ fun DuoButton(
     variant: DuoButtonVariant = DuoButtonVariant.Primary,
     size: DuoButtonSize = DuoButtonSize.Default,
     enabled: Boolean = true,
+    isLoading: Boolean = false,
     fullWidth: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val interactive = enabled && !isLoading
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
     val colors = colorsFor(variant)
     val shape: RoundedCornerShape = if (size == DuoButtonSize.Pill) ShapeFull else ShapeXl
-    val height = heightFor(size)
+    val minHeight = heightFor(size)
     val shadowDepth = 4.dp
+    val pressOffset by animateDpAsState(
+        targetValue = if (pressed && interactive) shadowDepth else 0.dp,
+        animationSpec = tween(durationMillis = if (pressed) 40 else 110),
+        label = "duoButtonOffset",
+    )
 
     val widthModifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier
+    val borderModifier = if (colors.border != null && enabled) {
+        Modifier.border(BorderStroke(1.5.dp, colors.border), shape)
+    } else {
+        Modifier
+    }
 
-    Box(modifier = modifier.then(widthModifier).height(height + shadowDepth)) {
-        // Lớp "bóng" ở dưới, phủ kín cả container; lớp mặt trên che hết trừ một dải cao
-        // shadowDepth của nó, tạo ra ảo giác về một đường viền dưới dày.
+    // Dùng IntrinsicSize.Min + heightIn(min = ...) thay vì height cứng để không cắt chữ ở
+    // Font Scale 1.3x.
+    Box(
+        modifier = modifier
+            .then(widthModifier)
+            .height(IntrinsicSize.Min)
+            .pressScale(pressed && interactive, targetScale = 0.955f)
+            .padding(bottom = shadowDepth),
+    ) {
+        // Lớp "bóng" ở dưới, lộ ra dải cao shadowDepth ở cạnh đáy.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight()
+                .matchParentSize()
+                .offset(y = shadowDepth)
                 .clip(shape)
-                .background(if (enabled) colors.shadow else MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(if (enabled) colors.shadow else MaterialTheme.colorScheme.surfaceContainerHigh),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
-                .offset(y = if (pressed && enabled) shadowDepth else 0.dp)
+                .heightIn(min = minHeight)
+                .offset(y = pressOffset)
                 .clip(shape)
                 .background(if (enabled) colors.background else MaterialTheme.colorScheme.surfaceContainerHighest)
+                .then(borderModifier)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    enabled = enabled,
-                    onClick = onClick,
-                ),
+                    enabled = interactive,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    },
+                )
+                .then(
+                    if (pressed && interactive) {
+                        Modifier.background(
+                            if (colors.border != null) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            } else {
+                                Color.White.copy(alpha = 0.22f)
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val disabledContent = MaterialTheme.colorScheme.outline
-            CompositionLocalProvider(LocalContentColor provides if (enabled) colors.content else disabledContent) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    leadingIcon?.invoke()
+            val contentColor = if (enabled) {
+                colors.content
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            }
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.5.dp,
+                            color = contentColor,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    } else if (leadingIcon != null) {
+                        leadingIcon()
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(
                         text = text.uppercase(),
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (enabled) colors.content else disabledContent,
+                        color = contentColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

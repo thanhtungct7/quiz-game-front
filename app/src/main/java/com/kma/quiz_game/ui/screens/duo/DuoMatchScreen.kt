@@ -59,6 +59,7 @@ import com.kma.quiz_game.ui.game.ArenaSurface
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.screens.battle.BattleManaBar
 import com.kma.quiz_game.ui.screens.battle.BattleOptionCard
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import com.kma.quiz_game.ui.screens.battle.BattleSkillDock
 import com.kma.quiz_game.ui.screens.battle.BattleTheme
 import kotlinx.coroutines.delay
@@ -493,6 +494,7 @@ private fun QuestionBody(
                         enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                        animationKey = "${question.id}:${option.id}",
                     )
                 }
             }
@@ -503,7 +505,7 @@ private fun QuestionBody(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.heightIn(max = 400.dp),
             ) {
-                items(question.options) { option ->
+                itemsIndexed(question.options, key = { _, option -> "${question.id}:${option.id}" }) { _, option ->
                     BattleOptionCard(
                         text = option.text,
                         state = optionState(option.id, session),
@@ -511,6 +513,7 @@ private fun QuestionBody(
                         enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
+                        animationKey = "${question.id}:${option.id}",
                     )
                 }
             }

@@ -1,13 +1,19 @@
 package com.kma.quiz_game.ui.screens.battle
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +26,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
+import com.kma.quiz_game.ui.components.MotionDuration
+import com.kma.quiz_game.ui.components.bounceOnTrigger
+import com.kma.quiz_game.ui.components.pressScale
+import com.kma.quiz_game.ui.components.shakeOnTrigger
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -60,7 +77,9 @@ import com.kma.quiz_game.ui.components.game.effectSymbol
  * một trận đấu PVE.
  */
 
-/** Còn lại bao nhiêu máu, có khung. Có hoạt ảnh để một cú đánh giáng xuống xứng đáng được xem. */
+/**
+ * Còn lại bao nhiêu máu, có khung + Ghost HP Bar (vệt sáng trễ đuổi theo khi bị đánh, kiểu game RPG).
+ */
 @Composable
 fun BattleHpBar(
     fraction: Float,
@@ -72,22 +91,35 @@ fun BattleHpBar(
     val safe = fraction.coerceIn(0f, 1f)
     val animated by animateFloatAsState(
         targetValue = safe,
-        animationSpec = tween(durationMillis = 450, delayMillis = impactDelayMillis),
+        animationSpec = tween(durationMillis = 220, delayMillis = impactDelayMillis),
         label = "battleHp",
+    )
+    // Lớp ghost trễ thêm 180ms rồi trượt mượt đuổi theo để cảm giác đòn đánh "đã mắt" hơn.
+    val ghost by animateFloatAsState(
+        targetValue = safe,
+        animationSpec = tween(durationMillis = 360, delayMillis = impactDelayMillis + 180),
+        label = "battleHpGhost",
     )
     BattleMeter(
         fraction = animated,
+        ghostFraction = ghost.coerceAtLeast(animated),
         color = color ?: BattleTheme.healthColor(safe),
         height = height,
         modifier = modifier,
     )
 }
 
-/** Mana, trên mức một trăm mà server chặn trần. Mảnh hơn thanh máu: nó là cái thanh thứ yếu. */
+/** Mana, trên mức một trăm mà server chặn trần. Dày rõ 10dp để dễ đọc ngang với thanh máu. */
 @Composable
-fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 10.dp) {
+    val safe = (mana.toFloat() / MAX_MANA).coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = safe,
+        animationSpec = tween(durationMillis = 260),
+        label = "battleMana",
+    )
     BattleMeter(
-        fraction = (mana.toFloat() / MAX_MANA).coerceIn(0f, 1f),
+        fraction = animated,
         color = BattleTheme.Mana,
         height = height,
         modifier = modifier,
@@ -95,14 +127,17 @@ fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 8.dp) {
 }
 
 /**
- * Một cái thanh: một đường rãnh lún xuống, một phần đầy có ánh sáng, một cái khung mảnh như sợi chỉ.
- *
- * Chính cái khung mới là thứ làm nên việc. Một hình chữ nhật màu phẳng trên một panel tối thì đọc
- * ra là một hình chữ nhật có màu; đúng cái hình chữ nhật đó nằm trong một hốc tối hơn thì đọc ra
- * là một cái đồng hồ đo có thứ gì trong đó.
+ * Một cái thanh: đường rãnh lún xuống, lớp ghost vàng nhạt (tuỳ chọn), phần đầy có ánh sáng, và
+ * khung mảnh tách lớp rõ.
  */
 @Composable
-private fun BattleMeter(fraction: Float, color: Color, height: Dp, modifier: Modifier = Modifier) {
+private fun BattleMeter(
+    fraction: Float,
+    color: Color,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    ghostFraction: Float = 0f,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -112,6 +147,16 @@ private fun BattleMeter(fraction: Float, color: Color, height: Dp, modifier: Mod
             .border(1.dp, BattleTheme.Edge, BattleTheme.BarShape),
         contentAlignment = Alignment.CenterStart,
     ) {
+        if (ghostFraction > fraction) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(ghostFraction)
+                    .fillMaxHeight()
+                    .padding(1.5.dp)
+                    .clip(BattleTheme.BarShape)
+                    .background(Color(0xFFFFE082).copy(alpha = 0.72f)),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction)
@@ -140,46 +185,82 @@ fun BattleOptionCard(
     enabled: Boolean = true,
     imagePath: String? = null,
     onPlayAudio: (() -> Unit)? = null,
+    animationKey: Any? = text,
+    choiceLabel: String? = null,
 ) {
-    val border = when (state) {
+    val targetBorder = when (state) {
         ChallengeOptionState.NONE -> BattleTheme.Edge
         ChallengeOptionState.SELECTED -> BattleTheme.Gold
         ChallengeOptionState.CORRECT -> BattleTheme.Venom
         ChallengeOptionState.WRONG -> BattleTheme.Blood
         ChallengeOptionState.REMOVED -> BattleTheme.Edge
     }
-    val content = when (state) {
+    val targetContent = when (state) {
         ChallengeOptionState.NONE -> BattleTheme.Parchment
         ChallengeOptionState.SELECTED -> BattleTheme.Gold
         ChallengeOptionState.CORRECT -> BattleTheme.Venom
         ChallengeOptionState.WRONG -> BattleTheme.Blood
         ChallengeOptionState.REMOVED -> BattleTheme.ParchmentFaint
     }
+    // Đổi màu tức thì khi server trả CORRECT/WRONG để cắt độ trễ cảm giác từ vàng -> xanh/đỏ.
+    val border = targetBorder
+    val content = targetContent
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     val lit = state != ChallengeOptionState.NONE && state != ChallengeOptionState.REMOVED
     val graded = state == ChallengeOptionState.CORRECT || state == ChallengeOptionState.WRONG
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(pressed && enabled, targetScale = 0.945f)
+            .bounceOnTrigger(trigger = state == ChallengeOptionState.CORRECT, resetKey = animationKey)
+            .shakeOnTrigger(trigger = state == ChallengeOptionState.WRONG, resetKey = animationKey)
             .clip(BattleTheme.TileShape)
-            .background(if (lit) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
-            .border(2.dp, border, BattleTheme.TileShape)
+            .background(if (lit || (pressed && enabled)) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
+            .border(
+                2.dp,
+                if (pressed && enabled && !lit) BattleTheme.Gold else border,
+                BattleTheme.TileShape,
+            )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
             )
             .alpha(if (state == ChallengeOptionState.REMOVED) 0.5f else 1f)
             .padding(if (imagePath != null) 6.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val statusIcon: @Composable () -> Unit = {
+            AnimatedVisibility(
+                visible = graded,
+                enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+            ) {
+                Icon(
+                    imageVector = if (state == ChallengeOptionState.CORRECT) {
+                        Icons.Rounded.CheckCircle
+                    } else {
+                        Icons.Rounded.Cancel
+                    },
+                    contentDescription = if (state == ChallengeOptionState.CORRECT) "Đúng" else "Sai",
+                    tint = content,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
         val label: @Composable () -> Unit = {
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
                 color = content,
-                textAlign = TextAlign.Center,
+                textAlign = if (choiceLabel != null) TextAlign.Start else TextAlign.Center,
                 textDecoration =
                     if (state == ChallengeOptionState.REMOVED) TextDecoration.LineThrough else null,
             )
@@ -192,7 +273,40 @@ fun BattleOptionCard(
                     modifier = Modifier.clip(BattleTheme.TileShape),
                     fallback = label,
                 )
-                if (graded) label()
+                if (graded) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        label()
+                        statusIcon()
+                    }
+                }
+            }
+            choiceLabel != null -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (lit) border.copy(alpha = 0.22f) else BattleTheme.StoneSunken)
+                        .border(1.dp, border, RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = choiceLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = content,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) { label() }
+                if (onPlayAudio != null) SpeakerButton(onClick = onPlayAudio, tint = content)
+                statusIcon()
             }
             onPlayAudio != null -> Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -200,8 +314,15 @@ fun BattleOptionCard(
             ) {
                 Box(modifier = Modifier.weight(1f, fill = false)) { label() }
                 SpeakerButton(onClick = onPlayAudio, tint = content)
+                statusIcon()
             }
-            else -> label()
+            else -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) { label() }
+                statusIcon()
+            }
         }
     }
 }
@@ -352,12 +473,12 @@ private fun BattleSkillSlot(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = if (blocked) "chỉ PvE" else if (spent) "đã dùng" else "${slot.manaCost} mana",
-            style = MaterialTheme.typography.labelSmall,
+            text = if (blocked) "chỉ PvE" else if (spent) "đã dùng" else "${slot.manaCost} Mana",
+            style = MaterialTheme.typography.labelMedium,
             color = when {
                 blocked -> BattleTheme.ParchmentFaint
                 spent -> BattleTheme.ParchmentFaint
-                starved -> BattleTheme.Blood
+                starved -> Color(0xFF7DD3FC)
                 else -> BattleTheme.Mana
             },
             fontWeight = FontWeight.Bold,
@@ -404,7 +525,13 @@ fun BattleSentenceBuilder(
     }
     val complete = placedIds.size == tiles.size && tiles.isNotEmpty()
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .bounceOnTrigger(trigger = state == ChallengeOptionState.CORRECT, resetKey = tiles, peakScale = 1.02f)
+            .shakeOnTrigger(trigger = state == ChallengeOptionState.WRONG, resetKey = tiles),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             // Các dòng kẻ, nằm sau các từ: vẽ cao đúng bằng một từ mỗi dòng, nên một từ đặt xuống
             // sẽ rơi đúng lên một dòng thay vì lơ lửng giữa hai dòng.
@@ -481,18 +608,25 @@ fun BattleSentenceBuilder(
 /** Đóng một câu đã dựng. Tối và chưa sáng cho tới khi mọi từ đã xuống. */
 @Composable
 private fun BattleCheckButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(46.dp)
+            .pressScale(pressed && enabled, targetScale = 0.97f)
             .clip(BattleTheme.TileShape)
             .background(if (enabled) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
             .border(2.dp, if (enabled) BattleTheme.Gold else BattleTheme.Edge, BattleTheme.TileShape)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -514,17 +648,24 @@ private fun BattleWordChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .height(SENTENCE_WORD_HEIGHT)
+            .pressScale(pressed && enabled, targetScale = 0.94f)
             .clip(BattleTheme.TileShape)
             .background(BattleTheme.tileBrush)
             .border(2.dp, borderColor, BattleTheme.TileShape)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
             )
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,

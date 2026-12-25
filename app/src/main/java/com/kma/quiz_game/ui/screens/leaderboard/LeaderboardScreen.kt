@@ -45,6 +45,7 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
 import com.kma.quiz_game.ui.components.UserAvatar
 import com.kma.quiz_game.ui.components.game.TierBadge
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.screens.profile.PublicProfileSheet
 import com.kma.quiz_game.ui.theme.Green500
@@ -157,7 +158,7 @@ private fun ScopeChip(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(if (selected) Sky500 else MaterialTheme.colorScheme.surfaceContainerHighest)
-            .clickable(onClick = onClick)
+            .tactileClickable(targetScale = 0.93f, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
@@ -236,7 +237,8 @@ private fun Podium(
             Column(
                 modifier = Modifier
                     .width(96.dp)
-                    .clickable { onOpenPlayer(entry) },
+                    .clip(RoundedCornerShape(12.dp))
+                    .tactileClickable(targetScale = 0.94f) { onOpenPlayer(entry) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 UserAvatar(
@@ -293,7 +295,8 @@ private fun LeaderboardRow(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(12.dp))
+            .tactileClickable(targetScale = 0.97f, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

@@ -37,6 +37,7 @@ import com.kma.quiz_game.R
 import com.kma.quiz_game.data.remote.dto.EquipmentSlot
 import com.kma.quiz_game.data.remote.dto.ItemDto
 import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.components.game.ItemIcon
 import com.kma.quiz_game.ui.components.game.RewardCard
 import com.kma.quiz_game.ui.components.game.RewardRow
@@ -198,7 +199,7 @@ private fun SkinRow(item: ItemDto, worn: Boolean, onClick: () -> Unit) {
             .clip(ShapeXl)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(width = 2.dp, color = if (worn) Green500 else color, shape = ShapeXl)
-            .clickable(onClick = onClick)
+            .tactileClickable(targetScale = 0.96f, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -254,7 +255,7 @@ private fun ItemRow(item: ItemDto, onClick: () -> Unit) {
                 color = if (item.equipped) Green500 else color,
                 shape = ShapeXl,
             )
-            .clickable(onClick = onClick)
+            .tactileClickable(targetScale = 0.96f, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

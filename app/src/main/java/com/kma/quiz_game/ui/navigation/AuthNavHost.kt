@@ -1,5 +1,10 @@
 package com.kma.quiz_game.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +44,30 @@ fun AuthNavHost() {
     NavHost(
         navController = navController,
         startDestination = Destination.Login,
+        enterTransition = {
+            slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+            ) { it / 6 } + fadeIn(tween(200, easing = FastOutSlowInEasing))
+        },
+        exitTransition = {
+            slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+            ) { it / 10 } + fadeOut(tween(160, easing = FastOutSlowInEasing))
+        },
+        popEnterTransition = {
+            slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+            ) { it / 10 } + fadeIn(tween(200, easing = FastOutSlowInEasing))
+        },
+        popExitTransition = {
+            slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+            ) { it / 6 } + fadeOut(tween(180, easing = FastOutSlowInEasing))
+        },
     ) {
         composable<Destination.Login> {
             LoginScreen(

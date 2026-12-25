@@ -1,5 +1,8 @@
 package com.kma.quiz_game.ui.screens.auth
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,9 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MarkEmailRead
+import androidx.compose.material3.Icon
+import com.kma.quiz_game.ui.components.shakeOnTrigger
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -51,6 +62,7 @@ fun VerifyEmailScreen(
         if (uiState.isLost) onLost()
     }
 
+    val ext = MaterialTheme.extendedColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -58,10 +70,24 @@ fun VerifyEmailScreen(
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Spacer(modifier = Modifier.height(48.dp))
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(ext.successContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MarkEmailRead,
+                contentDescription = null,
+                tint = ext.success,
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
         Text(text = "Xác minh email", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "Nhập mã 6 chữ số đã gửi tới ${uiState.email}. " +
                 "Không thấy thư thì hãy kiểm tra cả mục thư rác.",
@@ -76,17 +102,24 @@ fun VerifyEmailScreen(
             onValueChange = viewModel::onCodeChange,
             label = { Text("Mã xác minh (6 số)") },
             singleLine = true,
+            shape = ShapeXl,
+            isError = uiState.errorMessage != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shakeOnTrigger(
+                    trigger = uiState.errorMessage != null,
+                    resetKey = uiState.errorMessage,
+                ),
         )
 
         uiState.notice?.let { message ->
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = message, color = Green500, style = MaterialTheme.typography.bodyMedium)
+            Text(text = message, color = ext.success, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
         uiState.errorMessage?.let { message ->
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = message, color = Rose500, style = MaterialTheme.typography.bodyMedium)
+            Text(text = message, color = ext.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -94,6 +127,7 @@ fun VerifyEmailScreen(
             text = if (uiState.isSubmitting) "Đang xử lý..." else "Xác minh",
             onClick = viewModel::submit,
             enabled = uiState.canSubmit,
+            isLoading = uiState.isSubmitting,
         )
         Spacer(modifier = Modifier.height(16.dp))
         TextButton(onClick = viewModel::resend, enabled = !uiState.isSubmitting) {

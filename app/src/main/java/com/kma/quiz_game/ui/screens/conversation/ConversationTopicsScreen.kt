@@ -1,5 +1,7 @@
 package com.kma.quiz_game.ui.screens.conversation
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +29,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.data.remote.dto.ScenarioDto
 import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 
 /** Các tình huống thường ngày để luyện hội thoại trong đó, nhóm theo chủ đề. */
@@ -58,7 +64,11 @@ fun ConversationTopicsScreen(
             title = "Luyện hội thoại",
             onBack = onBack,
             actions = {
-                IconButton(onClick = onOpenHistory) {
+                val haptic = LocalHapticFeedback.current
+                IconButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenHistory()
+                }) {
                     Icon(Icons.Filled.History, contentDescription = "Lịch sử hội thoại")
                 }
             },
@@ -114,9 +124,18 @@ fun ConversationTopicsScreen(
 
 @Composable
 private fun ScenarioCard(scenario: ScenarioDto, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
     Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(pressed, targetScale = 0.97f),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

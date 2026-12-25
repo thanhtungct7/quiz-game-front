@@ -32,8 +32,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Flag
+import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -91,21 +94,37 @@ import kotlin.random.Random
  */
 @Composable
 fun QuestBanner(day: DailyQuestsDto?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val ext = MaterialTheme.extendedColors
     Card(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
+        shape = ShapeXl,
+        border = BorderStroke(1.dp, ext.warning.copy(alpha = 0.4f)),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            containerColor = ext.warningContainer,
+            contentColor = ext.onWarningContainer,
         ),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box {
-                Text(text = "🎯", fontSize = 32.sp)
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(ext.warning.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Flag,
+                        contentDescription = null,
+                        tint = ext.warning,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
                 val claimable = day?.claimableCount ?: 0
                 if (claimable > 0) {
                     Box(
@@ -113,7 +132,7 @@ fun QuestBanner(day: DailyQuestsDto?, onOpen: () -> Unit, modifier: Modifier = M
                             .align(Alignment.TopEnd)
                             .size(18.dp)
                             .clip(CircleShape)
-                            .background(Rose500),
+                            .background(ext.error),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -146,11 +148,19 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
+        val emailError = uiState.errorMessage?.takeIf {
+            it.contains("email", ignoreCase = true)
+        }
+        val generalError = uiState.errorMessage?.takeIf { it != emailError }
+
         OutlinedTextField(
             value = uiState.email,
             onValueChange = viewModel::onEmailChange,
             label = { Text("Email") },
             singleLine = true,
+            shape = ShapeXl,
+            isError = emailError != null,
+            supportingText = emailError?.let { msg -> { Text(msg) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -164,14 +174,14 @@ fun LoginScreen(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onNavigateToForgotPassword) {
-                Text("Quên mật khẩu?")
+                Text("Quên mật khẩu?", color = MaterialTheme.extendedColors.link)
             }
         }
 
-        uiState.errorMessage?.let { message ->
+        generalError?.let { message ->
             Text(
                 text = message,
-                color = Rose500,
+                color = MaterialTheme.extendedColors.error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
@@ -183,6 +193,7 @@ fun LoginScreen(
             text = if (uiState.isSubmitting) "Đang đăng nhập..." else "Đăng nhập",
             onClick = viewModel::login,
             enabled = uiState.canSubmit,
+            isLoading = uiState.isSubmitting,
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -191,6 +202,7 @@ fun LoginScreen(
             Text(
                 text = "hoặc",
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
             HorizontalDivider(modifier = Modifier.weight(1f))
@@ -201,6 +213,13 @@ fun LoginScreen(
             text = "Đăng nhập bằng Google",
             variant = DuoButtonVariant.Outline,
             enabled = !uiState.isSubmitting,
+            leadingIcon = {
+                Image(
+                    painter = painterResource(R.drawable.ic_google_g),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
             onClick = {
                 viewModel.onGoogleSignInStarted()
                 // Đăng xuất trước để màn chọn tài khoản hiện ra mỗi lần, thay vì âm thầm dùng lại
@@ -213,7 +232,7 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         TextButton(onClick = onNavigateToRegister) {
-            Text("Chưa có tài khoản? Đăng ký")
+            Text("Chưa có tài khoản? Đăng ký", color = MaterialTheme.extendedColors.link)
         }
     }
 }

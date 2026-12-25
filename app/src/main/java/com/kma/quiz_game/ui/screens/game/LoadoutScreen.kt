@@ -36,6 +36,7 @@ import com.kma.quiz_game.data.remote.dto.LOADOUT_SLOTS
 import com.kma.quiz_game.data.remote.dto.SkillNodeDto
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.components.game.effectDescription
 import com.kma.quiz_game.ui.components.game.effectSymbol
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
@@ -136,7 +137,8 @@ fun LoadoutScreen(
             DuoButton(
                 text = if (state.isDirty) "Lưu" else "Đã lưu",
                 onClick = { viewModel.save(onBack) },
-                enabled = state.isDirty && !state.isSaving,
+                enabled = state.isDirty,
+                isLoading = state.isSaving,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -162,7 +164,7 @@ private fun SlotRow(selected: List<SkillNodeDto>, onRemove: (SkillNodeDto) -> Un
                         color = if (node == null) MaterialTheme.colorScheme.outline else Indigo500,
                         shape = RoundedCornerShape(12.dp),
                     )
-                    .clickable(enabled = node != null) { node?.let(onRemove) }
+                    .tactileClickable(enabled = node != null, targetScale = 0.93f) { node?.let(onRemove) }
                     .padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -207,7 +209,7 @@ private fun OwnedSkillRow(
                 color = if (isSelected) Indigo500 else MaterialTheme.colorScheme.outline,
                 shape = ShapeXl,
             )
-            .clickable(enabled = !isBlocked, onClick = onClick)
+            .tactileClickable(enabled = !isBlocked, targetScale = 0.96f, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

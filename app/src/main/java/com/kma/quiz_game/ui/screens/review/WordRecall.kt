@@ -1,12 +1,24 @@
 package com.kma.quiz_game.ui.screens.review
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,9 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,7 +48,10 @@ import com.kma.quiz_game.data.speech.AndroidSpeechSpeaker
 import com.kma.quiz_game.data.speech.SpeakerState
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
-import com.kma.quiz_game.ui.theme.Neutral500
+import com.kma.quiz_game.ui.components.shakeOnTrigger
+import com.kma.quiz_game.ui.theme.ShapeFull
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /*
  * Hai cách hỏi khó hơn trắc nghiệm, dành cho thứ đã nhớ khá: nghe rồi chọn hình, và tự gõ.
@@ -42,9 +59,7 @@ import com.kma.quiz_game.ui.theme.Neutral500
 
 /**
  * Đề bài của câu nghe: đọc [word] một lần khi mở câu, và cái nút để nghe lại.
- *
- * Từ chỉ hiện thành chữ khi đã trả lời, khi người học xin xem (đang ở chỗ không nghe được), hoặc
- * khi máy không có giọng tiếng Anh -- lúc đó câu này trở lại là câu chọn hình bình thường.
+ * Dùng icon vector VolumeUp đồng bộ thay cho emoji loa.
  */
 @Composable
 internal fun ListenPrompt(word: String, writtenQuestion: String, answered: Boolean) {
@@ -54,34 +69,54 @@ internal fun ListenPrompt(word: String, writtenQuestion: String, answered: Boole
     LaunchedEffect(speaker) { speaker.speak(word, word) }
     val speakerState by speaker.state.collectAsStateWithLifecycle()
     var revealed by rememberSaveable { mutableStateOf(false) }
+    val ext = MaterialTheme.extendedColors
 
     val silent = speakerState == SpeakerState.UNAVAILABLE
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ShapeXl)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), ShapeXl)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = if (silent || revealed || answered) writtenQuestion else "Nghe và chọn hình đúng",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.fillMaxWidth(),
         )
         if (silent) {
             Text(
                 text = "Máy chưa có giọng đọc tiếng Anh nên từ được hiện thành chữ.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Neutral500,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             DuoButton(
-                text = "🔊 Nghe lại",
+                text = "Nghe lại",
                 onClick = { speaker.speak(word, word) },
-                variant = DuoButtonVariant.Outline,
+                variant = DuoButtonVariant.Secondary,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                },
             )
             if (!revealed && !answered) {
-                TextButton(onClick = { revealed = true }) { Text("Không nghe được? Hiện từ") }
+                TextButton(onClick = { revealed = true }) {
+                    Text("Không nghe được? Hiện từ", color = ext.info)
+                }
             }
         }
     }
 }
 
-/** Câu tự gõ: câu có chỗ trống, các gợi ý của [hint], và ô để gõ. */
+/** Câu tự gõ: câu có chỗ trống, gợi ý mẫu chữ trong pill nổi, và ô nhập bo tròn ShapeXl có rung khi sai. */
 @Composable
 internal fun TypedWordBody(
     question: String,
@@ -94,26 +129,74 @@ internal fun TypedWordBody(
     modifier: Modifier = Modifier,
 ) {
     val focus = LocalFocusManager.current
+    val ext = MaterialTheme.extendedColors
     // Bàn phím che mất lời giải thích nếu còn mở sau khi chấm.
     LaunchedEffect(feedback) { if (feedback != null) focus.clearFocus() }
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Gõ phần còn thiếu", style = MaterialTheme.typography.titleMedium, color = Neutral500)
-        Text(question, style = MaterialTheme.typography.headlineSmall)
-        hintLines(hint).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        Text(
-            text = spacedPattern(hint.pattern),
-            style = MaterialTheme.typography.titleLarge,
-            fontFamily = FontFamily.Monospace,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShapeXl)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), ShapeXl)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(ext.infoContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        tint = ext.info,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+                Text(
+                    "Gõ phần còn thiếu",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ext.info,
+                )
+            }
+            Text(question, style = MaterialTheme.typography.headlineSmall)
+            hintLines(hint).forEach {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = spacedPattern(hint.pattern),
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = ext.info,
+                modifier = Modifier
+                    .clip(ShapeFull)
+                    .background(ext.infoContainer)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
+
         OutlinedTextField(
             value = typed,
             onValueChange = { onType(it.take(MAX_TYPED_LENGTH)) },
             readOnly = feedback != null || !enabled,
             isError = feedback?.correct == false,
             singleLine = true,
+            shape = ShapeXl,
             label = { Text("Câu trả lời") },
             // Bàn phím không được viết hộ hay sửa hộ từ. `autoCorrectEnabled = false` chỉ là lời đề
             // nghị và Gboard vẫn sửa; kiểu Password thì bàn phím nào cũng tắt gợi ý. Chữ vẫn hiện
@@ -125,7 +208,12 @@ internal fun TypedWordBody(
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shakeOnTrigger(
+                    trigger = feedback?.correct == false,
+                    resetKey = question,
+                ),
         )
     }
 }

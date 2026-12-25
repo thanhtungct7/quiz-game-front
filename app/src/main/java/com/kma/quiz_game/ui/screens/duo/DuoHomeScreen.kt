@@ -1,7 +1,22 @@
 package com.kma.quiz_game.ui.screens.duo
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Backpack
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.kma.quiz_game.ui.theme.ShapeFull
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +51,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +70,8 @@ import com.kma.quiz_game.data.repository.DuoPhase
 import com.kma.quiz_game.data.repository.DuoRepository
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.pressScale
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.components.duo.DuoStatsCard
 import com.kma.quiz_game.ui.components.duo.InitialsAvatar
 import com.kma.quiz_game.ui.screens.profile.PublicProfileSheet
@@ -118,16 +138,16 @@ fun DuoHomeScreen(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
         PlayerCard(state)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         EnergyPips(state.profile?.energy)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         DuoStatsCard(state.stats)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         GameEntryRow(
             onOpenClasses = onOpenClasses,
@@ -135,7 +155,7 @@ fun DuoHomeScreen(
             onOpenLoadout = onOpenLoadout,
             onOpenInventory = onOpenInventory,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
 
         ConnectionNotice(session.connection, onRetry = viewModel::reconnect)
 
@@ -216,7 +236,11 @@ private fun ConnectionNotice(connection: ConnectionState, onRetry: () -> Unit) {
         // Socket bỏ cuộc sau các lần thử lại của nó, nên không có đoạn này thì cách duy nhất để
         // lên mạng lại là rời tab rồi quay vào.
         if (connection == ConnectionState.DISCONNECTED) {
-            TextButton(onClick = onRetry) { Text("Kết nối lại") }
+            val haptic = LocalHapticFeedback.current
+            TextButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onRetry()
+            }) { Text("Kết nối lại") }
         }
     }
 }
@@ -230,14 +254,52 @@ private fun LobbyActions(
     onOpenSettings: () -> Unit,
     onOpenHistory: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         DuoButton(text = "Tìm trận", onClick = onFindMatch, variant = DuoButtonVariant.Primary)
-        DuoButton(text = "Tạo phòng", onClick = onCreateRoom, variant = DuoButtonVariant.Secondary)
-        DuoButton(text = "Nhập mã phòng", onClick = onJoinRoom, variant = DuoButtonVariant.Outline)
-        DuoButton(text = "Lịch sử đấu", onClick = onOpenHistory, variant = DuoButtonVariant.Outline)
-
-        TextButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-            Text(text = "Thể thức: $settingsSummary", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            DuoButton(
+                text = "Tạo phòng",
+                onClick = onCreateRoom,
+                variant = DuoButtonVariant.Secondary,
+                modifier = Modifier.weight(1f),
+            )
+            DuoButton(
+                text = "Nhập mã",
+                onClick = onJoinRoom,
+                variant = DuoButtonVariant.Outline,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val haptic = LocalHapticFeedback.current
+            val settingsIx = remember { MutableInteractionSource() }
+            val settingsPressed by settingsIx.collectIsPressedAsState()
+            val historyIx = remember { MutableInteractionSource() }
+            val historyPressed by historyIx.collectIsPressedAsState()
+            TextButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenSettings()
+                },
+                interactionSource = settingsIx,
+                modifier = Modifier.pressScale(settingsPressed, targetScale = 0.94f),
+            ) {
+                Text(text = "Thể thức: $settingsSummary", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenHistory()
+                },
+                interactionSource = historyIx,
+                modifier = Modifier.pressScale(historyPressed, targetScale = 0.94f),
+            ) {
+                Text(text = "Lịch sử đấu", color = MaterialTheme.extendedColors.info)
+            }
         }
     }
 }
@@ -269,7 +331,22 @@ private fun QueueingPanel(position: Int, waitedSeconds: Int, onCancel: () -> Uni
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(20.dp))
-        DuoButton(text = "Huỷ", onClick = onCancel, variant = DuoButtonVariant.DangerOutline)
+        var cancelling by remember { mutableStateOf(false) }
+        LaunchedEffect(cancelling) {
+            if (cancelling) {
+                kotlinx.coroutines.delay(3_000)
+                cancelling = false
+            }
+        }
+        DuoButton(
+            text = if (cancelling) "Đang huỷ…" else "Huỷ",
+            onClick = {
+                cancelling = true
+                onCancel()
+            },
+            isLoading = cancelling,
+            variant = DuoButtonVariant.DangerOutline,
+        )
     }
 }
 
@@ -307,7 +384,10 @@ private fun RoomLobbyPanel(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 // Khoảnh khắc cuối cùng trước khi match bắt đầu còn tra cứu được đối thủ.
-                modifier = Modifier.clickable { onOpenOpponent(opponent) },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .tactileClickable(targetScale = 0.96f) { onOpenOpponent(opponent) }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
             ) {
                 InitialsAvatar(
                     userId = opponent.id,
@@ -521,11 +601,12 @@ private fun DuoSettingsDto.summary(): String {
 private fun PlayerCard(state: DuoHomeUiState) {
     val me = state.session.me
     val profile = state.profile
+    val ext = MaterialTheme.extendedColors
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(ShapeXl)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -536,55 +617,68 @@ private fun PlayerCard(state: DuoHomeUiState) {
             size = 48.dp,
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = me?.username ?: "Bạn",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-            )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = me?.username ?: "Bạn",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(ShapeFull)
+                        .background(ext.warningContainer)
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MonetizationOn,
+                        contentDescription = null,
+                        tint = ext.warning,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = "${profile?.gold ?: 0}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ext.warning,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TierBadge(tier = me?.tier.orEmpty())
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Cấp ${profile?.level ?: me?.level ?: 1}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             val streak = profile?.dayStreak ?: me?.dayStreak ?: 0
             if (streak > 0) {
-                // Chuỗi ngày không phải để làm màu: nó mua được một lợi thế nhỏ lúc vào match kế tiếp.
                 Text(
                     text = "🔥 $streak ngày liên tiếp · khởi đầu mạnh hơn",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Orange400,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ext.warning,
                 )
             }
             state.season?.let { season ->
                 Text(
-                    // Server vốn đã gọi tên một mùa giải là "Mùa 09/2026".
-                    text = "${season.name}: ${season.rating} điểm" +
-                        (season.ratingToNextTier?.let { " · còn $it lên hạng" } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "${season.name} · ${season.rating} điểm" +
+                        (season.ratingToNextTier?.let { " · còn $it điểm lên hạng" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = "${profile?.gold ?: 0}",
-                style = MaterialTheme.typography.titleMedium,
-                color = Orange400,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(text = "vàng", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 
-/** Bốn màn hình quyết định một người chơi đánh nhau thế nào, một hàng, lúc nào cũng tới được từ
- * phòng chờ. */
+/** Bốn màn hình quyết định một người chơi đánh nhau thế nào, dùng icon vector đồng bộ. */
 @Composable
 private fun GameEntryRow(
     onOpenClasses: () -> Unit,
@@ -592,35 +686,75 @@ private fun GameEntryRow(
     onOpenLoadout: () -> Unit,
     onOpenInventory: () -> Unit,
 ) {
+    val ext = MaterialTheme.extendedColors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GameEntry("🛡", "Lớp", onOpenClasses, Modifier.weight(1f))
-        GameEntry("🌳", "Kỹ năng", onOpenSkills, Modifier.weight(1f))
-        GameEntry("✨", "Trang bị KN", onOpenLoadout, Modifier.weight(1f))
-        GameEntry("🎁", "Đồ", onOpenInventory, Modifier.weight(1f))
+        GameEntry(Icons.Rounded.Shield, "Lớp", ext.info, ext.infoContainer, onOpenClasses, Modifier.weight(1f))
+        GameEntry(Icons.Rounded.AccountTree, "Kỹ năng", ext.success, ext.successContainer, onOpenSkills, Modifier.weight(1f))
+        GameEntry(Icons.Rounded.AutoAwesome, "Gắn KN", ext.premium, ext.premiumContainer, onOpenLoadout, Modifier.weight(1f))
+        GameEntry(Icons.Rounded.Backpack, "Đồ", ext.warning, ext.warningContainer, onOpenInventory, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun GameEntry(symbol: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun GameEntry(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    container: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(14.dp),
+        color = if (pressed) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (pressed) 1.5.dp else 1.dp,
+            color = if (pressed) tint.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+        ),
+        modifier = modifier.pressScale(pressed, targetScale = 0.92f),
     ) {
-        Text(text = symbol, fontSize = 20.sp)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
