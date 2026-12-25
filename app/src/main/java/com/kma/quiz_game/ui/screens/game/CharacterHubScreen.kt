@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -58,6 +60,7 @@ private fun CharacterHubTabRow(
     onSelect: (CharacterHubTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = LocalHapticFeedback.current
     TabRow(
         selectedTabIndex = selected.ordinal,
         modifier = modifier.clip(RoundedCornerShape(14.dp)),
@@ -65,7 +68,10 @@ private fun CharacterHubTabRow(
         CharacterHubTab.entries.forEach { tab ->
             Tab(
                 selected = tab == selected,
-                onClick = { onSelect(tab) },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelect(tab)
+                },
                 text = {
                     Text(
                         text = tab.label,

@@ -36,11 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.data.remote.dto.DuoMatchSummaryDto
 import com.kma.quiz_game.data.remote.dto.MatchOutcome
 import com.kma.quiz_game.ui.components.UserAvatar
@@ -78,7 +81,11 @@ fun DuoHistoryScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            val haptic = LocalHapticFeedback.current
+            IconButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onBack()
+            }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
             }
             Text(text = "Lịch sử đấu", style = MaterialTheme.typography.headlineMedium)
@@ -120,9 +127,12 @@ fun DuoHistoryScreen(
 @Composable
 private fun MatchRow(match: DuoMatchSummaryDto, onClick: () -> Unit) {
     Surface(
-        color = Neutral050,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .tactileClickable(targetScale = 0.97f, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
