@@ -1,6 +1,10 @@
 package com.kma.quiz_game.ui.screens.auth
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
+import com.kma.quiz_game.ui.theme.ShapeXl
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,18 +53,21 @@ fun RegisterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(64.dp))
+        Spacer(modifier = Modifier.height(48.dp))
         Text(text = "Tạo tài khoản", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         OutlinedTextField(
             value = uiState.email,
             onValueChange = viewModel::onEmailChange,
             label = { Text("Email") },
             singleLine = true,
+            shape = ShapeXl,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -70,6 +77,7 @@ fun RegisterScreen(
             onValueChange = viewModel::onUsernameChange,
             label = { Text("Tên hiển thị (tuỳ chọn)") },
             singleLine = true,
+            shape = ShapeXl,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -90,6 +98,7 @@ fun RegisterScreen(
             text = if (uiState.isSubmitting) "Đang tạo tài khoản..." else "Đăng ký",
             onClick = viewModel::register,
             enabled = uiState.canSubmit,
+            isLoading = uiState.isSubmitting,
         )
         Spacer(modifier = Modifier.height(16.dp))
         TextButton(onClick = onNavigateToLogin) {

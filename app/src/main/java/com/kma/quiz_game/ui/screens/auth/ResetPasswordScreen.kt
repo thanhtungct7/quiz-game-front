@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
+import com.kma.quiz_game.ui.components.shakeOnTrigger
+import com.kma.quiz_game.ui.theme.ShapeXl
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +63,7 @@ fun ResetPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -80,6 +84,7 @@ fun ResetPasswordScreen(
             onValueChange = viewModel::onEmailChange,
             label = { Text("Email") },
             singleLine = true,
+            shape = ShapeXl,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -94,8 +99,15 @@ fun ResetPasswordScreen(
                 Text("Nhập 6 chữ số trong email đặt lại mật khẩu")
             },
             singleLine = true,
+            shape = ShapeXl,
+            isError = uiState.errorMessage != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shakeOnTrigger(
+                    trigger = uiState.errorMessage != null,
+                    resetKey = uiState.errorMessage,
+                ),
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -129,6 +141,7 @@ fun ResetPasswordScreen(
             text = if (uiState.isSubmitting) "Đang lưu..." else "Đặt lại mật khẩu",
             onClick = viewModel::submit,
             enabled = uiState.canSubmit,
+            isLoading = uiState.isSubmitting,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
