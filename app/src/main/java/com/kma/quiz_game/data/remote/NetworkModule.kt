@@ -34,7 +34,8 @@ object NetworkModule {
         BuildConfig.CERTIFICATE_PINS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        // BASIC thay cho BODY: tránh spam 344KB JSON lên logcat gây GC/khựng mỗi lần quay về tab Học.
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
     }
 
     private fun baseClientBuilder(): OkHttpClient.Builder {
