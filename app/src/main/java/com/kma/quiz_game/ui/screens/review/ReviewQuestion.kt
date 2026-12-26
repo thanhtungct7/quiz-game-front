@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kma.quiz_game.data.remote.dto.ChallengeDto
 import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
@@ -85,12 +86,14 @@ fun ReviewQuestionBody(
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
     prompt: (@Composable () -> Unit)? = null,
+    bottomPadding: Dp = 16.dp,
 ) {
     val interactive = enabled && feedback == null
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         question.passage?.let { passage ->

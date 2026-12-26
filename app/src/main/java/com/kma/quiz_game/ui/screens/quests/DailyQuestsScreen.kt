@@ -1,12 +1,15 @@
 package com.kma.quiz_game.ui.screens.quests
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,18 +53,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kma.quiz_game.R
 import com.kma.quiz_game.data.remote.dto.ActivityChestDto
 import com.kma.quiz_game.data.remote.dto.DailyQuestDto
 import com.kma.quiz_game.data.remote.dto.DailyQuestsDto
@@ -67,15 +73,15 @@ import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonSize
 import com.kma.quiz_game.ui.components.DuoButtonVariant
 import com.kma.quiz_game.ui.components.pressScale
-import com.kma.quiz_game.ui.components.game.PixelTile
 import com.kma.quiz_game.ui.components.game.ProgressTrack
 import com.kma.quiz_game.ui.components.game.RewardCelebrationDialog
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Indigo500
 import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
 import kotlinx.coroutines.delay
 import java.time.Instant
 
@@ -91,9 +97,17 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
     val viewModel: DailyQuestsViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) { viewModel.load() }
+    // Có cache sẵn từ questRepository.today.value nên trì hoãn refresh 350ms cho xong cú trượt.
+    LaunchedEffect(Unit) {
+        delay(350)
+        viewModel.load()
+    }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.warning),
+    ) {
         QuestTopBar(
             onBack = onBack,
             resetsAt = state.day?.resetsAt,
@@ -120,7 +134,7 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
             }
 
             else -> LazyColumn(
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "chests") {
@@ -135,7 +149,8 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
                         text = "Nhiệm vụ hôm nay",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 8.dp),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 8.dp, start = 2.dp),
                     )
                 }
                 items(day.quests, key = { it.id }) { quest ->
@@ -147,11 +162,11 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
                 }
                 item(key = "hint") {
                     Text(
-                        text = "Tiến độ được tính khi kết thúc mỗi ải, trận đối kháng, bài học, " +
-                            "hội thoại AI và sau mỗi câu ôn đến hạn. Phần thưởng chưa nhận sẽ mất lúc 0 giờ.",
+                        text = "Tiến độ được tính khi kết thúc ải, trận đấu, bài học, hội thoại AI " +
+                            "và ôn tập đến hạn. Quà chưa nhận sẽ làm mới lúc 0 giờ.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp, start = 2.dp, end = 2.dp),
                     )
                 }
             }
@@ -164,7 +179,12 @@ fun DailyQuestsScreen(onBack: () -> Unit) {
             prize = {
                 val tier = celebration.chestTier
                 if (tier != null) {
-                    PixelTile(path = chestArt(tier), size = 112.dp)
+                    Image(
+                        painter = painterResource(chestDrawable(tier)),
+                        contentDescription = celebration.title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(120.dp),
+                    )
                 } else {
                     Text(text = "🏅", fontSize = 80.sp)
                 }
@@ -193,14 +213,24 @@ private fun QuestTopBar(onBack: () -> Unit, resetsAt: String?, onExpired: () -> 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val haptic = LocalHapticFeedback.current
-        IconButton(onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onBack()
-        }) {
+        val backIx = remember { MutableInteractionSource() }
+        val backPressed by backIx.collectIsPressedAsState()
+        IconButton(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onBack()
+            },
+            interactionSource = backIx,
+            modifier = Modifier.pressScale(backPressed, targetScale = 0.90f),
+        ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = "Nhiệm vụ ngày", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "Nhiệm vụ ngày",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
             if (resetsAt != null) {
                 QuestCountdownSubtitle(resetsAt = resetsAt, onExpired = onExpired)
             }
@@ -229,47 +259,88 @@ private fun QuestCountdownSubtitle(resetsAt: String, onExpired: () -> Unit) {
     )
 }
 
-/** Điểm hoạt động của hôm nay, và ba cái hòm nằm trên đường tới mức cực đại. */
+@DrawableRes
+private fun chestDrawable(tier: String): Int = when (tier.uppercase()) {
+    "GOLD" -> R.drawable.chest_gold
+    "SILVER" -> R.drawable.chest_silver
+    else -> R.drawable.chest_bronze
+}
+
+private fun chestTierLabel(tier: String, fallback: String): String = when (tier.uppercase()) {
+    "GOLD" -> "Rương Vàng"
+    "SILVER" -> "Rương Bạc"
+    "BRONZE" -> "Rương Đồng"
+    else -> fallback
+}
+
+private fun chestTierAccent(tier: String): Color = when (tier.uppercase()) {
+    "GOLD" -> Color(0xFFD97706)
+    "SILVER" -> Color(0xFF475569)
+    else -> Color(0xFFB45309)
+}
+
+/** Thẻ rương hằng ngày: phẳng sạch chuẩn thẻ học, 3 rương vector Đồng / Bạc / Vàng rõ ràng. */
 @Composable
 private fun ActivityCard(
     day: DailyQuestsDto,
     claiming: String?,
     onOpenChest: (ActivityChestDto) -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = ShapeXl,
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Điểm năng động",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "${day.activityPoints}/${day.maxActivityPoints}",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Orange400,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            ProgressTrack(fraction = day.fraction, color = Orange400, height = 12)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                day.chests.forEach { chest ->
-                    ChestTile(
-                        chest = chest,
-                        claiming = claiming == chestKey(chest.milestone),
-                        onOpen = { onOpenChest(chest) },
-                        modifier = Modifier.weight(1f),
+    val shadowDepth = 3.dp
+    Box(modifier = Modifier.fillMaxWidth().padding(bottom = shadowDepth)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowDepth)
+                .clip(ShapeXl)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = ShapeXl,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Rương hằng ngày",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                     )
+                    Text(
+                        text = "${day.activityPoints}/${day.maxActivityPoints} điểm",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Orange400,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                ProgressTrack(fraction = day.fraction, color = Orange400, height = 12)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    day.chests.forEach { chest ->
+                        ChestTile(
+                            chest = chest,
+                            claiming = claiming == chestKey(chest.milestone),
+                            onOpen = { onOpenChest(chest) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** Một cái hòm: xám đi cho tới mốc của nó, rồi nhún nhảy cho tới khi được mở. */
+/** Một ô rương Đồng / Bạc / Vàng rõ màu thật; chỉ nhún khi READY (0 recomposition/s). */
 @Composable
 private fun ChestTile(
     chest: ActivityChestDto,
@@ -278,27 +349,32 @@ private fun ChestTile(
     modifier: Modifier = Modifier,
 ) {
     val state = chest.state()
-    // Chỉ khởi tạo rememberInfiniteTransition khi rương thực sự READY để không tốn 3 animation rỗng.
-    val bob = if (state == ChestState.READY) {
-        val animated by rememberInfiniteTransition(label = "chest").animateFloat(
+    val bobState = if (state == ChestState.READY) {
+        rememberInfiniteTransition(label = "chest").animateFloat(
             initialValue = 1f,
-            targetValue = 1.12f,
-            animationSpec = infiniteRepeatable(tween(durationMillis = 600), RepeatMode.Reverse),
+            targetValue = 1.09f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 620), RepeatMode.Reverse),
             label = "chest-bob",
         )
-        animated
     } else {
-        1f
+        null
     }
-    val accent = when (state) {
+    val tierColor = chestTierAccent(chest.tier)
+    val borderColor = when (state) {
         ChestState.READY -> Orange400
-        ChestState.OPENED -> Green500
+        ChestState.OPENED -> Green500.copy(alpha = 0.65f)
         ChestState.LOCKED -> MaterialTheme.colorScheme.outline
+    }
+    val containerColor = when (state) {
+        ChestState.READY -> Orange400.copy(alpha = 0.14f)
+        ChestState.OPENED -> Green500.copy(alpha = 0.08f)
+        ChestState.LOCKED -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
     }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
     val enabled = state == ChestState.READY && !claiming
+
     Surface(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -306,31 +382,47 @@ private fun ChestTile(
         },
         interactionSource = interactionSource,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
-        color = if (state == ChestState.READY) Orange400.copy(alpha = 0.12f) else Color.Transparent,
-        border = BorderStroke(2.dp, accent),
-        modifier = modifier.pressScale(pressed && enabled, targetScale = 0.93f),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        border = BorderStroke(if (state == ChestState.READY) 2.dp else 1.dp, borderColor),
+        modifier = modifier.pressScale(pressed && enabled, targetScale = 0.94f),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Box(modifier = Modifier.scale(bob)) {
-                PixelTile(
-                    path = chestArt(chest.tier),
-                    size = 48.dp,
+            Box(
+                modifier = Modifier
+                    .size(62.dp)
+                    .then(
+                        if (bobState != null) {
+                            Modifier.graphicsLayer {
+                                val s = bobState.value
+                                scaleX = s
+                                scaleY = s
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(chestDrawable(chest.tier)),
+                    contentDescription = chestTierLabel(chest.tier, chest.name),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(60.dp),
                     alpha = when (state) {
                         ChestState.READY -> 1f
-                        ChestState.OPENED -> 0.75f
-                        ChestState.LOCKED -> 0.6f
+                        ChestState.OPENED -> 0.72f
+                        ChestState.LOCKED -> 0.94f
                     },
-                    colorFilter = if (state == ChestState.LOCKED) Greyscale else null,
                 )
                 when (state) {
                     ChestState.LOCKED -> ChestBadge(
                         icon = Icons.Filled.Lock,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = tierColor,
                         modifier = Modifier.align(Alignment.BottomEnd),
                     )
 
@@ -344,131 +436,197 @@ private fun ChestTile(
                 }
             }
             Text(
-                text = chest.name,
+                text = chestTierLabel(chest.tier, chest.name),
                 style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = when {
                     claiming -> "Đang mở..."
-                    state == ChestState.READY -> "Chạm để mở"
+                    state == ChestState.READY -> "Chạm mở"
                     state == ChestState.OPENED -> "Đã mở"
                     else -> "${chest.milestone} điểm"
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (state == ChestState.READY) Orange400 else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                color = when (state) {
+                    ChestState.READY -> Orange400
+                    ChestState.OPENED -> Green500
+                    ChestState.LOCKED -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                fontWeight = if (state == ChestState.READY) FontWeight.Bold else FontWeight.Medium,
             )
         }
     }
 }
 
-/** Cái dấu ở góc một cái hòm chưa sẵn sàng: một ổ khoá trước mốc của nó, một dấu tích sau đó. */
+/** Dấu nhỏ gọn ở góc rương: ổ khoá trước mốc, dấu tích khi đã mở. */
 @Composable
 private fun ChestBadge(icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .offset(x = 10.dp, y = 4.dp)
-            .size(18.dp)
+            .offset(x = 2.dp, y = (-2).dp)
+            .size(20.dp)
             .clip(CircleShape)
-            .background(color),
+            .background(color)
+            .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
     }
 }
 
-private val Greyscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-
 /**
- * Một nhiệm vụ. Cái đã xong mà phần thưởng còn đang chờ thì được viền xanh để nó nổi bật khỏi phần
- * còn lại; cái đã nhận thưởng thì làm xám tiêu đề của nó, vì chẳng còn gì để làm với nó nữa.
+ * Thẻ nhiệm vụ phẳng gọn kiểu thẻ học hiện đại: không sọc dọc màu, không chồng pill rối mắt.
+ * Khi xong chờ nhận sẽ nổi viền xanh lá + nút Nhận rõ ràng.
  */
 @Composable
 private fun QuestCard(quest: DailyQuestDto, claiming: Boolean, onClaim: () -> Unit) {
-    val difficultyColor = when (quest.difficulty.uppercase()) {
-        "HARD" -> Indigo500
-        "MEDIUM" -> Sky500
-        else -> Green500
+    val ext = MaterialTheme.extendedColors
+    val borderColor = if (quest.claimable) Green500 else MaterialTheme.colorScheme.outline
+    val ledgeColor = if (quest.claimable) {
+        Green500.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
     }
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (quest.claimable) {
-                Green500.copy(alpha = 0.12f)
+    val progressColor = when {
+        quest.completed -> Green500
+        else -> Sky500
+    }
+    val shadowDepth = 3.dp
+
+    Box(modifier = Modifier.fillMaxWidth().padding(bottom = shadowDepth)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowDepth)
+                .clip(ShapeXl)
+                .background(ledgeColor),
+        )
+        Surface(
+            color = if (quest.claimable) {
+                ext.successContainer.copy(alpha = 0.42f)
             } else {
-                MaterialTheme.colorScheme.surfaceContainer
+                MaterialTheme.colorScheme.surface
             },
-        ),
-        border = if (quest.claimable) BorderStroke(2.dp, Green500) else null,
-        shape = ShapeXl,
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = difficultyLabel(quest.difficulty),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(difficultyColor)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-                Text(
-                    text = quest.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (quest.claimed) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            border = BorderStroke(if (quest.claimable) 2.dp else 1.5.dp, borderColor),
+            shape = ShapeXl,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = quest.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (quest.claimed) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "${quest.progress}/${quest.target}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (quest.completed) Green500 else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 ProgressTrack(
                     fraction = quest.fraction,
-                    color = if (quest.completed) Green500 else difficultyColor,
-                    modifier = Modifier.weight(1f),
+                    color = progressColor,
+                    height = 10,
                 )
-                Text(
-                    text = "${quest.progress}/${quest.target}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (quest.completed) Green500 else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "+${quest.activityPoints} điểm · +${quest.rewardGold} vàng · +${quest.rewardExp} KN",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                when {
-                    quest.claimed -> Text(
-                        text = "Đã nhận ✓",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Green500,
-                        fontWeight = FontWeight.Bold,
-                    )
 
-                    // Một chiều rộng tường minh, như ở shop: `fullWidth = false` vẫn để cái nút
-                    // phủ kín phần mà cái hàng đưa ra, thứ đã làm phần chữ phần thưởng chỉ còn một
-                    // mảnh một chữ cái mỗi dòng.
-                    quest.completed -> DuoButton(
-                        text = if (claiming) "..." else "Nhận",
-                        onClick = onClaim,
-                        modifier = Modifier.width(96.dp),
-                        enabled = !claiming,
-                        size = DuoButtonSize.Small,
-                        variant = DuoButtonVariant.Primary,
-                        fullWidth = false,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RewardInline(
+                            icon = Icons.Rounded.Bolt,
+                            value = "+${quest.activityPoints}",
+                            tint = Orange400,
+                        )
+                        RewardInline(
+                            icon = Icons.Rounded.MonetizationOn,
+                            value = "+${quest.rewardGold}",
+                            tint = Color(0xFFD97706),
+                        )
+                        RewardInline(
+                            icon = Icons.Rounded.Star,
+                            value = "+${quest.rewardExp}",
+                            tint = Sky500,
+                        )
+                    }
+                    when {
+                        quest.claimed -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = Green500,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "Đã nhận",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Green500,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
 
-                    else -> Unit
+                        quest.completed -> DuoButton(
+                            text = if (claiming) "..." else "Nhận",
+                            onClick = onClaim,
+                            modifier = Modifier.width(86.dp),
+                            enabled = !claiming,
+                            size = DuoButtonSize.Small,
+                            variant = DuoButtonVariant.Primary,
+                            fullWidth = false,
+                        )
+
+                        else -> Unit
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RewardInline(icon: ImageVector, value: String, tint: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

@@ -2,6 +2,7 @@ package com.kma.quiz_game.ui.screens.review
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,7 +12,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import com.kma.quiz_game.ui.components.MotionDuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,16 +26,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,9 +54,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.TactileIconButton
 import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Rose500
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Sửa lỗi sau trận: cửa giữa một trận thắng và việc qua bài.
@@ -86,6 +96,13 @@ fun RemediationScreen(
         else -> {
             val item = state.current!!
             val question = item.challenge
+            val density = LocalDensity.current
+            var dockHeightPx by remember { mutableIntStateOf(0) }
+            val contentBottomPadding = if (dockHeightPx > 0) {
+                with(density) { dockHeightPx.toDp() } + 16.dp
+            } else {
+                96.dp
+            }
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 ReviewHeader(
                     title = "Sửa lỗi",
@@ -93,68 +110,117 @@ fun RemediationScreen(
                     progress = if (state.total == 0) 0f else state.fixed.toFloat() / state.total,
                     onClose = onExit,
                 )
-                AnimatedContent(
-                    targetState = "${item.challenge.id}:${state.fixed}",
-                    transitionSpec = {
-                        (slideInHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS)) { it / 6 } +
-                            fadeIn(tween(MotionDuration.QUESTION_TRANSITION_MS))) togetherWith
-                            (slideOutHorizontally(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)) { -it / 8 } +
-                                fadeOut(tween(MotionDuration.QUESTION_TRANSITION_MS / 2)))
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = "remediationQuestionTransition",
+                val softGlow = MaterialTheme.extendedColors.warning.copy(alpha = 0.07f)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .drawWithCache {
+                            val center = Offset(size.width * 0.5f, size.height * 0.26f)
+                            val radius = size.minDimension * 0.75f
+                            val brush = Brush.radialGradient(
+                                colors = listOf(softGlow, Color.Transparent),
+                                center = center,
+                                radius = radius,
+                            )
+                            onDrawBehind { drawCircle(brush = brush, radius = radius, center = center) }
+                        },
                 ) {
-                    val bodyModifier = Modifier.fillMaxSize().padding(16.dp)
-                    if (item.typing != null) {
-                        TypedWordBody(
-                            question = question.question,
-                            hint = item.typing,
-                            typed = state.draft.typed,
-                            feedback = state.feedback,
-                            enabled = !state.isSubmitting,
-                            onType = viewModel::type,
-                            onDone = viewModel::check,
-                            modifier = bodyModifier,
-                        )
-                    } else {
-                        ReviewQuestionBody(
-                            question = question,
-                            draft = state.draft,
-                            feedback = state.feedback,
-                            enabled = !state.isSubmitting,
-                            onSelect = viewModel::select,
-                            onPlace = viewModel::place,
-                            onRemove = viewModel::remove,
-                            modifier = bodyModifier,
-                        )
+                    val easing = CubicBezierEasing(0.22f, 0f, 0.12f, 1f)
+                    // Chụp item hiện tại vào targetState và giữ lại draft/feedback cuối của câu đang
+                    // trượt ra trái để không bị chớp trắng giữa cú trượt.
+                    AnimatedContent(
+                        targetState = Pair("${item.challenge.id}:${state.fixed}:${state.remaining}", item),
+                        contentKey = { it.first },
+                        transitionSpec = {
+                            (slideInHorizontally(tween(340, easing = easing)) { it } +
+                                fadeIn(tween(260, easing = easing))) togetherWith
+                                (slideOutHorizontally(tween(260, easing = easing)) { -it } +
+                                    fadeOut(tween(180, easing = easing))) using null
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "remediationQuestionTransition",
+                    ) { (slideKey, slideItem) ->
+                        val slideQuestion = slideItem.challenge
+                        val isCurrent = slideQuestion.id == question.id
+                        val snapshotHolder = remember(slideKey) {
+                            object {
+                                var draft: AnswerDraft = AnswerDraft()
+                                var feedback: AnswerFeedback? = null
+                            }
+                        }
+                        if (isCurrent) {
+                            snapshotHolder.draft = state.draft
+                            snapshotHolder.feedback = state.feedback
+                        }
+                        val shownDraft = if (isCurrent) state.draft else snapshotHolder.draft
+                        val shownFeedback = if (isCurrent) state.feedback else snapshotHolder.feedback
+                        val bodyModifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)
+                        if (slideItem.typing != null) {
+                            TypedWordBody(
+                                question = slideQuestion.question,
+                                hint = slideItem.typing,
+                                typed = shownDraft.typed,
+                                feedback = shownFeedback,
+                                enabled = isCurrent && !state.isSubmitting,
+                                onType = viewModel::type,
+                                onDone = viewModel::check,
+                                modifier = bodyModifier.padding(bottom = contentBottomPadding),
+                            )
+                        } else {
+                            ReviewQuestionBody(
+                                question = slideQuestion,
+                                draft = shownDraft,
+                                feedback = shownFeedback,
+                                enabled = isCurrent && !state.isSubmitting,
+                                onSelect = viewModel::select,
+                                onPlace = viewModel::place,
+                                onRemove = viewModel::remove,
+                                bottomPadding = contentBottomPadding,
+                                modifier = bodyModifier,
+                            )
+                        }
                     }
-                }
-                val feedback = state.feedback
-                AnimatedVisibility(
-                    visible = feedback != null,
-                    enter = slideInVertically(tween(200)) { it / 2 } + fadeIn(tween(180)),
-                    exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(140)),
-                ) {
-                    if (feedback != null) {
-                        FeedbackPanel(
-                            question = question,
-                            feedback = feedback,
-                            continueLabel = when {
-                                state.remaining == 0 -> "Hoàn thành"
-                                feedback.correct -> "Tiếp tục"
-                                else -> "Đã hiểu, thử lại sau"
-                            },
-                            onContinue = viewModel::next,
-                        )
+
+                    // Overlay ở đáy (không tranh weight(1f) với vùng câu hỏi)
+                    val feedback = state.feedback
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .onSizeChanged { if (it.height > 0) dockHeightPx = it.height },
+                    ) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = feedback == null,
+                            enter = fadeIn(tween(120)),
+                            exit = fadeOut(tween(100)),
+                        ) {
+                            CheckBar(
+                                errorMessage = state.errorMessage,
+                                isSubmitting = state.isSubmitting,
+                                enabled = state.canCheck,
+                                onCheck = viewModel::check,
+                            )
+                        }
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = feedback != null,
+                            enter = slideInVertically(tween(240, easing = easing)) { it } + fadeIn(tween(180)),
+                            exit = slideOutVertically(tween(180, easing = easing)) { it } + fadeOut(tween(140)),
+                        ) {
+                            if (feedback != null) {
+                                FeedbackPanel(
+                                    question = question,
+                                    feedback = feedback,
+                                    continueLabel = when {
+                                        state.remaining == 0 -> "Hoàn thành"
+                                        feedback.correct -> "Tiếp tục"
+                                        else -> "Đã hiểu, thử lại sau"
+                                    },
+                                    onContinue = viewModel::next,
+                                )
+                            }
+                        }
                     }
-                }
-                if (feedback == null) {
-                    CheckBar(
-                        errorMessage = state.errorMessage,
-                        isSubmitting = state.isSubmitting,
-                        enabled = state.canCheck,
-                        onCheck = viewModel::check,
-                    )
                 }
             }
         }
@@ -166,7 +232,7 @@ fun RemediationScreen(
 internal fun ReviewHeader(title: String, subtitle: String, progress: Float, onClose: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Thoát") }
+            TactileIconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Thoát") }
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Neutral500)
@@ -197,8 +263,24 @@ internal fun CheckBar(errorMessage: String?, isSubmitting: Boolean, enabled: Boo
 
 @Composable
 private fun RemediationDone(total: Int, onExit: () -> Unit) {
+    val glowPrimary = MaterialTheme.extendedColors.success.copy(alpha = 0.22f)
+    val glowGold = MaterialTheme.extendedColors.warning.copy(alpha = 0.14f)
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val c1 = Offset(size.width * 0.5f, size.height * 0.28f)
+                val r1 = size.minDimension * 0.75f
+                val b1 = Brush.radialGradient(listOf(glowPrimary, Color.Transparent), center = c1, radius = r1)
+                val c2 = Offset(size.width * 0.85f, size.height * 0.12f)
+                val r2 = size.minDimension * 0.5f
+                val b2 = Brush.radialGradient(listOf(glowGold, Color.Transparent), center = c2, radius = r2)
+                onDrawBehind {
+                    drawCircle(brush = b1, radius = r1, center = c1)
+                    drawCircle(brush = b2, radius = r2, center = c2)
+                }
+            }
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -26,14 +26,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.data.remote.dto.ConversationStatus
 import com.kma.quiz_game.data.remote.dto.ConversationSummaryDto
+import com.kma.quiz_game.ui.components.TactileIconButton
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 
 /** Mọi cuộc hội thoại luyện tập, mới nhất trước. Cuộc đã xong thì mở phần nhận xét, cuộc còn mở
@@ -47,6 +51,11 @@ fun ConversationHistoryScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
+    var slideSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(280)
+        slideSettled = true
+    }
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     val shouldLoadMore by remember {
@@ -63,7 +72,7 @@ fun ConversationHistoryScreen(
         ConversationTopBar(title = "Lịch sử hội thoại", onBack = onBack)
 
         when {
-            state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            state.isLoading || !slideSettled -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
 
             state.items.isEmpty() -> CenteredMessage(
                 message = state.errorMessage ?: "Bạn chưa luyện hội thoại lần nào.",
@@ -139,7 +148,7 @@ private fun HistoryRow(item: ConversationSummaryDto, onClick: () -> Unit, onDele
             } else {
                 LevelChip("Đang dở")
             }
-            IconButton(onClick = onDelete) {
+            TactileIconButton(onClick = onDelete) {
                 Icon(Icons.Filled.DeleteOutline, contentDescription = "Xoá")
             }
         }

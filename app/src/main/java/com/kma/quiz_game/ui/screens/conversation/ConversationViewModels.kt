@@ -14,7 +14,13 @@ import kotlinx.coroutines.launch
 /** Các tình huống để luyện, và việc mở một cuộc hội thoại trên một tình huống. */
 class ConversationTopicsViewModel(private val repository: ConversationRepository) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ConversationTopicsUiState())
+    private val initialScenarios = repository.peekScenarios()
+    private val _uiState = MutableStateFlow(
+        ConversationTopicsUiState(
+            isLoading = initialScenarios == null,
+            scenarios = initialScenarios.orEmpty(),
+        ),
+    )
     val uiState: StateFlow<ConversationTopicsUiState> = _uiState.asStateFlow()
 
     init {
@@ -22,7 +28,7 @@ class ConversationTopicsViewModel(private val repository: ConversationRepository
     }
 
     fun load() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = it.scenarios.isEmpty(), errorMessage = null) }
         viewModelScope.launch {
             repository.scenarios()
                 .onSuccess { scenarios -> _uiState.update { it.copy(isLoading = false, scenarios = scenarios) } }

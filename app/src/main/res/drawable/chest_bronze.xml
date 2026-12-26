@@ -1,0 +1,97 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- Bóng mềm dưới rương -->
+    <path
+        android:fillColor="#26000000"
+        android:pathData="M14,61a22,4 0,1 0,44 0a22,4 0,1 0,-44 0Z" />
+
+    <!-- Viền tối ngoài (tạo khối rõ nét trên cả nền sáng và tối) -->
+    <path
+        android:fillColor="#4A240D"
+        android:pathData="M11,32C11,22 18,16 27,16L45,16C54,16 61,22 61,32L61,54C61,58.5 57.5,61 53,61L19,61C14.5,61 11,58.5 11,54Z" />
+
+    <!-- Thân dưới màu đồng ấm -->
+    <path android:pathData="M14,35L58,35L58,53C58,56.2 55.6,58 52.5,58L19.5,58C16.4,58 14,56.2 14,53Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="58"
+                android:startX="36"
+                android:startY="35"
+                android:type="linear">
+                <item android:color="#C8753B" android:offset="0.0" />
+                <item android:color="#8C451C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Nắp vòm đồng sáng -->
+    <path android:pathData="M14,33C14,24.2 19.8,19 27.5,19L44.5,19C52.2,19 58,24.2 58,33L58,35L14,35Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="35"
+                android:startX="36"
+                android:startY="19"
+                android:type="linear">
+                <item android:color="#F0A875" android:offset="0.0" />
+                <item android:color="#D27D42" android:offset="0.6" />
+                <item android:color="#A55524" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Dải kim loại đồng đậm hai bên -->
+    <path
+        android:fillColor="#6D3615"
+        android:pathData="M21,19L25.5,19L25.5,58L21,58Z" />
+    <path
+        android:fillColor="#6D3615"
+        android:pathData="M46.5,19L51,19L51,58L46.5,58Z" />
+
+    <!-- Đinh tán trên dải -->
+    <path android:fillColor="#F5C487" android:pathData="M23.25,24.5a1.5,1.5 0,1 0,0.01 0Z" />
+    <path android:fillColor="#F5C487" android:pathData="M48.75,24.5a1.5,1.5 0,1 0,0.01 0Z" />
+    <path android:fillColor="#F5C487" android:pathData="M23.25,52.5a1.5,1.5 0,1 0,0.01 0Z" />
+    <path android:fillColor="#F5C487" android:pathData="M48.75,52.5a1.5,1.5 0,1 0,0.01 0Z" />
+
+    <!-- Phản sáng cong trên nắp -->
+    <path
+        android:fillColor="#66FFE8D1"
+        android:pathData="M28,22L44,22C46,22 47,23.5 46,25L26,25C25,23.5 26,22 28,22Z" />
+
+    <!-- Thanh ngang giữa nắp và thân -->
+    <path
+        android:fillColor="#54270C"
+        android:pathData="M14,33.5L58,33.5L58,37.5L14,37.5Z" />
+
+    <!-- Ổ khóa đồng thau -->
+    <path
+        android:fillColor="#54270C"
+        android:pathData="M30.5,31.5L41.5,31.5C42.6,31.5 43.5,32.4 43.5,33.5L43.5,41.5C43.5,43.7 41.7,45.5 39.5,45.5L32.5,45.5C30.3,45.5 28.5,43.7 28.5,41.5L28.5,33.5C28.5,32.4 29.4,31.5 30.5,31.5Z" />
+    <path android:pathData="M31.5,33L40.5,33C41.3,33 42,33.7 42,34.5L42,40.8C42,42.3 40.8,43.5 39.3,43.5L32.7,43.5C31.2,43.5 30,42.3 30,40.8L30,34.5C30,33.7 30.7,33 31.5,33Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="43.5"
+                android:startX="36"
+                android:startY="33"
+                android:type="linear">
+                <item android:color="#FCE09B" android:offset="0.0" />
+                <item android:color="#D99B42" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Lỗ khóa -->
+    <path
+        android:fillColor="#4A240D"
+        android:pathData="M36,35.8a2,2 0,1 0,0.01 0Z" />
+    <path
+        android:fillColor="#4A240D"
+        android:pathData="M34.9,37.8L37.1,37.8L37.6,41.4L34.4,41.4Z" />
+</vector>
