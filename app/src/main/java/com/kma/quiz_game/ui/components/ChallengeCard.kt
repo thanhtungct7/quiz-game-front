@@ -2,6 +2,9 @@ package com.kma.quiz_game.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,13 +30,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -112,26 +122,60 @@ fun ChallengeOptionCard(
     animationKey: Any? = text,
 ) {
     val targetColors = colorsFor(state)
-    val borderColor by animateColorAsState(
-        targetValue = targetColors.border,
-        animationSpec = tween(MotionDuration.FEEDBACK_COLOR_MS),
-        label = "optBorder",
-    )
-    val backgroundColor by animateColorAsState(
-        targetValue = targetColors.background,
-        animationSpec = tween(MotionDuration.FEEDBACK_COLOR_MS),
-        label = "optBg",
-    )
-    val shadowColor = targetColors.shadow
-    val contentColor = targetColors.content
+    val colorSpec = tween<Color>(MotionDuration.FEEDBACK_COLOR_MS)
+    val borderColor by animateColorAsState(targetValue = targetColors.border, animationSpec = colorSpec, label = "optBorder")
+    val backgroundColor by animateColorAsState(targetValue = targetColors.background, animationSpec = colorSpec, label = "optBg")
+    val shadowColor by animateColorAsState(targetValue = targetColors.shadow, animationSpec = colorSpec, label = "optShadow")
+    val contentColor by animateColorAsState(targetValue = targetColors.content, animationSpec = colorSpec, label = "optContent")
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val graded = state == ChallengeOptionState.CORRECT || state == ChallengeOptionState.WRONG
     val shadowDepth = 3.dp
+    val pressDepthPx = with(LocalDensity.current) { 2.dp.toPx() }
+    val pressProgress = animateFloatAsState(
+        targetValue = if (pressed && enabled) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (pressed) MotionDuration.PRESS_MS else MotionDuration.RELEASE_MS,
+            easing = MotionDuration.EmphasizedDecelerate,
+        ),
+        label = "optionPressDepth",
+    )
+    // Hiệu ứng GPU nhẹ: nhún 1 nhịp khi chọn (NONE -> SELECTED), nháy sáng mềm khi đúng/sai.
+    val selectPop = remember(animationKey) { Animatable(1f) }
+    val flashAlpha = remember(animationKey) { Animatable(0f) }
+    var prevState by remember(animationKey) { mutableStateOf(state) }
+    LaunchedEffect(state, animationKey) {
+        if (state == ChallengeOptionState.SELECTED && prevState == ChallengeOptionState.NONE) {
+            selectPop.snapTo(1f)
+            selectPop.animateTo(
+                1f,
+                keyframes {
+                    durationMillis = 160
+                    0.97f at 50
+                    1.015f at 110
+                    1f at 160
+                },
+            )
+        } else if (state == ChallengeOptionState.CORRECT && prevState != ChallengeOptionState.CORRECT) {
+            flashAlpha.snapTo(0.24f)
+            flashAlpha.animateTo(0f, tween(280))
+        } else if (state == ChallengeOptionState.WRONG && prevState != ChallengeOptionState.WRONG) {
+            flashAlpha.snapTo(0.22f)
+            flashAlpha.animateTo(0f, tween(220))
+        }
+        prevState = state
+    }
+    val ext = MaterialTheme.extendedColors
+    val flashColor = if (state == ChallengeOptionState.WRONG) ext.error else ext.success
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                val s = selectPop.value
+                scaleX = s
+                scaleY = s
+            }
             .pressScale(pressed && enabled, targetScale = 0.975f)
             .bounceOnTrigger(trigger = state == ChallengeOptionState.CORRECT, resetKey = animationKey)
             .shakeOnTrigger(trigger = state == ChallengeOptionState.WRONG, resetKey = animationKey)
@@ -148,9 +192,18 @@ fun ChallengeOptionCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = if (pressed && enabled) 2.dp else 0.dp)
+                .graphicsLayer { translationY = pressDepthPx * pressProgress.value }
                 .clip(ShapeXl)
                 .background(backgroundColor)
+                .drawBehind {
+                    val a = flashAlpha.value
+                    if (a > 0f) {
+                        drawRoundRect(
+                            color = flashColor.copy(alpha = a),
+                            cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+                        )
+                    }
+                }
                 .border(width = 2.dp, color = borderColor, shape = ShapeXl)
                 .clickable(
                     interactionSource = interactionSource,
@@ -222,15 +275,18 @@ fun ChallengeOptionCard(
                     SpeakerButton(onClick = onPlayAudio, tint = contentColor)
                     statusIcon()
                 }
-                else -> Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                else -> Box(modifier = Modifier.fillMaxWidth()) {
+                    // Chừa cố định chỗ icon ✓/✗ bằng overlay Alignment.CenterEnd để chữ đáp án
+                    // đứng im 100%, không bị co/giật ngang khi trạng thái đổi sang CORRECT/WRONG.
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         label()
                     }
-                    statusIcon()
+                    Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+                        statusIcon()
+                    }
                 }
             }
         }

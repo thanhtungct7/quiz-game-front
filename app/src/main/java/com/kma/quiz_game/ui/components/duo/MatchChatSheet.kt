@@ -38,9 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.kma.quiz_game.data.remote.dto.ChatMessageDto
 import com.kma.quiz_game.data.repository.DuoRepository
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Neutral700
 
 /**
  * Chat trong match.
@@ -73,7 +70,7 @@ fun MatchChatSheet(
                 Text(
                     text = "Chưa có tin nhắn nào.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     textAlign = TextAlign.Center,
                 )
@@ -120,10 +117,10 @@ private fun ChatBubble(message: ChatMessageDto, isMine: Boolean) {
         Text(
             text = message.message,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (isMine) Green500 else Neutral700,
+            color = if (isMine) Green500 else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(Neutral050)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }

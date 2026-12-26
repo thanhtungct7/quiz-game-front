@@ -6,12 +6,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +26,8 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
+import kotlinx.coroutines.delay
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +55,7 @@ import com.kma.quiz_game.ui.components.game.ProgressTrack
 import com.kma.quiz_game.ui.screens.guide.TipBody
 import com.kma.quiz_game.ui.theme.ShapeFull
 import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.ambientWash
 import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
@@ -59,17 +67,26 @@ fun GrammarStatsScreen(onBack: () -> Unit, onPractice: (GrammarPointDto) -> Unit
     val app = LocalContext.current.applicationContext as DuoGameApplication
     var loaded by remember { mutableStateOf<Result<GrammarOverviewDto>?>(null) }
     var attempt by remember { mutableStateOf(0) }
+    var slideSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(280)
+        slideSettled = true
+    }
     LaunchedEffect(attempt) { loaded = app.reviewRepository.grammar() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.premium),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại") }
+            TactileIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại") }
             Text("Ngữ pháp của tôi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         val result = loaded
         val points = result?.getOrNull()?.points.orEmpty()
         when {
-            result == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            result == null || !slideSettled -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
 
@@ -127,55 +144,83 @@ private fun GrammarPointCard(point: GrammarPointDto, onPractice: () -> Unit) {
     val ext = MaterialTheme.extendedColors
     var showTip by rememberSaveable(point.reviewKey) { mutableStateOf(false) }
     val color = if (point.weak) ext.warning else ext.success
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .clip(ShapeXl)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), ShapeXl)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeXl),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                point.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                point.cefrLevel,
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.info,
-                modifier = Modifier
-                    .clip(ShapeFull)
-                    .background(ext.infoContainer)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            )
-        }
-        if (point.recentTotal > 0) {
-            ProgressTrack(fraction = point.recentCorrect.toFloat() / point.recentTotal, color = color)
-        }
-        Text(
-            grammarStanding(point),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(
+            modifier = Modifier
+                .width(5.dp)
+                .fillMaxHeight()
+                .background(color),
         )
-        val tip = point.tip
-        if (tip != null) {
-            TextButton(onClick = { showTip = !showTip }, contentPadding = PaddingValues(0.dp)) {
-                Text(if (showTip) "Ẩn mẹo" else "Xem lại mẹo")
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(color.copy(alpha = 0.14f))
+                        .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Text(
+                    point.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    point.cefrLevel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ext.info,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(ShapeFull)
+                        .background(ext.infoContainer)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
             }
-            AnimatedVisibility(visible = showTip) {
-                TipBody(tip)
+            if (point.recentTotal > 0) {
+                ProgressTrack(fraction = point.recentCorrect.toFloat() / point.recentTotal, color = color)
             }
+            Text(
+                grammarStanding(point),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val tip = point.tip
+            if (tip != null) {
+                TextButton(onClick = { showTip = !showTip }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (showTip) "Ẩn mẹo" else "Xem lại mẹo")
+                }
+                AnimatedVisibility(visible = showTip) {
+                    TipBody(tip)
+                }
+            }
+            DuoButton(
+                text = "Luyện điểm này",
+                onClick = onPractice,
+                variant = if (point.weak) DuoButtonVariant.Primary else DuoButtonVariant.Outline,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        DuoButton(
-            text = "Luyện điểm này",
-            onClick = onPractice,
-            variant = if (point.weak) DuoButtonVariant.Primary else DuoButtonVariant.Outline,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

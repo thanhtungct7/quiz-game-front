@@ -1,10 +1,10 @@
 package com.kma.quiz_game.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,11 +33,14 @@ object MotionDuration {
     const val SHAKE_MS = 240
     const val BOUNCE_MS = 240
     const val PRESS_MS = 60
+    const val RELEASE_MS = 120
+    val EmphasizedDecelerate = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }
 
 /**
  * Thu nhỏ nhẹ khi nhấn mà không dùng `Modifier.composed {}` (tránh chặn Compose skip recomposition)
- * và đọc state ngay bên trong `graphicsLayer { ... }` để chạy thẳng trên GPU/RenderNode ở 120Hz.
+ * và đọc state ngay bên trong `graphicsLayer { ... }` để chạy thẳng trên GPU/RenderNode ở 60/90/120Hz.
+ * Press-in 60ms / release 120ms giúp máy 60Hz vẫn thấy rõ độ lún mượt.
  */
 @Composable
 fun Modifier.pressScale(
@@ -46,9 +49,9 @@ fun Modifier.pressScale(
 ): Modifier {
     val scale = animateFloatAsState(
         targetValue = if (pressed) targetScale else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessHigh,
+        animationSpec = tween(
+            durationMillis = if (pressed) MotionDuration.PRESS_MS else MotionDuration.RELEASE_MS,
+            easing = MotionDuration.EmphasizedDecelerate,
         ),
         label = "pressScale",
     )

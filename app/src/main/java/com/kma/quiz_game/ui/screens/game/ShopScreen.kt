@@ -85,7 +85,7 @@ fun ShopScreen(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(16.dp))
 
-        if (state.isLoading) {
+        if (state.isLoading && state.shop == null) {
             Box(Modifier.fillMaxWidth().height(200.dp), Alignment.Center) { CircularProgressIndicator() }
         }
 

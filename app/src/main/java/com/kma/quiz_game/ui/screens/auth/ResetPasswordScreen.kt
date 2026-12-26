@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +34,8 @@ import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.PasswordField
 import com.kma.quiz_game.ui.theme.Rose500
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Đặt mật khẩu mới bằng mã OTP 6 chữ số gửi qua email.
@@ -63,6 +66,7 @@ fun ResetPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.info)
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -86,6 +90,11 @@ fun ResetPasswordScreen(
             singleLine = true,
             shape = ShapeXl,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                errorContainerColor = MaterialTheme.colorScheme.surface,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -102,6 +111,11 @@ fun ResetPasswordScreen(
             shape = ShapeXl,
             isError = uiState.errorMessage != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                errorContainerColor = MaterialTheme.colorScheme.surface,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .shakeOnTrigger(

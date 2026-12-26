@@ -56,7 +56,8 @@ class InventoryViewModel(private val gameRepository: GameRepository) : ViewModel
      */
     fun load() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            // Stale-While-Revalidate: đã có dữ liệu thì làm mới âm thầm ở nền, không xoay che đồ.
+            _uiState.update { it.copy(isLoading = it.inventory == null, errorMessage = null) }
             gameRepository.inventory()
                 .onSuccess { inventory -> _uiState.update { it.copy(isLoading = false, inventory = inventory) } }
                 .onFailure { cause ->

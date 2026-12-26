@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -69,13 +69,16 @@ fun HeroPortrait(
     val idle = art.clip(HeroClip.IDLE)
     val frame = remember(art) { mutableIntStateOf(idle.start) }
 
-    if (animated) {
+    if (animated && idle.count > 1) {
+        val frameMs = (1000f / idle.fps.coerceAtLeast(1f)).toLong().coerceAtLeast(16L)
         LaunchedEffect(art) {
-            val startedAt = withFrameNanos { it }
+            var step = 0
             while (true) {
-                withFrameNanos { now ->
-                    val elapsed = (now - startedAt) / NANOS_PER_SECOND
-                    frame.intValue = idle.frameAt(elapsed)
+                delay(frameMs)
+                step = if (idle.looping) (step + 1) % idle.count else (step + 1).coerceAtMost(idle.count - 1)
+                val nextFrame = idle.start + step
+                if (frame.intValue != nextFrame) {
+                    frame.intValue = nextFrame
                 }
             }
         }
@@ -201,8 +204,6 @@ private object HeroSheet {
         return decoded.asImageBitmap().also { cached[page] = it }
     }
 }
-
-private const val NANOS_PER_SECOND = 1_000_000_000f
 
 /** Chân của hiệp sĩ nằm ở đâu, tính theo tỷ lệ chiều cao của bức chân dung. */
 private const val GROUND_Y = 0.86f

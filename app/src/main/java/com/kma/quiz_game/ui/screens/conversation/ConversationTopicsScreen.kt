@@ -1,5 +1,8 @@
 package com.kma.quiz_game.ui.screens.conversation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -9,18 +12,28 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Flight
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.WavingHand
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,19 +42,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.data.remote.dto.ScenarioDto
 import com.kma.quiz_game.ui.components.DuoButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
+import com.kma.quiz_game.ui.theme.Green500
+import com.kma.quiz_game.ui.theme.Indigo500
+import com.kma.quiz_game.ui.theme.Orange400
+import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
+import kotlinx.coroutines.delay
 
 /** Các tình huống thường ngày để luyện hội thoại trong đó, nhóm theo chủ đề. */
 @Composable
@@ -53,29 +81,37 @@ fun ConversationTopicsScreen(
     val viewModel: ConversationTopicsViewModel = viewModel(factory = rememberAppViewModelFactory())
     val state by viewModel.uiState.collectAsState()
 
+    var slideSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(280)
+        slideSettled = true
+    }
+
     LaunchedEffect(state.startedSessionId) {
         val sessionId = state.startedSessionId ?: return@LaunchedEffect
         viewModel.consumeStarted()
         onStarted(sessionId)
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.info),
+    ) {
         ConversationTopBar(
             title = "Luyện hội thoại",
+            subtitle = "Chọn tình huống để nói cùng AI",
             onBack = onBack,
             actions = {
-                val haptic = LocalHapticFeedback.current
-                IconButton(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onOpenHistory()
-                }) {
+                TactileIconButton(onClick = onOpenHistory) {
                     Icon(Icons.Filled.History, contentDescription = "Lịch sử hội thoại")
                 }
             },
         )
 
         when {
-            state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            state.scenarios.isEmpty() && (state.isLoading || !slideSettled) ->
+                Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
 
             state.scenarios.isEmpty() -> CenteredMessage(
                 message = state.errorMessage ?: "Chưa có chủ đề nào.",
@@ -85,26 +121,18 @@ fun ConversationTopicsScreen(
 
             else -> LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                item {
-                    Text(
-                        text = "Chọn một tình huống và trò chuyện bằng tiếng Anh với AI. " +
-                            "Cuối buổi, AI sẽ nhận xét và sửa lỗi cho bạn.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 state.groups.forEach { (category, scenarios) ->
-                    item(key = "category-$category") {
-                        Text(
-                            text = category,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 8.dp),
+                    val (catIcon, catTint) = categoryStyle(category)
+                    item(key = "group-$category") {
+                        ScenarioGroup(
+                            category = category,
+                            scenarios = scenarios,
+                            icon = catIcon,
+                            tint = catTint,
+                            onSelect = viewModel::select,
                         )
-                    }
-                    items(scenarios, key = { it.code }) { scenario ->
-                        ScenarioCard(scenario = scenario, onClick = { viewModel.select(scenario) })
                     }
                 }
             }
@@ -122,53 +150,181 @@ fun ConversationTopicsScreen(
     }
 }
 
+/** Một nhóm chủ đề: tiêu đề chữ sạch + 1 thẻ trắng/tối bo góc gộp các tình huống bên trong. */
 @Composable
-private fun ScenarioCard(scenario: ScenarioDto, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val haptic = LocalHapticFeedback.current
-    Card(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onClick()
-        },
-        interactionSource = interactionSource,
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressScale(pressed, targetScale = 0.97f),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = scenario.titleVi,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                LevelChip(levelLabel(scenario.suggestedLevels) ?: "Mọi trình độ")
-            }
-            Text(
-                text = scenario.goalVi ?: "Nói chuyện tự nhiên về cuộc sống hằng ngày.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+private fun ScenarioGroup(
+    category: String,
+    scenarios: List<ScenarioDto>,
+    icon: ImageVector,
+    tint: Color,
+    onSelect: (ScenarioDto) -> Unit,
+) {
+    val shadowDepth = 3.dp
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = category,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Box(modifier = Modifier.fillMaxWidth().padding(bottom = shadowDepth)) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(y = shadowDepth)
+                    .clip(ShapeXl)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
             )
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = ShapeXl,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    scenarios.forEachIndexed { index, scenario ->
+                        ScenarioRow(
+                            scenario = scenario,
+                            icon = icon,
+                            tint = tint,
+                            onClick = { onSelect(scenario) },
+                        )
+                        if (index < scenarios.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                                modifier = Modifier.padding(start = 68.dp, end = 14.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-internal fun LevelChip(label: String) {
+private fun ScenarioRow(
+    scenario: ScenarioDto,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (pressed) MaterialTheme.colorScheme.surfaceContainerHigh
+                else Color.Transparent,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+            )
+            .pressScale(pressed, targetScale = 0.985f)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = 0.13f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = scenario.titleVi,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                levelLabel(scenario.suggestedLevels)?.let { level ->
+                    Text(
+                        text = level,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Text(
+                text = scenario.goalVi ?: "Trò chuyện tự nhiên về cuộc sống hằng ngày.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Chỉ xoay vòng đúng 4 màu chủ đạo của app (không dùng cầu vồng rời rạc). */
+private fun categoryStyle(category: String): Pair<ImageVector, Color> {
+    val lower = category.lowercase()
+    return when {
+        "ăn" in lower || "nhà hàng" in lower || "cà phê" in lower ->
+            Icons.Rounded.Restaurant to Orange400
+        "đi lại" in lower || "giao thông" in lower || "xe" in lower ->
+            Icons.Rounded.DirectionsBus to Sky500
+        "mua" in lower || "cửa hàng" in lower ->
+            Icons.Rounded.ShoppingBag to Green500
+        "du lịch" in lower || "sân bay" in lower || "khách sạn" in lower ->
+            Icons.Rounded.Flight to Sky500
+        "sức khỏe" in lower || "bệnh" in lower || "y tế" in lower ->
+            Icons.Rounded.LocalHospital to Orange400
+        "làm quen" in lower || "bạn" in lower || "giao tiếp" in lower ->
+            Icons.Rounded.WavingHand to Indigo500
+        "công việc" in lower || "phỏng vấn" in lower || "văn phòng" in lower ->
+            Icons.Rounded.Work to Indigo500
+        else -> Icons.Rounded.Forum to Green500
+    }
+}
+
+@Composable
+internal fun LevelChip(label: String, tint: Color = MaterialTheme.extendedColors.info) {
     Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.small,
+        color = tint.copy(alpha = 0.14f),
+        contentColor = tint,
+        shape = RoundedCornerShape(50),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
 }
@@ -244,13 +400,14 @@ internal fun ConversationTopBar(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
+        TactileIconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

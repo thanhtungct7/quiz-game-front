@@ -27,8 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
@@ -44,7 +42,7 @@ fun RoomCodeCard(roomCode: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -52,7 +50,7 @@ fun RoomCodeCard(roomCode: String, modifier: Modifier = Modifier) {
         Text(
             text = "Mã phòng",
             style = MaterialTheme.typography.bodyLarge,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
         Text(

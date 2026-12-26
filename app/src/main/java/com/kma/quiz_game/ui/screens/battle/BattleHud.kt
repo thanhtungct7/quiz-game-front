@@ -2,7 +2,9 @@ package com.kma.quiz_game.ui.screens.battle
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,6 +34,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.kma.quiz_game.ui.components.MotionDuration
 import com.kma.quiz_game.ui.components.bounceOnTrigger
 import com.kma.quiz_game.ui.components.pressScale
@@ -39,6 +48,7 @@ import com.kma.quiz_game.ui.components.shakeOnTrigger
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -89,20 +100,20 @@ fun BattleHpBar(
     impactDelayMillis: Int = 0,
 ) {
     val safe = fraction.coerceIn(0f, 1f)
-    val animated by animateFloatAsState(
+    val animated = animateFloatAsState(
         targetValue = safe,
         animationSpec = tween(durationMillis = 220, delayMillis = impactDelayMillis),
         label = "battleHp",
     )
     // Lớp ghost trễ thêm 180ms rồi trượt mượt đuổi theo để cảm giác đòn đánh "đã mắt" hơn.
-    val ghost by animateFloatAsState(
+    val ghost = animateFloatAsState(
         targetValue = safe,
         animationSpec = tween(durationMillis = 360, delayMillis = impactDelayMillis + 180),
         label = "battleHpGhost",
     )
     BattleMeter(
         fraction = animated,
-        ghostFraction = ghost.coerceAtLeast(animated),
+        ghostFraction = ghost,
         color = color ?: BattleTheme.healthColor(safe),
         height = height,
         modifier = modifier,
@@ -113,7 +124,7 @@ fun BattleHpBar(
 @Composable
 fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 10.dp) {
     val safe = (mana.toFloat() / MAX_MANA).coerceIn(0f, 1f)
-    val animated by animateFloatAsState(
+    val animated = animateFloatAsState(
         targetValue = safe,
         animationSpec = tween(durationMillis = 260),
         label = "battleMana",
@@ -127,45 +138,67 @@ fun BattleManaBar(mana: Int, modifier: Modifier = Modifier, height: Dp = 10.dp) 
 }
 
 /**
- * Một cái thanh: đường rãnh lún xuống, lớp ghost vàng nhạt (tuỳ chọn), phần đầy có ánh sáng, và
- * khung mảnh tách lớp rõ.
+ * Một cái thanh: vẽ trực tiếp qua `drawBehind` (0 relayout, 0 recomposition khi máu/mana chạy,
+ * đầu bo tròn sắc nét ở mọi mức %).
  */
 @Composable
 private fun BattleMeter(
-    fraction: Float,
+    fraction: State<Float>,
     color: Color,
     height: Dp,
     modifier: Modifier = Modifier,
-    ghostFraction: Float = 0f,
+    ghostFraction: State<Float>? = null,
 ) {
+    val fillBrush = remember(color) { BattleTheme.barBrush(color) }
+    val ghostColor = remember { Color(0xFFFFE082).copy(alpha = 0.72f) }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(BattleTheme.BarShape)
-            .background(BattleTheme.StoneSunken)
-            .border(1.dp, BattleTheme.Edge, BattleTheme.BarShape),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (ghostFraction > fraction) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(ghostFraction)
-                    .fillMaxHeight()
-                    .padding(1.5.dp)
-                    .clip(BattleTheme.BarShape)
-                    .background(Color(0xFFFFE082).copy(alpha = 0.72f)),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .padding(1.5.dp)
-                .clip(BattleTheme.BarShape)
-                .background(BattleTheme.barBrush(color)),
-        )
-    }
+            .drawBehind {
+                val outerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                val inset = 1.5.dp.toPx()
+                val innerRadius = CornerRadius(
+                    (3.dp.toPx() - inset).coerceAtLeast(1.dp.toPx()),
+                    (3.dp.toPx() - inset).coerceAtLeast(1.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = BattleTheme.StoneSunken,
+                    size = size,
+                    cornerRadius = outerRadius,
+                )
+                val innerW = (size.width - inset * 2f).coerceAtLeast(0f)
+                val innerH = (size.height - inset * 2f).coerceAtLeast(0f)
+                val f = fraction.value.coerceIn(0f, 1f)
+                val g = (ghostFraction?.value ?: 0f).coerceIn(0f, 1f)
+                if (g > f && innerW > 0f && innerH > 0f) {
+                    val gw = (innerW * g).coerceAtLeast(minOf(innerW, innerH))
+                    drawRoundRect(
+                        color = ghostColor,
+                        topLeft = Offset(inset, inset),
+                        size = Size(gw, innerH),
+                        cornerRadius = innerRadius,
+                    )
+                }
+                if (f > 0f && innerW > 0f && innerH > 0f) {
+                    val fw = (innerW * f).coerceAtLeast(minOf(innerW, innerH))
+                    drawRoundRect(
+                        brush = fillBrush,
+                        topLeft = Offset(inset, inset),
+                        size = Size(fw, innerH),
+                        cornerRadius = innerRadius,
+                    )
+                }
+                val stroke = 1.dp.toPx()
+                drawRoundRect(
+                    color = BattleTheme.Edge,
+                    topLeft = Offset(stroke / 2f, stroke / 2f),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = outerRadius,
+                    style = Stroke(width = stroke),
+                )
+            },
+    )
 }
 
 /**
@@ -210,30 +243,78 @@ fun BattleOptionCard(
     val haptics = LocalHapticFeedback.current
     val lit = state != ChallengeOptionState.NONE && state != ChallengeOptionState.REMOVED
     val graded = state == ChallengeOptionState.CORRECT || state == ChallengeOptionState.WRONG
+    // Ô bị phao REMOVE_OPTIONS loại mờ biến mất hẳn (alpha = 0f, giữ nguyên slot để các đáp án
+    // còn lại không nhảy vị trí hay phóng to), chạy hoàn toàn trên GPU qua graphicsLayer.
+    val visibilityAlpha = animateFloatAsState(
+        targetValue = if (state == ChallengeOptionState.REMOVED) 0f else 1f,
+        animationSpec = tween(durationMillis = 180, easing = MotionDuration.EmphasizedDecelerate),
+        label = "optRemovedAlpha",
+    )
+    val clickableEnabled = enabled && state != ChallengeOptionState.REMOVED
+    // Hiệu ứng GPU nhẹ: nhún khi chọn (NONE -> SELECTED), nháy sáng mềm khi chấm đúng/sai.
+    val selectPop = remember(animationKey) { Animatable(1f) }
+    val flashAlpha = remember(animationKey) { Animatable(0f) }
+    var prevState by remember(animationKey) { mutableStateOf(state) }
+    LaunchedEffect(state, animationKey) {
+        if (state == ChallengeOptionState.SELECTED && prevState == ChallengeOptionState.NONE) {
+            selectPop.snapTo(1f)
+            selectPop.animateTo(
+                1f,
+                keyframes {
+                    durationMillis = 160
+                    0.97f at 50
+                    1.015f at 110
+                    1f at 160
+                },
+            )
+        } else if (state == ChallengeOptionState.CORRECT && prevState != ChallengeOptionState.CORRECT) {
+            flashAlpha.snapTo(0.24f)
+            flashAlpha.animateTo(0f, tween(280))
+        } else if (state == ChallengeOptionState.WRONG && prevState != ChallengeOptionState.WRONG) {
+            flashAlpha.snapTo(0.22f)
+            flashAlpha.animateTo(0f, tween(220))
+        }
+        prevState = state
+    }
+    val flashColor = if (state == ChallengeOptionState.WRONG) BattleTheme.Blood else BattleTheme.Venom
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(pressed && enabled, targetScale = 0.945f)
+            .graphicsLayer {
+                val s = selectPop.value
+                scaleX = s
+                scaleY = s
+                alpha = visibilityAlpha.value
+            }
+            .pressScale(pressed && clickableEnabled, targetScale = 0.945f)
             .bounceOnTrigger(trigger = state == ChallengeOptionState.CORRECT, resetKey = animationKey)
             .shakeOnTrigger(trigger = state == ChallengeOptionState.WRONG, resetKey = animationKey)
             .clip(BattleTheme.TileShape)
-            .background(if (lit || (pressed && enabled)) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
+            .background(if (lit || (pressed && clickableEnabled)) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
+            .drawBehind {
+                val a = flashAlpha.value
+                if (a > 0f) {
+                    drawRoundRect(
+                        color = flashColor.copy(alpha = a),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                    )
+                }
+            }
             .border(
                 2.dp,
-                if (pressed && enabled && !lit) BattleTheme.Gold else border,
+                if (pressed && clickableEnabled && !lit) BattleTheme.Gold else border,
                 BattleTheme.TileShape,
             )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                enabled = enabled,
+                enabled = clickableEnabled,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
             )
-            .alpha(if (state == ChallengeOptionState.REMOVED) 0.5f else 1f)
             .padding(if (imagePath != null) 6.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -284,29 +365,31 @@ fun BattleOptionCard(
                     }
                 }
             }
-            choiceLabel != null -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (lit) border.copy(alpha = 0.22f) else BattleTheme.StoneSunken)
-                        .border(1.dp, border, RoundedCornerShape(50)),
-                    contentAlignment = Alignment.Center,
+            choiceLabel != null -> Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(end = 24.dp),
                 ) {
-                    Text(
-                        text = choiceLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = content,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (lit) border.copy(alpha = 0.22f) else BattleTheme.StoneSunken)
+                            .border(1.dp, border, RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = choiceLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = content,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) { label() }
+                    if (onPlayAudio != null) SpeakerButton(onClick = onPlayAudio, tint = content)
                 }
-                Box(modifier = Modifier.weight(1f)) { label() }
-                if (onPlayAudio != null) SpeakerButton(onClick = onPlayAudio, tint = content)
-                statusIcon()
+                Box(modifier = Modifier.align(Alignment.CenterEnd)) { statusIcon() }
             }
             onPlayAudio != null -> Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -316,12 +399,12 @@ fun BattleOptionCard(
                 SpeakerButton(onClick = onPlayAudio, tint = content)
                 statusIcon()
             }
-            else -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(modifier = Modifier.weight(1f, fill = false)) { label() }
-                statusIcon()
+            else -> Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) { label() }
+                Box(modifier = Modifier.align(Alignment.CenterEnd)) { statusIcon() }
             }
         }
     }
@@ -432,21 +515,35 @@ private fun BattleSkillSlot(
     modifier: Modifier = Modifier,
     blocked: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     val border by animateColorAsState(
-        targetValue = if (ready) BattleTheme.Gold else BattleTheme.Edge,
+        targetValue = when {
+            pressed -> BattleTheme.Gold
+            ready -> BattleTheme.Gold
+            else -> BattleTheme.Edge
+        },
         label = "battleSkillBorder",
     )
 
     Column(
         modifier = modifier
+            .pressScale(pressed, targetScale = 0.93f)
             .clip(BattleTheme.TileShape)
-            .background(if (ready) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
+            .background(if (ready || pressed) BattleTheme.tileLitBrush else BattleTheme.tileBrush)
             .border(2.dp, border, BattleTheme.TileShape)
             .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick,
-                onLongClick = onLongClick,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
             )
             .padding(vertical = 8.dp, horizontal = 4.dp)
             .alpha(if (ready) 1f else if (blocked) 0.35f else 0.55f),

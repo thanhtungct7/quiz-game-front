@@ -20,9 +20,11 @@ import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material3.Icon
 import com.kma.quiz_game.ui.components.shakeOnTrigger
 import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.ambientWash
 import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +68,7 @@ fun VerifyEmailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .ambientWash(ext.success)
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -105,6 +108,11 @@ fun VerifyEmailScreen(
             shape = ShapeXl,
             isError = uiState.errorMessage != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                errorContainerColor = MaterialTheme.colorScheme.surface,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .shakeOnTrigger(

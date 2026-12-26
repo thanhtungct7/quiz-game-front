@@ -36,26 +36,27 @@ val Orange400 = Color(0xFFFF9600)
 val Orange500 = Color(0xFFFF9600)
 val Orange600 = Color(0xFFE07B00)
 
-// Màu nền Dark Mode xanh đêm dịu (đồng bộ màn Battle và giúp bộ màu Duolingo nổi bật)
-val NightBg = Color(0xFF131F24)
-val NightSurface = Color(0xFF1B2B34)
-val NightSurfaceHigh = Color(0xFF21333D)
-val NightSurfaceHighest = Color(0xFF273B47)
-val NightBorder = Color(0xFF2B3E4A)
+// Màu nền Dark Mode xanh đêm sâu (tách khối rõ với thẻ và đồng bộ màn Battle)
+val NightBg = Color(0xFF0E1720)
+val NightSurface = Color(0xFF172632)
+val NightSurfaceHigh = Color(0xFF203443)
+val NightSurfaceHighest = Color(0xFF284154)
+val NightBorder = Color(0xFF2E4758)
 
-// Màu chữ & các mặt trung tính (Light Mode giữ nguyên; Dark Mode phối hợp NightBg)
-val Neutral050 = Color(0xFFF7F7F7)
-val Neutral100 = Color(0xFFE5E5E5)
-val Neutral200 = Color(0xFFCCCCCC)
+// Màu chữ & các mặt trung tính (Light Mode dịu mắt xám-lam phấn; Dark Mode tương phản rõ)
+val Neutral050 = Color(0xFFE2EAF2)
+val Neutral100 = Color(0xFFD5E0EB)
+val Neutral200 = Color(0xFFC6D4E1)
 val Neutral300 = Color(0xFFAFAFAF)
-val Neutral400 = Color(0xFF94A8B3)
-val Neutral500 = Color(0xFF6B7C87)
-val Neutral600 = Color(0xFF4B4B4B)
-val Neutral700 = Color(0xFF3C3C3C)
-val Neutral800 = Color(0xFF2B2B2B)
+val Neutral400 = Color(0xFFA5BAC6)
+val Neutral500 = Color(0xFF64788B)
+val Neutral600 = Color(0xFF4F6275)
+val Neutral700 = Color(0xFF2B3D4E)
+val Neutral800 = Color(0xFF162330)
 
 val SurfaceLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFFFFFFF)
+val BackgroundLight = Color(0xFFEEF3F8)
+val OnDarkPrimary = Color(0xFFEBF2F7)
 
 /**
  * Bảng màu ngữ nghĩa mở rộng theo Light / Dark mode để các màn hình không phải hardcode màu
@@ -111,7 +112,7 @@ val LightExtendedColors = ExtendedColors(
     premiumContainer = Indigo100,
     onPremiumContainer = Indigo900,
     locked = Neutral100,
-    lockedContent = Neutral400,
+    lockedContent = Color(0xFF8395A7),
     lockedBorder = Neutral200,
     link = Green700,
 )

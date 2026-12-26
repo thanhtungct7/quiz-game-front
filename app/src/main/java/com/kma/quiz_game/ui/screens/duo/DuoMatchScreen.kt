@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -251,7 +252,7 @@ private fun TopBar(session: DuoSession, onExit: () -> Unit, onChat: () -> Unit) 
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onExit) {
+        TactileIconButton(onClick = onExit) {
             Icon(Icons.Filled.Close, contentDescription = "Thoát trận", tint = BattleTheme.ParchmentDim)
         }
         Text(
@@ -261,7 +262,7 @@ private fun TopBar(session: DuoSession, onExit: () -> Unit, onChat: () -> Unit) 
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
         )
-        IconButton(onClick = onChat) {
+        TactileIconButton(onClick = onChat) {
             Icon(
                 Icons.AutoMirrored.Filled.Chat,
                 contentDescription = "Trò chuyện",

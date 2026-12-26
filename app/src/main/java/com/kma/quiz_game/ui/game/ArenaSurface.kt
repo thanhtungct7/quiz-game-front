@@ -6,12 +6,22 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import com.kma.quiz_game.ui.components.MotionDuration
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,7 +47,11 @@ import com.badlogic.gdx.backends.android.AndroidFragmentApplication
  * thanh và các nút thì do Compose vẽ chồng lên nó.
  */
 @Composable
-fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
+fun ArenaSurface(
+    bridge: ArenaBridge,
+    modifier: Modifier = Modifier,
+    overlayColor: Color = Color(0xFF12101A),
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
     // Không có FragmentActivity thì chẳng có chỗ nào để đặt cái mặt vẽ. HUD tự nó đã là một màn
@@ -46,13 +60,24 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
 
     val containerId = remember { View.generateViewId() }
     val tag = remember { "$FRAGMENT_TAG-$containerId" }
+    // Màn phủ Compose đè trên GLSurfaceView: không gắn alpha trực tiếp lên SurfaceView (dễ nháy đen
+    // trên Android), chỉ fade màn phủ 1f -> 0f sau khi GL đã attach và vẽ frame đầu tiên.
+    val veilAlpha = remember { Animatable(1f) }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            FragmentContainerView(viewContext).apply { id = containerId }
-        },
-    )
+    Box(modifier = modifier) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { viewContext ->
+                FragmentContainerView(viewContext).apply { id = containerId }
+            },
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = veilAlpha.value }
+                .background(overlayColor),
+        )
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val isActive = remember(lifecycleOwner) { AtomicBoolean(false) }
@@ -65,13 +90,25 @@ fun ArenaSurface(bridge: ArenaBridge, modifier: Modifier = Modifier) {
         ArenaFragment.pending = null
     }
 
-    // Trì hoãn attach() tới sau khi hiệu ứng fade-in 160ms hoàn tất để vào trận không khựng
-    // bởi việc khởi tạo OpenGL context ngay giữa lúc màn hình đang hiện ra.
+    // Đẩy attach sang 200ms (sau hẳn GL_FADE_IN_MS = 160ms), chờ frame thứ 2 (timeout 600ms)
+    // rồi fade màn phủ tối 240ms theo curve cân đối để không còn giật mắt khi vào trận.
     LaunchedEffect(activity, containerId, lifecycleOwner, bridge) {
         withFrameNanos { }
         delay(200)
         initialDelayDone.set(true)
+        bridge.firstFrameReady.set(false)
         attachIfReady(activity.supportFragmentManager)
+        withTimeoutOrNull(600L) {
+            while (!bridge.firstFrameReady.get()) {
+                withFrameNanos { }
+            }
+        }
+        if (isActive.get()) {
+            veilAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 240, easing = CubicBezierEasing(0.22f, 0f, 0.12f, 1f)),
+            )
+        }
     }
 
     DisposableEffect(activity, containerId, lifecycleOwner, bridge) {
@@ -132,11 +169,13 @@ class ArenaFragment : AndroidFragmentApplication() {
     ): View? {
         val bridge = pending ?: return null
         val config = AndroidApplicationConfiguration().apply {
-            // Đấu trường là một phông nền, không phải một thế giới game: không cảm biến nào, và có
-            // kênh alpha để mặt Compose phía sau nó vẫn hiện xuyên qua.
+            // Đấu trường là một phông nền, không phải một thế giới game: không cảm biến nào, giữ
+            // nguyên thanh trạng thái Android (wifi, pin, đồng hồ) vì libGDX 1.13 mặc định bật
+            // useImmersiveMode = true, và có kênh alpha để mặt Compose phía sau hiện xuyên qua.
             useAccelerometer = false
             useCompass = false
             useGyroscope = false
+            useImmersiveMode = false
             r = 8
             g = 8
             b = 8

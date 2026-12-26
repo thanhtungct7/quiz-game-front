@@ -80,7 +80,7 @@ fun InventoryScreen(onPlayDuo: () -> Unit, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(16.dp))
 
-        if (state.isLoading) {
+        if (state.isLoading && state.inventory == null) {
             Box(Modifier.fillMaxWidth().height(200.dp), Alignment.Center) { CircularProgressIndicator() }
         }
 

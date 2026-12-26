@@ -378,6 +378,26 @@ class BattleReducerTest {
     }
 
     @Test
+    fun `payload or socket errors release a pending selected answer`() {
+        val pending = fighting().copy(myOptionIds = listOf("a"))
+
+        val payloadErr = reduce(
+            pending,
+            BattleEvent.Failed(BattleErrorDto(code = "INVALID_PAYLOAD", message = "bad")),
+        )
+        assertTrue(payloadErr.myOptionIds.isEmpty())
+
+        val rateErr = reduce(
+            pending,
+            BattleEvent.Failed(BattleErrorDto(code = "RATE_LIMITED", message = "slow down")),
+        )
+        assertTrue(rateErr.myOptionIds.isEmpty())
+
+        val closed = reduce(pending, BattleEvent.SocketClosed(willRetry = true))
+        assertTrue(closed.myOptionIds.isEmpty())
+    }
+
+    @Test
     fun `an error mid-fight does not throw the player out`() {
         val state = reduce(
             fighting(),

@@ -53,13 +53,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -165,29 +167,33 @@ fun QuestBanner(day: DailyQuestsDto?, onOpen: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** Một thanh tiến độ bo góc chạy hoạt ảnh tới [fraction]. */
+/** Một thanh tiến độ bo góc chạy hoạt ảnh tới [fraction], vẽ qua drawBehind (0 relayout, đầu bo luôn nét). */
 @Composable
 fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Int = 8) {
-    val animated by animateFloatAsState(
+    val animated = animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 700),
         label = "progress",
     )
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape((height / 2).dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animated)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape((height / 2).dp))
-                .background(color),
-        )
-    }
+            .drawBehind {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(color = trackColor, size = size, cornerRadius = radius)
+                val f = animated.value.coerceIn(0f, 1f)
+                if (f > 0f) {
+                    val fillW = (size.width * f).coerceAtLeast(minOf(size.width, size.height))
+                    drawRoundRect(
+                        color = color,
+                        size = Size(fillW, size.height),
+                        cornerRadius = radius,
+                    )
+                }
+            },
+    )
 }
 
 /**
@@ -360,40 +366,55 @@ private fun PopIn(content: @Composable () -> Unit) {
     LaunchedEffect(Unit) {
         scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
     }
-    Box(modifier = Modifier.scale(scale.value)) { content() }
+    Box(
+        modifier = Modifier.graphicsLayer {
+            val s = scale.value
+            scaleX = s
+            scaleY = s
+        },
+    ) { content() }
 }
 
-/** Vầng sáng phía sau phần thưởng: mười hai cái nêm mềm đang quay chậm. */
+/** Vầng sáng phía sau phần thưởng: mười hai cái nêm mềm đang quay chậm (cache Path, GPU rotate/alpha). */
 @Composable
 private fun TurningRays(color: Color, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "rays")
-    val angle by transition.animateFloat(
+    val angle = transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 9_000, easing = LinearEasing)),
         label = "rays-angle",
     )
-    val pulse by transition.animateFloat(
+    val pulse = transition.animateFloat(
         initialValue = 0.18f,
         targetValue = 0.32f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
         label = "rays-pulse",
     )
-    Canvas(modifier = modifier.rotate(angle)) {
-        val center = Offset(size.width / 2, size.height / 2)
-        val radius = size.minDimension / 2
-        val wedge = (Math.PI * 2 / RAY_COUNT / 2).toFloat()
-        repeat(RAY_COUNT) { index ->
-            val start = (Math.PI * 2 * index / RAY_COUNT).toFloat()
-            val path = Path().apply {
-                moveTo(center.x, center.y)
-                lineTo(center.x + radius * cos(start), center.y + radius * sin(start))
-                lineTo(center.x + radius * cos(start + wedge), center.y + radius * sin(start + wedge))
-                close()
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                rotationZ = angle.value
+                alpha = pulse.value
             }
-            drawPath(path, color.copy(alpha = pulse))
-        }
-    }
+            .drawWithCache {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension / 2f
+                val wedge = (Math.PI * 2 / RAY_COUNT / 2).toFloat()
+                val combined = Path().apply {
+                    repeat(RAY_COUNT) { index ->
+                        val start = (Math.PI * 2 * index / RAY_COUNT).toFloat()
+                        moveTo(center.x, center.y)
+                        lineTo(center.x + radius * cos(start), center.y + radius * sin(start))
+                        lineTo(center.x + radius * cos(start + wedge), center.y + radius * sin(start + wedge))
+                        close()
+                    }
+                }
+                onDrawBehind {
+                    drawPath(combined, color)
+                }
+            },
+    )
 }
 
 private const val RAY_COUNT = 12

@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,9 +43,6 @@ import com.kma.quiz_game.data.remote.dto.DuoMatchDetailDto
 import com.kma.quiz_game.data.remote.dto.DuoSkillUseDto
 import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Indigo500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Sky500
 
 /**
@@ -76,10 +74,7 @@ fun DuoMatchDetailScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val haptic = LocalHapticFeedback.current
-            IconButton(onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onBack()
-            }) {
+            TactileIconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
             }
             Text(text = "Chi tiết trận", style = MaterialTheme.typography.headlineMedium)
@@ -93,7 +88,7 @@ fun DuoMatchDetailScreen(
                 Text(
                     text = state.errorMessage ?: "Không tải được trận đấu.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp),
                 )
@@ -118,27 +113,27 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "${match.myScore} - ${match.opponentScore}",
             style = MaterialTheme.typography.displayLarge,
-            color = Neutral700,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
         )
         Text(
             text = "vs ${match.opponent?.username ?: "đối thủ"}",
             style = MaterialTheme.typography.bodyLarge,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = "${match.myCorrect}/${match.questionCount} đúng · " +
                 (match.durationSeconds?.let { "${it}s" } ?: "chưa kết thúc"),
             style = MaterialTheme.typography.bodyMedium,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         // Máu, không phải điểm, mới là thứ match được phân định theo -- nên bản phát lại mở đầu bằng nó.
@@ -154,7 +149,7 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
                     color = Green500,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(text = "máu của bạn", style = MaterialTheme.typography.bodyMedium, color = Neutral500)
+                Text(text = "máu của bạn", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -163,7 +158,7 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
                     color = Sky500,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(text = "máu đối thủ", style = MaterialTheme.typography.bodyMedium, color = Neutral500)
+                Text(text = "máu đối thủ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -177,12 +172,12 @@ private fun DetailHeader(match: DuoMatchDetailDto) {
  */
 @Composable
 private fun SkillLog(skillUses: List<DuoSkillUseDto>) {
-    Surface(color = Neutral050, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text(
                 text = "Kỹ năng đã dùng",
                 style = MaterialTheme.typography.labelLarge,
-                color = Neutral500,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
             HorizontalDivider()

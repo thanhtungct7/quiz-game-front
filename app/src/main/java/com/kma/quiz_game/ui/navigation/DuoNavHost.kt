@@ -3,15 +3,24 @@ package com.kma.quiz_game.ui.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,11 +42,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import com.kma.quiz_game.ui.screens.battle.BattleTheme
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -52,6 +72,7 @@ import androidx.navigation.toRoute
 import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.data.push.PushRoute
 import com.kma.quiz_game.data.remote.dto.ConversationStatus
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.screens.battle.BattleResultScreen
 import com.kma.quiz_game.ui.screens.battle.BattleScreen
 import com.kma.quiz_game.ui.screens.benchmark.BenchmarkExamScreen
@@ -81,18 +102,17 @@ import com.kma.quiz_game.ui.screens.review.ReviewSessionScreen
 import kotlinx.coroutines.launch
 
 /**
- * Chuyển cảnh trượt cửa sổ sắc nét:
- * - 5 tab đáy: màn cũ fadeOut siêu nhanh (55ms) không trượt để bấm liên tiếp vẫn 0% đè nhau;
- *   màn mới trượt nhẹ đúng hướng it/6 + fadeIn 160ms mượt mắt.
- * - Màn chi tiết & nút `<-`: trượt toàn màn hình 240ms vào / 220ms ra.
- * - Battle / DuoMatch: fade 160ms/120ms (không kéo trượt GLSurfaceView).
+ * Chuyển cảnh đồng bộ, mượt tuyệt đối và 0% lỗi đè/chớp màn:
+ * - 5 tab đáy & màn chi tiết (Nhiệm vụ, Ôn tập, Nói AI, Battle...): fadeIn(200ms) / fadeOut(140ms)
+ *   êm ái theo curve CubicBezier(0.22, 0, 0.12, 1), không trượt chồng hay giật thanh tab đáy.
  */
-private const val TAB_ENTER_MS = 170
-private const val TAB_EXIT_MS = 55
-private const val DETAIL_ENTER_MS = 240
-private const val DETAIL_EXIT_MS = 220
-private const val GL_FADE_IN_MS = 160
-private const val GL_FADE_OUT_MS = 120
+internal val A15EmphasizedDecelerate = CubicBezierEasing(0.22f, 0f, 0.12f, 1f)
+private const val TAB_ENTER_MS = 200
+private const val TAB_EXIT_MS = 140
+private const val DETAIL_ENTER_MS = 200
+private const val DETAIL_EXIT_MS = 140
+private const val GL_FADE_IN_MS = 180
+private const val GL_FADE_OUT_MS = 130
 
 /**
  * Phần app ở trạng thái đã đăng nhập.
@@ -107,19 +127,16 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = BOTTOM_NAV_ITEMS.any { item ->
-        currentDestination.isTab(item.destination)
-    }
-
-    // Giữ NavHost luôn đủ chiều cao toàn màn hình để thanh dưới trượt ẩn/hiện mượt mà
-    // (không bóp lại chiều cao NavHost giữa chừng làm giật hoạt ảnh mở Nhiệm vụ/Ôn tập/Nói AI).
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val density = LocalDensity.current
-    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
-    val tabBottomPadding = if (bottomBarHeightPx > 0) {
-        with(density) { bottomBarHeightPx.toDp() }
-    } else {
-        80.dp + navBarBottom
+    val isDarkBg = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val view = LocalView.current
+    // Luôn giữ đồng bộ dải thanh trạng thái Android (màu nền app + màu icon chuẩn Light/Dark)
+    // kể cả khi vào Battle/DuoMatch, không kéo tối #12101A lên đè sát cạnh trên màn hình.
+    DisposableEffect(view, isDarkBg) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = !isDarkBg
+        onDispose { }
     }
 
     // Từ đây trở đi là đã đăng nhập: nói cho server biết nơi liên lạc với bản cài này. Cố gắng hết
@@ -138,26 +155,27 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .background(MaterialTheme.colorScheme.background)
                 .clipToBounds(),
-            enterTransition = { windowEnterTransition(isPop = false) },
-            exitTransition = { windowExitTransition(isPop = false) },
-            popEnterTransition = { windowEnterTransition(isPop = true) },
-            popExitTransition = { windowExitTransition(isPop = true) },
+            enterTransition = { windowEnterTransition() },
+            exitTransition = { windowExitTransition() },
+            popEnterTransition = { windowEnterTransition() },
+            popExitTransition = { windowExitTransition() },
         ) {
             composable<Destination.Learn> {
-                ScreenWindow(bottomPadding = tabBottomPadding) {
+                TabScreenWindow(selectedTab = Destination.Learn, navController = navController) {
                     LearnScreen(
                         // Một cửa ải trên lộ trình là một monster, và trước nó là phần học của chính nó.
-                        onLessonClick = { lessonId -> navController.navigate(Destination.LessonGuide(lessonId)) },
+                        onLessonClick = { lessonId -> navController.navigateSingleTop(Destination.LessonGuide(lessonId)) },
                         onStartBenchmark = { capLevel ->
-                            navController.navigate(Destination.BenchmarkExam(capLevel))
+                            navController.navigateSingleTop(Destination.BenchmarkExam(capLevel))
                         },
-                        onOpenConversation = { navController.navigate(Destination.ConversationTopics) },
-                        onOpenQuests = { navController.navigate(Destination.DailyQuests) },
-                        onOpenRemediation = { lessonId -> navController.navigate(Destination.Remediation(lessonId)) },
-                        onOpenReview = { navController.navigate(Destination.ReviewSession) },
-                        onOpenNotebook = { navController.navigate(Destination.MistakeNotebook) },
-                        onOpenGrammar = { navController.navigate(Destination.GrammarStats) },
+                        onOpenConversation = { navController.navigateSingleTop(Destination.ConversationTopics) },
+                        onOpenQuests = { navController.navigateSingleTop(Destination.DailyQuests) },
+                        onOpenRemediation = { lessonId -> navController.navigateSingleTop(Destination.Remediation(lessonId)) },
+                        onOpenReview = { navController.navigateSingleTop(Destination.ReviewSession) },
+                        onOpenNotebook = { navController.navigateSingleTop(Destination.MistakeNotebook) },
+                        onOpenGrammar = { navController.navigateSingleTop(Destination.GrammarStats) },
                     )
                 }
             }
@@ -226,8 +244,8 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 ScreenWindow(bottomPadding = navBarBottom, elevated = true) {
                     ConversationTopicsScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenHistory = { navController.navigate(Destination.ConversationHistory) },
-                        onStarted = { sessionId -> navController.navigate(Destination.ConversationChat(sessionId)) },
+                        onOpenHistory = { navController.navigateSingleTop(Destination.ConversationHistory) },
+                        onStarted = { sessionId -> navController.navigateSingleTop(Destination.ConversationChat(sessionId)) },
                     )
                 }
             }
@@ -287,21 +305,21 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 }
             }
             composable<Destination.Leaderboard> {
-                ScreenWindow(bottomPadding = tabBottomPadding) {
+                TabScreenWindow(selectedTab = Destination.Leaderboard, navController = navController) {
                     LeaderboardScreen(onPlayDuo = { navController.navigateToTab(Destination.Duo) })
                 }
             }
             composable<Destination.Duo> {
-                ScreenWindow(bottomPadding = tabBottomPadding) {
+                TabScreenWindow(selectedTab = Destination.Duo, navController = navController) {
                     DuoHomeScreen(
                         // Socket mới quyết định khi nào một match tồn tại, nên phòng chờ chỉ phát tín
                         // hiệu ở đây.
                         onMatchStarting = { navController.navigateToMatch() },
-                        onOpenHistory = { navController.navigate(Destination.DuoHistory) },
-                        onOpenClasses = { navController.navigate(Destination.GameClass) },
-                        onOpenSkills = { navController.navigate(Destination.GameSkills) },
-                        onOpenLoadout = { navController.navigate(Destination.GameLoadout) },
-                        onOpenInventory = { navController.navigate(Destination.Shop) },
+                        onOpenHistory = { navController.navigateSingleTop(Destination.DuoHistory) },
+                        onOpenClasses = { navController.navigateSingleTop(Destination.GameClass) },
+                        onOpenSkills = { navController.navigateSingleTop(Destination.GameSkills) },
+                        onOpenLoadout = { navController.navigateSingleTop(Destination.GameLoadout) },
+                        onOpenInventory = { navController.navigateToTab(Destination.Shop) },
                     )
                 }
             }
@@ -343,14 +361,14 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
                 }
             }
             composable<Destination.Profile> {
-                ScreenWindow(bottomPadding = tabBottomPadding) {
+                TabScreenWindow(selectedTab = Destination.Profile, navController = navController) {
                     // Việc chỉnh sửa giờ là một sheet bên trong màn hình này, không phải một route:
                     // xem [EditProfileSheet].
                     MyProfileScreen(onLogout = { coroutineScope.launch { app.logout() } })
                 }
             }
             composable<Destination.Shop> {
-                ScreenWindow(bottomPadding = tabBottomPadding) {
+                TabScreenWindow(selectedTab = Destination.Shop, navController = navController) {
                     CharacterHubScreen(onPlayDuo = { navController.navigateToTab(Destination.Duo) })
                 }
             }
@@ -437,32 +455,6 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
             }
         }
 
-        // Ẩn/hiện trực tiếp (không chạy AnimatedVisibility song song đúng frame trượt vào Nhiệm vụ/Nói AI)
-        if (showBottomBar) {
-            NavigationBar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { bottomBarHeightPx = it.height },
-            ) {
-                BOTTOM_NAV_ITEMS.forEach { item ->
-                    val selected = currentDestination.isTab(item.destination)
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) navController.navigateToTab(item.destination)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = item.label,
-                            )
-                        },
-                        label = { Text(item.label) },
-                    )
-                }
-            }
-        }
-
         // Đặt sau NavHost trong cùng phần content, để graph của nó đã tại chỗ vào lúc đoạn này
         // chạy. Mở ra như một cú bấm thanh dưới: tab mà push gọi tên, với back stack của các tab
         // khác được lưu lại chứ không bỏ đi.
@@ -471,11 +463,59 @@ fun DuoNavHost(pushRoute: PushRoute? = null, onPushRouteConsumed: () -> Unit = {
             navController.navigateToTab(route.destination())
             // Màn nhiệm vụ và phiên ôn không phải tab: chúng mở chồng lên tab mà chúng được tới từ đó,
             // nên Back rơi vào lộ trình chứ không rơi ra khỏi app.
-            if (route == PushRoute.QUESTS) navController.navigate(Destination.DailyQuests)
+            if (route == PushRoute.QUESTS) navController.navigateSingleTop(Destination.DailyQuests)
             if (route == PushRoute.REVIEW) {
-                navController.navigate(Destination.ReviewSession) { launchSingleTop = true }
+                navController.navigateSingleTop(Destination.ReviewSession)
             }
             onPushRouteConsumed()
+        }
+    }
+}
+
+/**
+ * Bọc 5 tab chính kèm `NavigationBar` gắn trực tiếp vào từng cửa sổ tab: khi trượt mở màn chi
+ * tiết hay bấm `<-` quay về, màn chi tiết trượt sạch phía trên — `NavigationBar` không còn chớp
+ * hay nhảy đè lên màn đang trượt ra.
+ */
+@Composable
+private fun TabScreenWindow(
+    selectedTab: Destination,
+    navController: NavController,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                content()
+            }
+            NavigationBar {
+                val haptic = LocalHapticFeedback.current
+                BOTTOM_NAV_ITEMS.forEach { item ->
+                    val selected = item.destination::class == selectedTab::class
+                    val tabIx = remember { MutableInteractionSource() }
+                    val tabPressed by tabIx.collectIsPressedAsState()
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (!selected) navController.navigateToTab(item.destination)
+                        },
+                        interactionSource = tabIx,
+                        icon = {
+                            BouncingTabIcon(
+                                selected = selected,
+                                icon = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.label,
+                            )
+                        },
+                        label = { Text(item.label) },
+                        modifier = Modifier.pressScale(tabPressed, targetScale = 0.92f),
+                    )
+                }
+            }
         }
     }
 }
@@ -521,60 +561,64 @@ private fun ScreenWindow(
     }
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.windowEnterTransition(
-    isPop: Boolean,
-): EnterTransition {
-    val fromTab = initialState.destination.tabIndex()
-    val toTab = targetState.destination.tabIndex()
-    if (fromTab != null && toTab != null) {
-        if (fromTab == toTab) return EnterTransition.None
-        val dir = if (toTab > fromTab) {
-            AnimatedContentTransitionScope.SlideDirection.Start
-        } else {
-            AnimatedContentTransitionScope.SlideDirection.End
+/** Icon tab đáy nảy nhẹ một nhịp (0.86 → 1.06 → 1.0) trên GPU khi vừa được chọn. */
+@Composable
+private fun BouncingTabIcon(
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+) {
+    val scale = remember { Animatable(1f) }
+    var wasSelected by remember { androidx.compose.runtime.mutableStateOf(selected) }
+    LaunchedEffect(selected) {
+        if (selected && !wasSelected) {
+            scale.snapTo(0.86f)
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = keyframes {
+                    durationMillis = 200
+                    1.06f at 110
+                    1f at 200
+                },
+            )
         }
-        return slideIntoContainer(dir, tween(TAB_ENTER_MS, easing = FastOutSlowInEasing)) { it / 6 } +
-            fadeIn(tween(TAB_ENTER_MS, easing = FastOutSlowInEasing), initialAlpha = 0.2f)
+        wasSelected = selected
     }
-    if (initialState.destination.hasGlSurface() || targetState.destination.hasGlSurface()) {
-        return fadeIn(tween(GL_FADE_IN_MS, easing = FastOutSlowInEasing))
-    }
-    return if (isPop) {
-        slideIntoContainer(
-            towards = AnimatedContentTransitionScope.SlideDirection.End,
-            animationSpec = tween(DETAIL_EXIT_MS, easing = FastOutSlowInEasing),
-        ) { it / 4 }
-    } else {
-        slideIntoContainer(
-            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-            animationSpec = tween(DETAIL_ENTER_MS, easing = FastOutSlowInEasing),
-        ) { it }
-    }
+    Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        modifier = Modifier.graphicsLayer {
+            val s = scale.value
+            scaleX = s
+            scaleY = s
+        },
+    )
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.windowExitTransition(
-    isPop: Boolean,
-): ExitTransition {
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.windowEnterTransition(): EnterTransition {
+    val easing = A15EmphasizedDecelerate
     val fromTab = initialState.destination.tabIndex()
     val toTab = targetState.destination.tabIndex()
-    if (fromTab != null && toTab != null) {
-        if (fromTab == toTab) return ExitTransition.None
-        return fadeOut(tween(TAB_EXIT_MS, easing = FastOutSlowInEasing))
+    if (fromTab != null && toTab != null && fromTab == toTab) return EnterTransition.None
+    val duration = when {
+        initialState.destination.hasGlSurface() || targetState.destination.hasGlSurface() -> GL_FADE_IN_MS
+        fromTab != null && toTab != null -> TAB_ENTER_MS
+        else -> DETAIL_ENTER_MS
     }
-    if (initialState.destination.hasGlSurface() || targetState.destination.hasGlSurface()) {
-        return fadeOut(tween(GL_FADE_OUT_MS, easing = FastOutSlowInEasing))
+    return fadeIn(tween(duration, easing = easing))
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.windowExitTransition(): ExitTransition {
+    val easing = A15EmphasizedDecelerate
+    val fromTab = initialState.destination.tabIndex()
+    val toTab = targetState.destination.tabIndex()
+    if (fromTab != null && toTab != null && fromTab == toTab) return ExitTransition.None
+    val duration = when {
+        initialState.destination.hasGlSurface() || targetState.destination.hasGlSurface() -> GL_FADE_OUT_MS
+        fromTab != null && toTab != null -> TAB_EXIT_MS
+        else -> DETAIL_EXIT_MS
     }
-    return if (isPop) {
-        slideOutOfContainer(
-            towards = AnimatedContentTransitionScope.SlideDirection.End,
-            animationSpec = tween(DETAIL_EXIT_MS, easing = FastOutSlowInEasing),
-        ) { it }
-    } else {
-        slideOutOfContainer(
-            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-            animationSpec = tween(DETAIL_ENTER_MS, easing = FastOutSlowInEasing),
-        ) { it / 4 }
-    }
+    return fadeOut(tween(duration, easing = easing))
 }
 
 private fun NavDestination?.hasGlSurface(): Boolean =
@@ -592,6 +636,10 @@ private fun NavDestination?.tabIndex(): Int? =
 private fun PushRoute.destination(): Destination = when (this) {
     PushRoute.LEARN, PushRoute.QUESTS, PushRoute.REVIEW -> Destination.Learn
     PushRoute.LEADERBOARD -> Destination.Leaderboard
+}
+
+private fun NavController.navigateSingleTop(destination: Destination) {
+    navigate(destination) { launchSingleTop = true }
 }
 
 private fun NavController.navigateToTab(destination: Destination) {
@@ -637,4 +685,10 @@ private fun NavController.replaceResultWith(destination: Destination) {
         popUpTo(Destination.DuoResult) { inclusive = true }
         launchSingleTop = true
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

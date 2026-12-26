@@ -1,24 +1,27 @@
 package com.kma.quiz_game.ui.screens.game
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kma.quiz_game.ui.components.MotionDuration
+import com.kma.quiz_game.ui.components.SegmentedTabRow
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Tab thứ 4 của thanh điều hướng dưới, "Nhân vật": người bạn đồng hành nhân vật và mọi thứ đang sở
@@ -37,52 +40,41 @@ import androidx.compose.ui.unit.dp
 fun CharacterHubScreen(onPlayDuo: () -> Unit, modifier: Modifier = Modifier) {
     var selectedTab by remember { mutableStateOf(CharacterHubTab.WARDROBE) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        CharacterHubTabRow(
-            selected = selectedTab,
-            onSelect = { selectedTab = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.premium),
+    ) {
+        SegmentedTabRow(
+            labels = CharacterHubTab.entries.map { it.label },
+            selectedIndex = selectedTab.ordinal,
+            onSelect = { selectedTab = CharacterHubTab.entries[it] },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         )
 
-        when (selectedTab) {
-            CharacterHubTab.WARDROBE -> InventoryScreen(onPlayDuo = onPlayDuo, modifier = Modifier.weight(1f))
-            CharacterHubTab.CLASS -> ClassPickerScreen(onBack = null, modifier = Modifier.weight(1f))
-            CharacterHubTab.SHOP -> ShopScreen(modifier = Modifier.weight(1f))
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                val easing = MotionDuration.EmphasizedDecelerate
+                (fadeIn(tween(160, easing = easing)) +
+                    slideInHorizontally(tween(160, easing = easing)) { dir * (it / 12) })
+                    .togetherWith(fadeOut(tween(90, easing = easing)))
+                    .using(null)
+            },
+            label = "characterHubTab",
+            modifier = Modifier.weight(1f),
+        ) { tab ->
+            when (tab) {
+                CharacterHubTab.WARDROBE -> InventoryScreen(onPlayDuo = onPlayDuo, modifier = Modifier.fillMaxSize())
+                CharacterHubTab.CLASS -> ClassPickerScreen(onBack = null, modifier = Modifier.fillMaxSize())
+                CharacterHubTab.SHOP -> ShopScreen(modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
 
 private enum class CharacterHubTab { WARDROBE, SHOP, CLASS }
-
-@Composable
-private fun CharacterHubTabRow(
-    selected: CharacterHubTab,
-    onSelect: (CharacterHubTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptic = LocalHapticFeedback.current
-    TabRow(
-        selectedTabIndex = selected.ordinal,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)),
-    ) {
-        CharacterHubTab.entries.forEach { tab ->
-            Tab(
-                selected = tab == selected,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelect(tab)
-                },
-                text = {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal,
-                    )
-                },
-            )
-        }
-    }
-}
 
 private val CharacterHubTab.label: String
     get() = when (this) {

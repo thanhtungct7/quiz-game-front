@@ -1,6 +1,8 @@
 package com.kma.quiz_game.ui.screens.review
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,11 +56,12 @@ import com.kma.quiz_game.data.remote.dto.ChallengeTypeDto
 import com.kma.quiz_game.data.remote.dto.MistakeDto
 import com.kma.quiz_game.data.repository.MistakeFilter
 import com.kma.quiz_game.ui.components.DuoButton
-import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.TactileIconButton
 import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.theme.ShapeFull
 import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.ambientWash
 import com.kma.quiz_game.ui.theme.extendedColors
 
 /** Sổ lỗi sai: xem lại từng câu đã sai, đáp án đúng và lời giải thích. */
@@ -63,11 +73,20 @@ fun MistakeNotebookScreen(onBack: () -> Unit, onStartReview: () -> Unit) {
     )
     val state by viewModel.uiState.collectAsState()
     val summary by app.reviewRepository.summary.collectAsState()
+    var slideSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(280)
+        slideSettled = true
+    }
     LaunchedEffect(Unit) { app.reviewRepository.refresh() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.error),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại") }
+            TactileIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại") }
             Text("Sổ lỗi sai", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Row(
@@ -89,7 +108,7 @@ fun MistakeNotebookScreen(onBack: () -> Unit, onStartReview: () -> Unit) {
         }
 
         when {
-            state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            state.isLoading || !slideSettled -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
 
@@ -177,60 +196,83 @@ private fun MistakeCard(mistake: MistakeDto, expanded: Boolean, onToggle: () -> 
     val ext = MaterialTheme.extendedColors
     val badgeColor = if (mistake.mastered) ext.success else ext.warning
     val badgeBg = if (mistake.mastered) ext.successContainer else ext.warningContainer
-    Column(
+    val stripeColor = if (mistake.mastered) ext.success else ext.error
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .clip(ShapeXl)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), ShapeXl)
-            .tactileClickable(targetScale = 0.98f, onClick = onToggle)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeXl)
+            .tactileClickable(targetScale = 0.98f, onClick = onToggle),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            modifier = Modifier
+                .width(5.dp)
+                .fillMaxHeight()
+                .background(stripeColor),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = mistake.lessonTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (mistake.mastered) "Đã thuộc" else "Mức ${mistake.box}/5",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = badgeColor,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(ShapeFull)
+                        .background(badgeBg)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Text(mistake.question, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
-                text = mistake.lessonTitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = if (mistake.mastered) "Đã thuộc" else "Mức ${mistake.box}/5",
+                "Sai ${mistake.wrongCount} lần",
                 style = MaterialTheme.typography.labelSmall,
-                color = badgeColor,
+                color = ext.error,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(ShapeFull)
-                    .background(badgeBg)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .background(ext.error.copy(alpha = 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
             )
-        }
-        Text(mistake.question, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        Text("Sai ${mistake.wrongCount} lần", style = MaterialTheme.typography.bodySmall, color = ext.error)
 
-        AnimatedVisibility(visible = expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                val answer = correctAnswer(mistake)
-                if (answer == null) {
-                    Text(
-                        "Câu này đang nằm trong bài thi sát hạch chưa nộp, nên đáp án tạm ẩn.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Text(
-                        "Đáp án đúng: $answer",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ext.success,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                mistake.explanation?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    val answer = correctAnswer(mistake)
+                    if (answer == null) {
+                        Text(
+                            "Câu này đang nằm trong bài thi sát hạch chưa nộp, nên đáp án tạm ẩn.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            "Đáp án đúng: $answer",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ext.success,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    mistake.explanation?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-        }
-        if (!expanded) {
-            Text("Chạm để xem đáp án", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!expanded) {
+                Text("Chạm để xem đáp án", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

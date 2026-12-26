@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -93,7 +94,7 @@ private fun GuidePager(pages: List<GuidePage>, onStartBattle: () -> Unit, onExit
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onExit) { Icon(Icons.Filled.Close, contentDescription = "Thoát") }
+            TactileIconButton(onClick = onExit) { Icon(Icons.Filled.Close, contentDescription = "Thoát") }
             Column(Modifier.weight(1f)) {
                 Text("Học trước trận", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(

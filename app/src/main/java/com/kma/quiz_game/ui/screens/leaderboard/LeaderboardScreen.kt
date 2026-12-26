@@ -1,5 +1,11 @@
 package com.kma.quiz_game.ui.screens.leaderboard
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +49,7 @@ import com.kma.quiz_game.data.remote.dto.PublicProfileDto
 import com.kma.quiz_game.data.remote.dto.PvpStatsDto
 import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
+import com.kma.quiz_game.ui.components.MotionDuration
 import com.kma.quiz_game.ui.components.UserAvatar
 import com.kma.quiz_game.ui.components.game.TierBadge
 import com.kma.quiz_game.ui.components.tactileClickable
@@ -52,6 +59,8 @@ import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Neutral100
 import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
 
 private val PODIUM_HEIGHTS = listOf(96.dp, 72.dp, 56.dp)
 private val PODIUM_COLORS = listOf(Orange400, Neutral100, Color(0xFFCD7F32))
@@ -78,7 +87,11 @@ fun LeaderboardScreen(
         )
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.warning),
+    ) {
         Text(
             text = "Bảng xếp hạng",
             style = MaterialTheme.typography.headlineMedium,
@@ -91,24 +104,38 @@ fun LeaderboardScreen(
             onSelect = viewModel::selectScope,
         )
 
-        when {
-            state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        AnimatedContent(
+            targetState = state.scope,
+            transitionSpec = {
+                val dir = if (targetState == LeaderboardScope.ALL_TIME) 1 else -1
+                val easing = MotionDuration.EmphasizedDecelerate
+                (fadeIn(tween(160, easing = easing)) +
+                    slideInHorizontally(tween(160, easing = easing)) { dir * (it / 12) })
+                    .togetherWith(fadeOut(tween(90, easing = easing)))
+                    .using(null)
+            },
+            label = "leaderboardScope",
+            modifier = Modifier.weight(1f),
+        ) { _ ->
+            when {
+                state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
 
-            state.errorMessage != null && state.entries.isEmpty() -> LeaderboardMessage(
-                title = "Không tải được bảng xếp hạng",
-                subtitle = state.errorMessage.orEmpty(),
-                actionLabel = "Thử lại",
-                onAction = viewModel::refresh,
-            )
+                state.errorMessage != null && state.entries.isEmpty() -> LeaderboardMessage(
+                    title = "Không tải được bảng xếp hạng",
+                    subtitle = state.errorMessage.orEmpty(),
+                    actionLabel = "Thử lại",
+                    onAction = viewModel::refresh,
+                )
 
-            state.entries.isEmpty() -> LeaderboardMessage(
-                title = "Chưa có ai lên bảng",
-                subtitle = "Bảng xếp hạng chỉ tính người đã đấu ít nhất một trận. Đấu trận đầu tiên đi!",
-                actionLabel = "Vào đấu",
-                onAction = onPlayDuo,
-            )
+                state.entries.isEmpty() -> LeaderboardMessage(
+                    title = "Chưa có ai lên bảng",
+                    subtitle = "Bảng xếp hạng chỉ tính người đã đấu ít nhất một trận. Đấu trận đầu tiên đi!",
+                    actionLabel = "Vào đấu",
+                    onAction = onPlayDuo,
+                )
 
-            else -> LeaderboardList(state, onOpenPlayer = { openedPlayer = it })
+                else -> LeaderboardList(state, onOpenPlayer = { openedPlayer = it })
+            }
         }
     }
 }

@@ -1,0 +1,106 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- Bóng mềm dưới rương -->
+    <path
+        android:fillColor="#2A000000"
+        android:pathData="M14,61a22,4 0,1 0,44 0a22,4 0,1 0,-44 0Z" />
+
+    <!-- Viền vàng nâu hoàng gia -->
+    <path
+        android:fillColor="#6B3700"
+        android:pathData="M11,32C11,22 18,16 27,16L45,16C54,16 61,22 61,32L61,54C61,58.5 57.5,61 53,61L19,61C14.5,61 11,58.5 11,54Z" />
+
+    <!-- Thân dưới vàng rực -->
+    <path android:pathData="M14,35L58,35L58,53C58,56.2 55.6,58 52.5,58L19.5,58C16.4,58 14,56.2 14,53Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="58"
+                android:startX="36"
+                android:startY="35"
+                android:type="linear">
+                <item android:color="#FBBF24" android:offset="0.0" />
+                <item android:color="#F59E0B" android:offset="0.55" />
+                <item android:color="#B45309" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Nắp vòm vàng ánh kim -->
+    <path android:pathData="M14,33C14,24.2 19.8,19 27.5,19L44.5,19C52.2,19 58,24.2 58,33L58,35L14,35Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="35"
+                android:startX="36"
+                android:startY="19"
+                android:type="linear">
+                <item android:color="#FEF9C3" android:offset="0.0" />
+                <item android:color="#FACC15" android:offset="0.45" />
+                <item android:color="#D97706" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Dải nhung đỏ ruby hoàng gia hai bên -->
+    <path
+        android:fillColor="#B91C1C"
+        android:pathData="M21,19L25.5,19L25.5,58L21,58Z" />
+    <path
+        android:fillColor="#B91C1C"
+        android:pathData="M46.5,19L51,19L51,58L46.5,58Z" />
+
+    <!-- Đinh tán vàng sáng -->
+    <path android:fillColor="#FEF08A" android:pathData="M23.25,24.5a1.6,1.6 0,1 0,0.01 0Z" />
+    <path android:fillColor="#FEF08A" android:pathData="M48.75,24.5a1.6,1.6 0,1 0,0.01 0Z" />
+    <path android:fillColor="#FEF08A" android:pathData="M23.25,52.5a1.6,1.6 0,1 0,0.01 0Z" />
+    <path android:fillColor="#FEF08A" android:pathData="M48.75,52.5a1.6,1.6 0,1 0,0.01 0Z" />
+
+    <!-- Vệt sáng trắng bóng trên đỉnh nắp -->
+    <path
+        android:fillColor="#E0FFFFFF"
+        android:pathData="M27,21.5L45,21.5C47,21.5 47.5,23.2 46,24.8L26,24.8C24.5,23.2 25,21.5 27,21.5Z" />
+
+    <!-- Thanh ngang giữa -->
+    <path
+        android:fillColor="#92400E"
+        android:pathData="M14,33.5L58,33.5L58,37.5L14,37.5Z" />
+
+    <!-- Ổ khóa hoàng gia gắn hồng ngọc -->
+    <path
+        android:fillColor="#6B3700"
+        android:pathData="M30,30.5L42,30.5C43.2,30.5 44.2,31.5 44.2,32.7L44.2,41.8C44.2,44.2 42.2,46.2 39.8,46.2L32.2,46.2C29.8,46.2 27.8,44.2 27.8,41.8L27.8,32.7C27.8,31.5 28.8,30.5 30,30.5Z" />
+    <path android:pathData="M31,32.2L41,32.2C41.9,32.2 42.6,32.9 42.6,33.8L42.6,41C42.6,42.7 41.2,44 39.5,44L32.5,44C30.8,44 29.4,42.7 29.4,41L29.4,33.8C29.4,32.9 30.1,32.2 31,32.2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="36"
+                android:endY="44"
+                android:startX="36"
+                android:startY="32.2"
+                android:type="linear">
+                <item android:color="#FEF9C3" android:offset="0.0" />
+                <item android:color="#F59E0B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Viên hồng ngọc trung tâm -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M36,34.2L39.8,38.1L36,42L32.2,38.1Z" />
+    <path
+        android:fillColor="#FDA4AF"
+        android:pathData="M36,34.2L38,38.1L36,38.1L34,38.1Z" />
+
+    <!-- Hai tia lấp lánh vàng nhẹ -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M59,10L60.2,13.8L64,15L60.2,16.2L59,20L57.8,16.2L54,15L57.8,13.8Z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M11,16L11.8,18.5L14.3,19.3L11.8,20.1L11,22.6L10.2,20.1L7.7,19.3L10.2,18.5Z" />
+</vector>

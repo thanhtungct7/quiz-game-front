@@ -71,14 +71,24 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
     private var rightLunge: Lunge? = null
     private val pendingLeft = ArrayDeque<Lunge>()
     private val pendingRight = ArrayDeque<Lunge>()
+    private var renderedFrames = 0
 
     override fun create() {
+        renderedFrames = 0
+        bridge.firstFrameReady.set(false)
         shapes = ShapeRenderer()
         batch = SpriteBatch()
         // Font đóng kèm trong gdx.jar: các con số sát thương là thứ duy nhất ở đây là chữ.
         font = BitmapFont()
         camera = OrthographicCamera()
-        sprites = BattleSprites.load()
+        val loaded = BattleSprites.load()
+        sprites = loaded
+        // Nạp sẵn sprite anh hùng ngay trong create() thay vì đợi tới frame đầu trong render().
+        val initial = bridge.state()
+        if (loaded != null) {
+            loaded.preloadHero(leftArt(initial))
+            if (initial.rightIsHero) loaded.preloadHero(rightArt(initial))
+        }
         resize(Gdx.graphics.width, Gdx.graphics.height)
     }
 
@@ -118,6 +128,10 @@ class BattleArena(private val bridge: ArenaBridge) : ApplicationAdapter() {
         // Monster thì luôn áp sát; chỉ môn phái của người chơi mới quyết định khác đi.
         val rightCloses = !state.rightIsHero || !rightA.isRanged
         val rightHomeX = worldWidth * RIGHT_X
+        if (renderedFrames < 2) {
+            renderedFrames++
+            if (renderedFrames >= 2) bridge.firstFrameReady.set(true)
+        }
         val leftHomeX = worldWidth * LEFT_X
 
         // Dừng lại trước mục tiêu chứ không dừng chồng lên nó: hai sprite đè nhau thì đọc ra như

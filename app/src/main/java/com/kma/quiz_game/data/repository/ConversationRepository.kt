@@ -18,7 +18,14 @@ import com.kma.quiz_game.data.remote.throwIfUnsuccessful
  */
 class ConversationRepository(private val api: ConversationApi) {
 
-    suspend fun scenarios(): Result<List<ScenarioDto>> = runCatching { api.listScenarios() }
+    // Cache RAM ngắn cho danh sách tình huống (dữ liệu tĩnh, mở lại Nói AI hiện tức thì 0ms).
+    @Volatile
+    private var cachedScenarios: List<ScenarioDto>? = null
+
+    fun peekScenarios(): List<ScenarioDto>? = cachedScenarios
+
+    suspend fun scenarios(): Result<List<ScenarioDto>> =
+        runCatching { api.listScenarios().also { cachedScenarios = it } }
 
     suspend fun start(scenarioCode: String): Result<ConversationDetailDto> =
         runCatching { api.start(ConversationStartRequest(scenarioCode)) }

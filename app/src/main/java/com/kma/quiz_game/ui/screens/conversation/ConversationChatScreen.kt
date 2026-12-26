@@ -67,6 +67,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -205,7 +206,7 @@ fun ConversationChatScreen(
             onBack = onBack,
             actions = {
                 if (state.voice.canSpeak) {
-                    IconButton(onClick = viewModel::toggleVoice) {
+                    TactileIconButton(onClick = viewModel::toggleVoice) {
                         Icon(
                             imageVector = if (state.voice.voiceOn) {
                                 Icons.AutoMirrored.Filled.VolumeUp
@@ -462,7 +463,7 @@ private fun ChatBubble(
         // câu là cách chính để luyện phát âm ở màn hình này, nên nó là một nút riêng chứ không
         // phải một thao tác ẩn sau việc nhấn giữ.
         if (!isUser && canSpeak) {
-            IconButton(onClick = onSpeak) {
+            TactileIconButton(onClick = onSpeak) {
                 Icon(
                     imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                     contentDescription = if (isSpeaking) "Dừng đọc" else "Nghe câu này",
@@ -482,7 +483,7 @@ private fun ListeningBubble(text: String, onCancel: () -> Unit) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onCancel) {
+        TactileIconButton(onClick = onCancel) {
             Icon(Icons.Filled.Close, contentDescription = "Huỷ", modifier = Modifier.size(20.dp))
         }
         Surface(
@@ -566,7 +567,7 @@ private fun InputBar(
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
             } else {
-                IconButton(onClick = onHint, enabled = canAskHint) {
+                TactileIconButton(onClick = onHint, enabled = canAskHint) {
                     Icon(Icons.Filled.Lightbulb, contentDescription = "Gợi ý câu trả lời")
                 }
             }
@@ -583,7 +584,7 @@ private fun InputBar(
             if (showMic || isListening) {
                 MicButton(isListening = isListening, level = level, enabled = canListen, onClick = onMic)
             } else {
-                IconButton(onClick = onSend, enabled = canSend) {
+                TactileIconButton(onClick = onSend, enabled = canSend) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Gửi")
                 }
             }
@@ -611,7 +612,7 @@ private fun MicButton(isListening: Boolean, level: Float, enabled: Boolean, onCl
                     .background(Sky500.copy(alpha = 0.25f), CircleShape),
             )
         }
-        IconButton(onClick = onClick, enabled = enabled) {
+        TactileIconButton(onClick = onClick, enabled = enabled) {
             Icon(
                 imageVector = if (isListening) Icons.Filled.Stop else Icons.Filled.Mic,
                 contentDescription = if (isListening) "Dừng và gửi" else "Nói để trả lời",

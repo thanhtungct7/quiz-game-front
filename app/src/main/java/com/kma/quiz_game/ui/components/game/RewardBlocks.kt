@@ -55,7 +55,8 @@ fun RewardCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
         modifier = modifier
             .fillMaxWidth()
             .clip(ShapeXl)
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), ShapeXl)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
@@ -63,7 +64,8 @@ fun RewardCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 }
 
 @Composable
-fun RewardRow(label: String, value: String, color: Color = Neutral700) {
+fun RewardRow(label: String, value: String, color: Color = Color.Unspecified) {
+    val resolvedColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurface else color
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -73,13 +75,13 @@ fun RewardRow(label: String, value: String, color: Color = Neutral700) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge,
-            color = color,
+            color = resolvedColor,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -130,7 +132,7 @@ fun ExpReward(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Neutral100),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             Box(
                 modifier = Modifier

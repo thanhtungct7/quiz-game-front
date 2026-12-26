@@ -1,5 +1,7 @@
 package com.kma.quiz_game.ui.navigation
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.kma.quiz_game.DuoGameApplication
 import com.kma.quiz_game.data.push.PushRoute
+import com.kma.quiz_game.ui.components.MotionDuration
 
 /**
  * Cái công tắc trên cùng giữa graph auth và graph app chính, điều khiển bởi việc có một session
@@ -29,10 +32,16 @@ fun RootNavHost(
     val app = LocalContext.current.applicationContext as DuoGameApplication
     val isLoggedIn by app.authRepository.isLoggedIn.collectAsState(initial = null)
 
-    when {
-        isLoggedIn == null -> SplashScreen()
-        isLoggedIn == false -> AuthNavHost()
-        else -> DuoNavHost(pushRoute = pushRoute, onPushRouteConsumed = onPushRouteConsumed)
+    Crossfade(
+        targetState = isLoggedIn,
+        animationSpec = tween(220, easing = MotionDuration.EmphasizedDecelerate),
+        label = "rootNavCrossfade",
+    ) { loggedIn ->
+        when (loggedIn) {
+            null -> SplashScreen()
+            false -> AuthNavHost()
+            true -> DuoNavHost(pushRoute = pushRoute, onPushRouteConsumed = onPushRouteConsumed)
+        }
     }
 }
 
