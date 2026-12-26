@@ -173,12 +173,29 @@ class BattleRepository(
      */
     private var startWatchdog: Job? = null
 
+    /**
+     * Nhả trạng thái chọn đáp án nếu `answer.submit` không bao giờ nhận được `answer.result`
+     * (frame rớt hoặc server từ chối âm thầm), tránh kẹt cứng nút đáp án ở màu vàng.
+     */
+    private var answerWatchdog: Job? = null
+
     init {
         scope.launch {
             socket.events.collect { event ->
                 if (event is BattleEvent.SocketOpen) flushPendingStart()
                 // Trận đấu đã mở; không còn gì đang chờ để phải bỏ cuộc nữa.
-                if (event is BattleEvent.Started) cancelStartWatchdog()
+                if (event is BattleEvent.Started) {
+                    cancelStartWatchdog()
+                    cancelAnswerWatchdog()
+                }
+                if (event is BattleEvent.QuestionPush ||
+                    event is BattleEvent.AnswerResult ||
+                    event is BattleEvent.Finished ||
+                    event is BattleEvent.SocketClosed ||
+                    event is BattleEvent.Failed
+                ) {
+                    cancelAnswerWatchdog()
+                }
                 _session.update { reduce(it, event) }
                 // Một trận đấu đã xong là bằng chứng trực tiếp rằng hôm nay đã học, và đó là thứ
                 // cho phép widget ngoài màn hình chính thôi đòi một lesson ngay khi màn hình kết
@@ -209,6 +226,7 @@ class BattleRepository(
     fun disconnect() {
         pendingStart = null
         cancelStartWatchdog()
+        cancelAnswerWatchdog()
         socket.close()
         _session.value = BattleSession()
     }
@@ -223,6 +241,7 @@ class BattleRepository(
      * về monster.
      */
     fun startBattle(lessonId: String) {
+        cancelAnswerWatchdog()
         _session.value = BattleSession(
             connection = _session.value.connection,
             phase = BattlePhase.STARTING,
@@ -262,7 +281,7 @@ class BattleRepository(
         if (optionIds.isEmpty() || current.hasAnswered) return
         _session.update { it.copy(myOptionIds = optionIds) }
         val isOrder = current.question?.type == ChallengeTypeDto.ORDER
-        socket.send(
+        val sent = socket.send(
             BattleClientEvent.ANSWER_SUBMIT,
             buildJsonObject {
                 put("token", token)
@@ -273,6 +292,25 @@ class BattleRepository(
                 }
             },
         )
+        if (!sent) {
+            // Không gửi được frame -> nhả ngay để người chơi không bị khoá ở màu vàng.
+            _session.update {
+                if (it.questionToken == token && it.answerResult == null) it.copy(myOptionIds = emptyList())
+                else it
+            }
+            return
+        }
+        cancelAnswerWatchdog()
+        answerWatchdog = scope.launch {
+            delay(ANSWER_TIMEOUT_MS)
+            _session.update {
+                if (it.questionToken == token && it.answerResult == null && it.myOptionIds.isNotEmpty()) {
+                    it.copy(myOptionIds = emptyList())
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     /**
@@ -307,12 +345,14 @@ class BattleRepository(
     fun leaveBattle() {
         pendingStart = null
         cancelStartWatchdog()
+        cancelAnswerWatchdog()
         socket.send(BattleClientEvent.BATTLE_LEAVE)
     }
 
     /** Gọi khi màn hình kết quả đã được xem, trả session về trạng thái rảnh. */
     fun acknowledgeResult() {
         cancelStartWatchdog()
+        cancelAnswerWatchdog()
         _session.update { BattleSession(connection = it.connection) }
     }
 
@@ -323,6 +363,11 @@ class BattleRepository(
     private fun cancelStartWatchdog() {
         startWatchdog?.cancel()
         startWatchdog = null
+    }
+
+    private fun cancelAnswerWatchdog() {
+        answerWatchdog?.cancel()
+        answerWatchdog = null
     }
 
     private fun flushPendingStart() {
@@ -357,6 +402,8 @@ class BattleRepository(
          * một nhịp thì vẫn được chịu qua chứ không bị báo là một thất bại.
          */
         const val START_TIMEOUT_MS = 12_000L
+        /** Thời gian chờ tối đa cho `answer.result` trước khi nhả đáp án màu vàng cho phép chọn lại. */
+        const val ANSWER_TIMEOUT_MS = 4_000L
 
         /**
          * Mẩu logic thật duy nhất trong file này, giữ thuần khiết để có thể unit-test trên JVM mà
@@ -368,6 +415,8 @@ class BattleRepository(
             is BattleEvent.SocketClosed -> state.copy(
                 connection = if (event.willRetry) ConnectionState.RECONNECTING
                 else ConnectionState.DISCONNECTED,
+                // Nhả đáp án đang chờ kết quả nếu socket rớt giữa chừng.
+                myOptionIds = if (state.answerResult == null) emptyList() else state.myOptionIds,
             )
 
             is BattleEvent.Connected -> state.copy(connection = ConnectionState.CONNECTED)
@@ -485,12 +534,21 @@ class BattleRepository(
                 phase = if (state.phase == BattlePhase.STARTING) BattlePhase.IDLE else state.phase,
                 // Một câu trả lời bị từ chối thì chưa từng giáng xuống, nên phải nhả option ra
                 // không thì người chơi mắc kẹt với một đáp án đã chọn mà chẳng có gì phân định nó.
-                myOptionIds = if (event.data.errorCode == BattleErrorCode.INVALID_OPTION ||
-                    event.data.errorCode == BattleErrorCode.QUESTION_CLOSED
+                myOptionIds = if (state.answerResult == null &&
+                    event.data.errorCode in ANSWER_UNLOCK_ERRORS
                 ) emptyList() else state.myOptionIds,
                 lastError = event.data.errorCode,
             )
         }
+
+        private val ANSWER_UNLOCK_ERRORS = setOf(
+            BattleErrorCode.INVALID_OPTION,
+            BattleErrorCode.QUESTION_CLOSED,
+            BattleErrorCode.INVALID_PAYLOAD,
+            BattleErrorCode.NOT_IN_BATTLE,
+            BattleErrorCode.RATE_LIMITED,
+            BattleErrorCode.UNKNOWN_EVENT,
+        )
 
         /** Giữ ngoài các composable để phần chữ cảnh báo có một chỗ ở duy nhất. */
         fun swingText(session: BattleSession): String = when {

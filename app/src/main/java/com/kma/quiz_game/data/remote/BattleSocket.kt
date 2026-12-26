@@ -64,6 +64,7 @@ class BattleSocket(
     private val _events = MutableSharedFlow<BattleEvent>(extraBufferCapacity = 64)
     val events: SharedFlow<BattleEvent> = _events.asSharedFlow()
 
+    @Volatile
     private var socket: WebSocket? = null
     private var connectJob: Job? = null
 
@@ -104,13 +105,13 @@ class BattleSocket(
         socket = null
     }
 
-    /** Gửi một envelope. Không làm gì ngoài một cảnh báo khi socket đã chết -- phía gọi là những
-     * cú bấm trên UI, và với một thất bại thì chẳng có gì hay hơn là đừng sập. */
-    fun send(type: String, data: JsonObject = JsonObject(emptyMap())) {
+    /** Gửi một envelope. Trả về false khi socket chưa mở hoặc hàng đợi gửi từ chối frame --
+     * phía gọi cần biết để không khoá UI chờ một phản hồi sẽ không bao giờ tới. */
+    fun send(type: String, data: JsonObject = JsonObject(emptyMap())): Boolean {
         val target = socket
         if (target == null) {
             Log.w(TAG, "Dropping '$type': socket is not open")
-            return
+            return false
         }
         val frame = buildString {
             append("""{"type":"""")
@@ -119,7 +120,7 @@ class BattleSocket(
             append(json.encodeToString(JsonObject.serializer(), data))
             append("}")
         }
-        target.send(frame)
+        return target.send(frame)
     }
 
     private suspend fun openWithRetries() {
