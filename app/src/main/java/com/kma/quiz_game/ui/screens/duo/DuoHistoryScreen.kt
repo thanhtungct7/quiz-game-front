@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,9 +50,6 @@ import com.kma.quiz_game.data.remote.dto.MatchOutcome
 import com.kma.quiz_game.ui.components.UserAvatar
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Rose500
 
 /** Mọi trận 1v1 bạn đã chơi, mới nhất trước. */
@@ -82,10 +80,7 @@ fun DuoHistoryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val haptic = LocalHapticFeedback.current
-            IconButton(onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onBack()
-            }) {
+            TactileIconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
             }
             Text(text = "Lịch sử đấu", style = MaterialTheme.typography.headlineMedium)
@@ -98,7 +93,7 @@ fun DuoHistoryScreen(
                 Text(
                     text = state.errorMessage ?: "Bạn chưa đấu trận nào.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp),
                 )
@@ -151,20 +146,20 @@ private fun MatchRow(match: DuoMatchSummaryDto, onClick: () -> Unit) {
                 Text(
                     text = match.opponent?.username ?: "Đối thủ đã rời",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Neutral700,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${match.myCorrect}/${match.questionCount} câu đúng",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
                 text = "${match.myScore} - ${match.opponentScore}",
                 style = MaterialTheme.typography.titleMedium,
-                color = Neutral700,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -176,8 +171,8 @@ private fun OutcomeBadge(outcome: MatchOutcome?) {
     val (label, color) = when (outcome) {
         MatchOutcome.WIN -> "T" to Green500
         MatchOutcome.LOSE -> "B" to Rose500
-        MatchOutcome.DRAW -> "H" to Neutral500
-        null -> "?" to Neutral500
+        MatchOutcome.DRAW -> "H" to MaterialTheme.colorScheme.onSurfaceVariant
+        null -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Box(
         modifier = Modifier

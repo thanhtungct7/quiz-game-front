@@ -3,11 +3,16 @@ package com.kma.quiz_game.ui.screens.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,24 +27,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kma.quiz_game.data.AvatarImage
@@ -49,11 +63,13 @@ import com.kma.quiz_game.data.remote.dto.ItemDto
 import com.kma.quiz_game.data.remote.dto.SelfProfileDto
 import com.kma.quiz_game.ui.AppViewModelFactory
 import com.kma.quiz_game.ui.components.DuoButton
-import com.kma.quiz_game.ui.components.DuoButton
 import com.kma.quiz_game.ui.components.DuoButtonVariant
-import com.kma.quiz_game.ui.components.tactileClickable
+import com.kma.quiz_game.ui.components.MotionDuration
+import com.kma.quiz_game.ui.components.SegmentedTabRow
+import com.kma.quiz_game.ui.components.game.ItemIcon
 import com.kma.quiz_game.ui.components.game.rarityColor
 import com.kma.quiz_game.ui.components.game.rarityLabel
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.components.profile.AchievementBadge
 import com.kma.quiz_game.ui.components.profile.AchievementProgressRow
 import com.kma.quiz_game.ui.components.profile.CombatBreakdownSheet
@@ -65,28 +81,20 @@ import com.kma.quiz_game.ui.components.profile.StatCellData
 import com.kma.quiz_game.ui.components.profile.StatRow
 import com.kma.quiz_game.ui.components.profile.categoryLabel
 import com.kma.quiz_game.ui.components.profile.defaultRadarAxes
+import com.kma.quiz_game.ui.components.tactileClickable
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.theme.Green500
 import com.kma.quiz_game.ui.theme.Orange400
-import com.kma.quiz_game.ui.theme.Rose500
+import com.kma.quiz_game.ui.theme.ShapeFull
+import com.kma.quiz_game.ui.theme.ShapeXl
 import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.ambientWash
+import com.kma.quiz_game.ui.theme.extendedColors
 import kotlinx.coroutines.launch
 
 /**
- * Profile của chính người chơi: một card RPG, và ba tab của những gì đứng sau nó.
- *
- * Dựng thành một [LazyColumn] duy nhất chứ không phải một card bên trên một pager. Cả card danh
- * tính lẫn phần thân tab đều cuộn như một cột, mà đó là điều thiết kế đòi, còn một pager thì sẽ
- * phải lồng một container cuộn vào trong một cha đang cuộn để có được điều đó -- chính là cách bày
- * biện làm một cú đẩy bị dừng ngay ở đường ghép.
- *
- * Lựa chọn đó cũng là thứ làm cho việc đổi tab trở nên rẻ. Cái card, hàng tab và phần header là các
- * item riêng với khoá ổn định, nên đổi tab chỉ tái sử dụng những item bên dưới cái hàng đó: nhân
- * vật vẫn tiếp tục đứng im nhún nhịp, các thanh của nó giữ các giá trị hoạt ảnh của chúng, và không
- * gì phía trên hàng tab bị đo lại.
- *
- * Dữ liệu cũng theo đúng cái luật đó. Card tới cùng với profile; bản chi tiết được tải khi một
- * thanh bị bấm và cái giá thành tích thì khi tủ đồ được mở. Một tab không ai ghé thì chẳng tốn gì.
+ * Profile của chính người chơi: header gọn kèm nút Sửa, thẻ nhân vật gọn, 3 tab hiện ngay trên
+ * màn hình đầu tiên (Tổng quan · Thống kê · Bộ sưu tập), giao diện và đăng xuất ở cuối trang.
  */
 @Composable
 fun MyProfileScreen(
@@ -99,13 +107,10 @@ fun MyProfileScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    var showLogoutConfirm by remember { mutableStateOf(false) }
 
-    // Đọc lại ở mỗi lần vào: một skin mặc vào ở tab Nhân vật là thứ tô màu cho nhân vật bên dưới,
-    // mà view model này thì sống sót qua cú đổi tab vốn sẽ tải lại nó.
     LaunchedEffect(Unit) { viewModel.load() }
 
-    // Bộ chọn ảnh của hệ thống: nó trả về đúng một bức ảnh mà app chưa bao giờ phải giữ
-    // READ_MEDIA_IMAGES, nên chẳng có quyền lúc chạy nào phải xin.
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -128,65 +133,28 @@ fun MyProfileScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .ambientWash(MaterialTheme.extendedColors.success),
         state = listState,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 16.dp,
-            bottom = 32.dp,
+            top = 14.dp,
+            bottom = 28.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "header") {
+            ProfileHeader(onEdit = viewModel::openEditor)
+        }
+
         item(key = "card") {
-            // Vắng mặt cho tới khi card tổng hợp tới, và vắng mặt luôn nếu nó thất bại: danh tính
-            // đến từ một endpoint khác, và một người chơi mà card không tải được thì vẫn phải thấy
-            // được tên mình và chỉnh được nó.
             uiState.card?.let { card ->
                 RpgIdentityCard(
                     profile = card.asPublic(),
                     onOpenBreakdown = viewModel::openBreakdown,
                 )
-            }
-        }
-
-        // Trên hàng tab chứ không nằm trong tab tổng quan. Level, cái thanh hướng tới level kế tiếp
-        // và bậc CEFR đang được mời chính là những gì `android.md` §3A nói màn hình này tồn tại để
-        // làm, nên chúng không được nằm cách một tab, phía sau một cái card nói về chiến đấu.
-        item(key = "level") {
-            uiState.card?.let { card ->
-                SectionCard(title = "Cấp độ") {
-                    LevelProgress(card)
-                }
-            }
-        }
-
-        item(key = "actions") {
-            DuoButton(
-                text = "Chỉnh sửa hồ sơ",
-                onClick = viewModel::openEditor,
-                variant = DuoButtonVariant.Outline,
-                leadingIcon = {
-                    Icon(Icons.Filled.Edit, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                },
-            )
-        }
-
-        // App không có màn hình cài đặt, và đây là màn hình duy nhất nói về chính người chơi. Nó
-        // cũng xứng đáng có chỗ ở một buổi demo: cả hai bảng màu đều được trình ra mà không phải
-        // rời app sang cài đặt hệ thống.
-        item(key = "theme") {
-            SectionCard(title = "Giao diện") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        ThemeChip(
-                            label = mode.label,
-                            selected = uiState.themeMode == mode,
-                            onClick = { viewModel.setThemeMode(mode) },
-                        )
-                    }
-                }
             }
         }
 
@@ -212,27 +180,61 @@ fun MyProfileScreen(
             ProfileTabRow(selected = uiState.selectedTab, onSelect = viewModel::onTabSelected)
         }
 
-        // Chỉ những item này đổi khi một tab đổi. Mọi thứ phía trên giữ ô của mình, mà đó là lý do
-        // cú đổi chỉ tốn một lần dàn lại phần thân chứ không phải cả màn hình.
         when (uiState.selectedTab) {
             ProfileTab.OVERVIEW -> overviewTab(uiState)
             ProfileTab.STATISTICS -> statisticsTab(uiState)
             ProfileTab.WARDROBE -> wardrobeTab(uiState)
         }
 
-        // Tách Đăng xuất xuống cuối trang để tránh bấm nhầm khi thao tác ở giữa màn hình.
+        item(key = "theme") {
+            SectionCard(title = "Giao diện") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        ThemeChip(
+                            label = mode.label,
+                            selected = uiState.themeMode == mode,
+                            onClick = { viewModel.setThemeMode(mode) },
+                        )
+                    }
+                }
+            }
+        }
+
         item(key = "logout") {
             DuoButton(
                 text = "Đăng xuất",
-                onClick = onLogout,
+                onClick = { showLogoutConfirm = true },
                 variant = DuoButtonVariant.DangerOutline,
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 leadingIcon = {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                 },
             )
         }
+    }
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            title = { Text("Đăng xuất?") },
+            text = { Text("Bạn sẽ cần đăng nhập lại để tiếp tục học và đấu hạng.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirm = false
+                        onLogout()
+                    },
+                ) {
+                    Text("Đăng xuất", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text("Huỷ")
+                }
+            },
+        )
     }
 
     uiState.breakdownStat?.let { stat ->
@@ -258,15 +260,74 @@ fun MyProfileScreen(
     }
 }
 
+/** Header 1 hàng gọn: tiêu đề trái + nút "✏️ Sửa" rõ nghĩa cho người lớn tuổi. */
+@Composable
+private fun ProfileHeader(onEdit: () -> Unit) {
+    val editIx = remember { MutableInteractionSource() }
+    val editPressed by editIx.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "Hồ sơ",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onEdit()
+            },
+            interactionSource = editIx,
+            shape = ShapeFull,
+            color = if (editPressed) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.pressScale(editPressed, targetScale = 0.93f),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "Sửa",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 // --- tab 1: tổng quan -------------------------------------------------------
 
-/**
- * Level, cái thanh hướng tới level kế tiếp, bảng xếp hạng, và ba badge gần đây nhất.
- *
- * Câu trả lời cho "tôi đang làm ăn thế nào", theo đúng thứ tự một người chơi hỏi nó.
- */
 private fun androidx.compose.foundation.lazy.LazyListScope.overviewTab(state: ProfileUiState) {
     val card = state.card ?: return
+
+    item(key = "level") {
+        SectionCard(title = "Cấp độ & EXP") {
+            LevelProgress(card)
+        }
+    }
 
     item(key = "pvp") {
         SectionCard(title = null) {
@@ -314,21 +375,30 @@ private fun LevelProgress(card: SelfProfileDto) {
         }
 
         Spacer(Modifier.height(10.dp))
+        val levelProgress = animateFloatAsState(
+            targetValue = card.levelFraction.coerceIn(0f, 1f),
+            animationSpec = tween(durationMillis = 500, easing = MotionDuration.EmphasizedDecelerate),
+            label = "levelProgress",
+        )
+        val trackColor = MaterialTheme.colorScheme.surfaceVariant
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(12.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surfaceContainer),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(card.levelFraction)
-                    .height(12.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Green500),
-            )
-        }
+                .drawBehind {
+                    val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                    drawRoundRect(color = trackColor, size = size, cornerRadius = radius)
+                    val f = levelProgress.value.coerceIn(0f, 1f)
+                    if (f > 0f) {
+                        val fillW = (size.width * f).coerceAtLeast(minOf(size.width, size.height))
+                        drawRoundRect(
+                            color = Green500,
+                            size = Size(fillW, size.height),
+                            cornerRadius = radius,
+                        )
+                    }
+                },
+        )
 
         Spacer(Modifier.height(14.dp))
         StatRow(
@@ -338,10 +408,10 @@ private fun LevelProgress(card: SelfProfileDto) {
         )
 
         card.nextCefr?.let { band ->
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = "Đạt bậc $band ở cấp ${card.nextCefrAtLevel}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -350,12 +420,32 @@ private fun LevelProgress(card: SelfProfileDto) {
 
 // --- tab 2: thống kê --------------------------------------------------------
 
-/** Thành tích học tập dưới dạng các con số, rồi cũng tài khoản đó dưới dạng một hình. */
 private fun androidx.compose.foundation.lazy.LazyListScope.statisticsTab(state: ProfileUiState) {
     val card = state.card ?: return
 
     item(key = "learning") {
         SectionCard(title = null) { LearningStatsBlock(card.learning) }
+    }
+
+    item(key = "radar") {
+        SectionCard(title = "Biểu đồ năng lực") {
+            val axes = remember(card) {
+                defaultRadarAxes(card.learning, card.pvp, card.bestDayStreak)
+            }
+            SkillRadarChart(
+                axes = axes,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(270.dp),
+            )
+            Text(
+                text = "Bốn trục là số liệu máy chủ thực sự đếm được. Tách theo bốn kỹ năng " +
+                    "nghe/nói/đọc/viết cần dữ liệu gắn nhãn kỹ năng cho từng câu hỏi — hệ thống " +
+                    "chưa lưu điều đó.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     item(key = "figures") {
@@ -367,34 +457,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statisticsTab(state: 
                 FigureRow("Câu đã thuộc", "${card.learning.challengesMastered}")
                 FigureRow("Lượt trả lời", "${card.learning.totalAttempts}")
                 FigureRow("Độ chính xác", "${card.learning.accuracy}%")
-                FigureRow("Chuỗi ngày hiện tại", "${card.dayStreak}")
                 FigureRow("Kỷ lục chuỗi ngày", "${card.bestDayStreak}")
-                FigureRow("Trận đã đấu", "${card.pvp.matchesPlayed}")
-                FigureRow("Tỉ lệ thắng", if (card.pvp.hasPlayed) "${card.pvp.winRate}%" else "—")
             }
-        }
-    }
-
-    item(key = "radar") {
-        SectionCard(title = "Biểu đồ năng lực") {
-            // Dựng một lần cho mỗi card chứ không ở mỗi lần recomposition: các trục là số học
-            // thuần trên bốn trường, và biểu đồ thì chạy hoạt ảnh trên các giá trị được đưa cho nó.
-            val axes = remember(card) {
-                defaultRadarAxes(card.learning, card.pvp, card.bestDayStreak)
-            }
-            SkillRadarChart(
-                axes = axes,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp),
-            )
-            Text(
-                text = "Bốn trục là số liệu máy chủ thực sự đếm được. Tách theo bốn kỹ năng " +
-                    "nghe/nói/đọc/viết cần dữ liệu gắn nhãn kỹ năng cho từng câu hỏi — hệ thống " +
-                    "chưa lưu điều đó.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -413,16 +477,23 @@ private fun FigureRow(label: String, value: String) {
     }
 }
 
-// --- tab 3: tủ đồ -----------------------------------------------------------
+// --- tab 3: bộ sưu tập ------------------------------------------------------
 
-/**
- * Những gì người chơi sở hữu, chứ không phải những gì họ đã làm.
- *
- * Skin và card sưu tập đến từ cùng cái túi đồ với trang bị -- đây là nửa được mặc chứ không phải
- * nửa được dùng để đánh nhau, nên màn hình trang bị và cái tab này không bao giờ hiện cùng một vật
- * phẩm. Danh hiệu thì chưa có nguồn nào và nói thẳng ra như vậy; không gì được bịa ra để lấp phần đó.
- */
 private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: ProfileUiState) {
+    val equippedTitle = state.card?.title?.takeIf { it.isNotBlank() }
+    if (equippedTitle != null) {
+        item(key = "title") {
+            SectionCard(title = "Danh hiệu đang đeo") {
+                Text(
+                    text = equippedTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Orange400,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+
     item(key = "skins") {
         SectionCard(title = "Trang phục") {
             when {
@@ -431,22 +502,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: Pr
                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.skins.forEach { OwnedItemRow(it) }
                 }
-            }
-        }
-    }
-
-    item(key = "titles") {
-        SectionCard(title = "Danh hiệu") {
-            val title = state.card?.title
-            if (title.isNullOrBlank()) {
-                EmptyNote("Chưa sở hữu danh hiệu nào.")
-            } else {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Orange400,
-                    fontWeight = FontWeight.Bold,
-                )
             }
         }
     }
@@ -473,8 +528,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: Pr
         }
     }
 
-    // Dàn phẳng vào danh sách chứ không lồng trong một cột bên trong một item: một cái giá hai mươi
-    // badge đúng là loại việc mà layout kiểu lazy tồn tại để làm.
     state.achievements?.let { shelf ->
         ACHIEVEMENT_CATEGORIES.forEach { category ->
             val items = shelf.byCategory(category)
@@ -483,8 +536,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: Pr
                 Text(
                     text = categoryLabel(category),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
             items(items = items, key = { "ach-${it.code}" }) { AchievementProgressRow(it) }
@@ -494,14 +548,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wardrobeTab(state: Pr
 
 @Composable
 private fun OwnedItemRow(item: ItemDto) {
+    val rarityTint = rarityColor(item.rarity)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(rarityTint.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            ItemIcon(code = item.code, size = 36.dp)
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.name,
@@ -512,7 +577,7 @@ private fun OwnedItemRow(item: ItemDto) {
             Text(
                 text = rarityLabel(item.rarity),
                 style = MaterialTheme.typography.labelSmall,
-                color = rarityColor(item.rarity),
+                color = rarityTint,
             )
         }
         if (item.quantity > 1) {
@@ -536,73 +601,58 @@ private val ACHIEVEMENT_CATEGORIES = listOf(
 
 @Composable
 private fun ProfileTabRow(selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
-    TabRow(
-        selectedTabIndex = selected.ordinal,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)),
-    ) {
-        ProfileTab.entries.forEach { tab ->
-            Tab(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                text = {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal,
-                    )
-                },
-            )
-        }
-    }
+    SegmentedTabRow(
+        labels = ProfileTab.entries.map { it.label },
+        selectedIndex = selected.ordinal,
+        onSelect = { onSelect(ProfileTab.entries[it]) },
+    )
 }
 
 private val ProfileTab.label: String
     get() = when (this) {
         ProfileTab.OVERVIEW -> "Tổng quan"
         ProfileTab.STATISTICS -> "Thống kê"
-        ProfileTab.WARDROBE -> "Tủ đồ"
+        ProfileTab.WARDROBE -> "Bộ sưu tập"
     }
 
-/** Cái vỏ duy nhất mà mọi khối trên màn hình này ngồi trong, để một tab là một danh sách của cùng
- * một loại card. */
+/** Khung thẻ phẳng sạch đồng bộ toàn app: nền `surface` + viền mảnh `1.dp outline`. */
 @Composable
 private fun SectionCard(
     title: String?,
     trailing: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(16.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = ShapeXl,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        if (title != null) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (trailing != null) {
-                    Spacer(Modifier.weight(1f))
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            if (title != null) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = trailing,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Sky500,
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
                     )
+                    if (trailing != null) {
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = trailing,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Sky500,
+                        )
+                    }
                 }
+                Spacer(Modifier.height(10.dp))
             }
-            Spacer(Modifier.height(12.dp))
+            content()
         }
-        content()
     }
 }
 
-/** Một trong ba lựa chọn bảng màu. Cùng hình dáng với các chip chọn phạm vi của bảng xếp hạng, và
- * đó là cố ý. */
 @Composable
 private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
@@ -612,7 +662,7 @@ private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(
-                if (selected) Sky500 else MaterialTheme.colorScheme.surfaceContainerHighest,
+                if (selected) Sky500 else MaterialTheme.colorScheme.surfaceVariant,
             )
             .tactileClickable(targetScale = 0.92f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),

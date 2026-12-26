@@ -19,9 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material3.Icon
 import com.kma.quiz_game.ui.theme.ShapeXl
+import com.kma.quiz_game.ui.theme.ambientWash
 import com.kma.quiz_game.ui.theme.extendedColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +58,7 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .ambientWash(ext.info)
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -103,6 +106,11 @@ fun ForgotPasswordScreen(
                 singleLine = true,
                 shape = ShapeXl,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    errorContainerColor = MaterialTheme.colorScheme.surface,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
 

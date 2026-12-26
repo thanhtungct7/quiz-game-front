@@ -33,11 +33,7 @@ import com.kma.quiz_game.data.remote.dto.PvpStatsDto
 import com.kma.quiz_game.ui.components.UserAvatar
 import com.kma.quiz_game.ui.components.game.TierBadge
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral100
-import com.kma.quiz_game.ui.theme.Neutral500
 import com.kma.quiz_game.ui.theme.Neutral600
-import com.kma.quiz_game.ui.theme.Neutral700
 import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Quiz_gameTheme
 import com.kma.quiz_game.ui.theme.Rose500
@@ -69,7 +65,7 @@ fun RpgProfileCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -114,7 +110,7 @@ fun RpgProfileCard(
         Text(
             text = "TOEIC ước tính ~${profile.toeicEstimate}",
             style = MaterialTheme.typography.bodyMedium,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
 
@@ -171,7 +167,7 @@ private fun LevelBar(level: Int, fraction: Float?) {
                 .weight(1f)
                 .height(10.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Neutral100),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             Box(
                 modifier = Modifier
@@ -215,7 +211,7 @@ private fun StatCell(cell: StatCellData) {
         Text(
             text = cell.label,
             style = MaterialTheme.typography.bodyMedium,
-            color = Neutral500,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }
@@ -240,7 +236,7 @@ fun PvpStatsBlock(pvp: PvpStatsDto, modifier: Modifier = Modifier) {
         StatRow(
             StatCellData("Thắng", "${pvp.wins}", Green500),
             StatCellData("Thua", "${pvp.losses}", Rose500),
-            StatCellData("Hoà", "${pvp.draws}", Neutral500),
+            StatCellData("Hoà", "${pvp.draws}", MaterialTheme.colorScheme.onSurfaceVariant),
             StatCellData("Tỉ lệ", "${pvp.winRate}%", Sky500),
         )
     }
@@ -259,7 +255,7 @@ fun LearningStatsBlock(learning: LearningStatsDto, modifier: Modifier = Modifier
         StatRow(
             StatCellData("Câu đã làm", "${learning.challengesAttempted}", Sky500),
             StatCellData("Đã thuộc", "${learning.challengesMastered}", Green500),
-            StatCellData("Lượt trả lời", "${learning.totalAttempts}", Neutral500),
+            StatCellData("Lượt trả lời", "${learning.totalAttempts}", MaterialTheme.colorScheme.onSurfaceVariant),
             StatCellData("Chính xác", "${learning.accuracy}%", Orange400),
         )
     }
@@ -271,7 +267,7 @@ private fun SectionHeading(title: String, trailing: String) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = Neutral700)
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.weight(1f))
         if (trailing.isNotBlank()) {
             Text(text = trailing, style = MaterialTheme.typography.titleMedium, color = Sky500)
@@ -281,7 +277,7 @@ private fun SectionHeading(title: String, trailing: String) {
 
 @Composable
 private fun EmptyNote(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = Neutral500)
+    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Preview(showBackground = true, heightDp = 720)

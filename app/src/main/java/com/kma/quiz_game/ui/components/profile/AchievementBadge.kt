@@ -106,15 +106,31 @@ fun AchievementBadge(
  */
 @Composable
 fun AchievementProgressRow(item: AchievementProgressDto, modifier: Modifier = Modifier) {
-    val accent = if (item.unlocked) categoryColor(item.category) else MaterialTheme.colorScheme.outline
+    val catColor = categoryColor(item.category)
+    val iconTint = if (item.unlocked) catColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconBg = if (item.unlocked) {
+        catColor.copy(alpha = 0.16f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val cardBorder = if (item.unlocked) {
+        catColor.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(
-                if (item.unlocked) accent.copy(alpha = 0.08f)
-                else MaterialTheme.colorScheme.surfaceContainer,
+                if (item.unlocked) catColor.copy(alpha = 0.07f)
+                else MaterialTheme.colorScheme.surface,
+            )
+            .border(
+                width = if (item.unlocked) 1.5.dp else 1.dp,
+                color = cardBorder,
+                shape = RoundedCornerShape(14.dp),
             )
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,13 +139,13 @@ fun AchievementProgressRow(item: AchievementProgressDto, modifier: Modifier = Mo
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = 0.18f)),
+                .background(iconBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = achievementIcon(item.iconCode),
                 contentDescription = null,
-                tint = accent,
+                tint = iconTint,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -161,14 +177,14 @@ fun AchievementProgressRow(item: AchievementProgressDto, modifier: Modifier = Mo
                             .weight(1f)
                             .height(6.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(item.fraction)
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(categoryColor(item.category).copy(alpha = 0.7f)),
+                                .background(catColor.copy(alpha = 0.85f)),
                         )
                     }
                     Spacer(Modifier.width(8.dp))

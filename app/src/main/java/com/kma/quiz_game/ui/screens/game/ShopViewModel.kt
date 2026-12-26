@@ -52,7 +52,8 @@ class ShopViewModel(private val gameRepository: GameRepository) : ViewModel() {
      */
     fun load() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            // Stale-While-Revalidate: đã có dữ liệu thì làm mới âm thầm ở nền, không xoay che kệ hàng.
+            _uiState.update { it.copy(isLoading = it.shop == null, errorMessage = null) }
             gameRepository.shop()
                 .onSuccess { shop -> _uiState.update { it.copy(isLoading = false, shop = shop) } }
                 .onFailure { cause ->

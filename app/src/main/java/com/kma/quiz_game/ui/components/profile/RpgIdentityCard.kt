@@ -61,7 +61,7 @@ fun RpgIdentityCard(
     onOpenBreakdown: ((CombatStat) -> Unit)? = null,
     // Giảm từ 190dp: với ba thanh chỉ số đã co lại thành một dòng chip, cái card không còn được
     // phép ăn hết nửa cái profile nữa -- các con số học tập bên dưới nó mới là thứ đi trước.
-    portraitHeight: Dp = 140.dp,
+    portraitHeight: Dp = 112.dp,
 ) {
     val glow = heroGlowFor(profile.skinCode, profile.cefr)
     val ring = tierStyle(profile.pvp.tier).color
@@ -81,7 +81,7 @@ fun RpgIdentityCard(
                 ),
             )
             .border(width = 1.dp, color = glow.copy(alpha = 0.35f), shape = CARD_SHAPE)
-            .padding(18.dp),
+            .padding(14.dp),
     ) {
         IdentityHeader(profile = profile, ring = ring)
 
