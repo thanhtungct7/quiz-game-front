@@ -6,52 +6,99 @@
     android:viewportHeight="108">
     <!-- Bóng mềm dưới thân Slime -->
     <path
-        android:fillColor="#44000000"
-        android:pathData="M30,74a24,5 0,1 0,48 0a24,5 0,1 0,-48 0Z" />
+        android:fillColor="#2802577B"
+        android:pathData="M31,79a23,4.8 0,1 0,46 0a23,4.8 0,1 0,-46 0Z" />
     <!-- Thân giọt Slime xanh dương bầu bĩnh bóng bẩy -->
-    <path android:pathData="M54,28C37,28 24,44 24,60C24,71 36,75 54,75C72,75 84,71 84,60C84,44 71,28 54,28Z">
+    <path android:pathData="M54,36C37,36 25,50 25,65C25,74 37,79 54,79C71,79 83,74 83,65C83,50 71,36 54,36Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
                 android:startX="54"
-                android:startY="26"
+                android:startY="34"
                 android:endX="54"
-                android:endY="76">
+                android:endY="79">
                 <item android:color="#81D4FA" android:offset="0.0" />
                 <item android:color="#29B6F6" android:offset="0.52" />
                 <item android:color="#0288D1" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Lớp trong suốt phản sáng ở đáy -->
+    <!-- Phản sáng trong suốt ở đáy -->
     <path
-        android:fillColor="#33B3E5FC"
-        android:pathData="M32,63C37,70 71,70 76,63C74,70 65,73 54,73C43,73 34,70 32,63Z" />
-    <!-- Highlight bóng kính bên trái trên -->
+        android:fillColor="#44B3E5FC"
+        android:pathData="M33,68C38,75 70,75 75,68C72,75 64,77 54,77C44,77 36,75 33,68Z" />
+    <!-- Highlight bóng kính -->
+    <path
+        android:fillColor="#C4FFFFFF"
+        android:pathData="M37,50C38,44 44,40 48,40C45,43 42,47 40,52Z" />
     <path
         android:fillColor="#AAFFFFFF"
-        android:pathData="M37,43C38,37 44,33 49,33C46,36 42,40 40,45Z" />
-    <path
-        android:fillColor="#99FFFFFF"
-        android:pathData="M33,48a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0Z" />
+        android:pathData="M34,55a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0Z" />
     <!-- Hai nét mắt cười ngang đặc trưng -->
     <path
         android:strokeColor="#0D2538"
         android:strokeWidth="3.2"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M37,56Q43,53 48,56" />
+        android:pathData="M38,61Q44,58 49,61" />
     <path
         android:strokeColor="#0D2538"
         android:strokeWidth="3.2"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M60,56Q65,53 71,56" />
+        android:pathData="M59,61Q64,58 70,61" />
     <!-- Má hồng nhẹ -->
     <path
-        android:fillColor="#66FF80AB"
-        android:pathData="M32,61a4.2,2.2 0,1 0,8.4 0a4.2,2.2 0,1 0,-8.4 0Z" />
+        android:fillColor="#88FF80AB"
+        android:pathData="M33.5,66a4.2,2.2 0,1 0,8.4 0a4.2,2.2 0,1 0,-8.4 0Z" />
     <path
-        android:fillColor="#66FF80AB"
-        android:pathData="M67.6,61a4.2,2.2 0,1 0,8.4 0a4.2,2.2 0,1 0,-8.4 0Z" />
+        android:fillColor="#88FF80AB"
+        android:pathData="M66.1,66a4.2,2.2 0,1 0,8.4 0a4.2,2.2 0,1 0,-8.4 0Z" />
+    <!-- Mũ cử nhân nghiêng nhẹ trên đỉnh đầu -->
+    <group
+        android:pivotX="54"
+        android:pivotY="34"
+        android:rotation="-9">
+        <path
+            android:fillColor="#1E293B"
+            android:pathData="M41,32L67,32L65.5,40C61,42 47,42 42.5,40Z" />
+        <path
+            android:strokeColor="#FBBF24"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M43,39C47.5,41 60.5,41 65,39" />
+        <path android:pathData="M54,20L79,29L54,38L29,29Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="29"
+                    android:startY="20"
+                    android:endX="79"
+                    android:endY="38">
+                    <item android:color="#3B4B61" android:offset="0.0" />
+                    <item android:color="#0F172A" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:strokeColor="#64748B"
+            android:strokeWidth="1.1"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M54,21L32,29" />
+        <path
+            android:strokeColor="#FBBF24"
+            android:strokeWidth="2.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000"
+            android:pathData="M54,29L72,31L73.5,41" />
+        <path
+            android:fillColor="#F59E0B"
+            android:pathData="M71.5,40.5L75.5,40.5L76.8,48.5L70.2,48.5Z" />
+        <path
+            android:fillColor="#FBBF24"
+            android:pathData="M51.7,29a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0Z" />
+    </group>
 </vector>

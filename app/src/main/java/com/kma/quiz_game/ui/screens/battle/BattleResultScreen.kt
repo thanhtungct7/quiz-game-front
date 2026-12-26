@@ -1,5 +1,11 @@
 package com.kma.quiz_game.ui.screens.battle
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,20 +13,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.random.Random
+import com.kma.quiz_game.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -42,10 +61,11 @@ import com.kma.quiz_game.ui.components.game.RewardCard
 import com.kma.quiz_game.ui.components.game.RewardRow
 import com.kma.quiz_game.ui.components.game.StreakReward
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Neutral700
+import com.kma.quiz_game.ui.theme.Indigo500
 import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Rose500
+import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Battle đã kết thúc ra sao, và nó đáng giá những gì.
@@ -83,7 +103,63 @@ fun BattleResultScreen(
         ask = finished.outcome == BattleStatusDto.WON,
     )
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val won = finished.outcome == BattleStatusDto.WON
+    val ext = MaterialTheme.extendedColors
+    val glowPrimary = when (finished.outcome) {
+        BattleStatusDto.WON -> ext.success.copy(alpha = 0.24f)
+        BattleStatusDto.LOST -> ext.error.copy(alpha = 0.20f)
+        else -> ext.info.copy(alpha = 0.16f)
+    }
+    val glowSecondary = when (finished.outcome) {
+        BattleStatusDto.WON -> ext.warning.copy(alpha = 0.16f)
+        BattleStatusDto.LOST -> ext.premium.copy(alpha = 0.14f)
+        else -> ext.premium.copy(alpha = 0.12f)
+    }
+    val confettiProgress = remember { Animatable(if (won) 0f else 1f) }
+    val confettiPieces = remember(won) {
+        if (!won) emptyList()
+        else {
+            val palette = listOf(Green500, Orange400, Sky500, Indigo500, Rose500)
+            List(30) {
+                Triple(
+                    Offset(Random.nextFloat(), Random.nextFloat() * 0.35f - 0.15f),
+                    Pair(Random.nextFloat() * 0.18f - 0.09f, 0.5f + Random.nextFloat() * 0.5f),
+                    palette[it % palette.size],
+                )
+            }
+        }
+    }
+    LaunchedEffect(won) {
+        if (won) confettiProgress.animateTo(1f, tween(durationMillis = 1_600, easing = LinearEasing))
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val c1 = Offset(size.width * 0.5f, size.height * 0.16f)
+                val r1 = size.minDimension * 0.78f
+                val b1 = Brush.radialGradient(listOf(glowPrimary, Color.Transparent), center = c1, radius = r1)
+                val c2 = Offset(size.width * 0.85f, size.height * 0.06f)
+                val r2 = size.minDimension * 0.55f
+                val b2 = Brush.radialGradient(listOf(glowSecondary, Color.Transparent), center = c2, radius = r2)
+                onDrawBehind {
+                    drawCircle(brush = b1, radius = r1, center = c1)
+                    drawCircle(brush = b2, radius = r2, center = c2)
+                    val t = confettiProgress.value
+                    if (t < 1f) {
+                        val sz = Size(7.dp.toPx(), 11.dp.toPx())
+                        confettiPieces.forEachIndexed { i, (origin, vel, color) ->
+                            val x = (origin.x + vel.first * t) * size.width
+                            val y = (origin.y + vel.second * t * 1.15f) * size.height
+                            rotate(degrees = (i * 47f + t * 360f), pivot = Offset(x, y)) {
+                                drawRect(color = color.copy(alpha = (1f - t) * 0.9f), topLeft = Offset(x, y), size = sz)
+                            }
+                        }
+                    }
+                }
+            },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -92,8 +168,26 @@ fun BattleResultScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(16.dp))
-            Text(text = monsterArt(artCode), fontSize = 72.sp)
-            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(128.dp)
+                    .background(glowPrimary.copy(alpha = 0.22f), CircleShape)
+                    .border(2.dp, glowPrimary.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (artCode == "SLIME") {
+                    Image(
+                        painter = painterResource(
+                            if (won) R.drawable.slime_grad_happy else R.drawable.slime_grad_sad,
+                        ),
+                        contentDescription = monsterName,
+                        modifier = Modifier.size(104.dp),
+                    )
+                } else {
+                    Text(text = monsterArt(artCode), fontSize = 68.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = finished.outcome.title(),
                 fontSize = 32.sp,
@@ -104,7 +198,7 @@ fun BattleResultScreen(
                 Text(
                     text = note,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -265,7 +359,7 @@ private fun LessonCard(finished: BattleFinishedDto) {
             color = if (finished.lessonProgress.status == LessonProgressStatusDto.COMPLETED) {
                 Green500
             } else {
-                Neutral700
+                MaterialTheme.colorScheme.onSurface
             },
         )
         RewardRow(
@@ -287,10 +381,11 @@ private fun BattleStatusDto.title(): String = when (this) {
     BattleStatusDto.IN_PROGRESS -> "Đang đánh"
 }
 
-private fun BattleStatusDto.color(): androidx.compose.ui.graphics.Color = when (this) {
+@Composable
+private fun BattleStatusDto.color(): Color = when (this) {
     BattleStatusDto.WON -> Green500
     BattleStatusDto.LOST -> Rose500
-    else -> Neutral500
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 private fun BattleEndReasonDto.note(monsterName: String): String? = when (this) {

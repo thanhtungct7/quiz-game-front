@@ -1,8 +1,12 @@
 package com.kma.quiz_game.ui.screens.duo
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,22 +18,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlin.random.Random
 import com.kma.quiz_game.R
 import com.kma.quiz_game.data.remote.dto.DuoMatchEndReason
 import com.kma.quiz_game.data.remote.dto.MatchFinishedDto
@@ -50,12 +64,11 @@ import com.kma.quiz_game.ui.components.game.StreakReward
 import com.kma.quiz_game.ui.components.game.TierBadge
 import com.kma.quiz_game.ui.rememberAppViewModelFactory
 import com.kma.quiz_game.ui.theme.Green500
-import com.kma.quiz_game.ui.theme.Neutral050
-import com.kma.quiz_game.ui.theme.Neutral500
-import com.kma.quiz_game.ui.theme.Neutral700
+import com.kma.quiz_game.ui.theme.Indigo500
 import com.kma.quiz_game.ui.theme.Orange400
 import com.kma.quiz_game.ui.theme.Rose500
 import com.kma.quiz_game.ui.theme.Sky500
+import com.kma.quiz_game.ui.theme.extendedColors
 
 /**
  * Match đã kết thúc ra sao, và nó đã trả những gì.
@@ -82,7 +95,63 @@ fun DuoResultScreen(
         return
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val won = finished.result == MatchOutcome.WIN
+    val ext = MaterialTheme.extendedColors
+    val glowPrimary = when (finished.result) {
+        MatchOutcome.WIN -> ext.success.copy(alpha = 0.24f)
+        MatchOutcome.LOSE -> ext.error.copy(alpha = 0.20f)
+        MatchOutcome.DRAW -> ext.info.copy(alpha = 0.18f)
+    }
+    val glowSecondary = when (finished.result) {
+        MatchOutcome.WIN -> ext.warning.copy(alpha = 0.16f)
+        MatchOutcome.LOSE -> ext.premium.copy(alpha = 0.14f)
+        MatchOutcome.DRAW -> ext.premium.copy(alpha = 0.12f)
+    }
+    val confettiProgress = remember { Animatable(if (won) 0f else 1f) }
+    val confettiPieces = remember(won) {
+        if (!won) emptyList()
+        else {
+            val palette = listOf(Green500, Orange400, Sky500, Indigo500, Rose500)
+            List(30) {
+                Triple(
+                    Offset(Random.nextFloat(), Random.nextFloat() * 0.35f - 0.15f),
+                    Pair(Random.nextFloat() * 0.18f - 0.09f, 0.5f + Random.nextFloat() * 0.5f),
+                    palette[it % palette.size],
+                )
+            }
+        }
+    }
+    LaunchedEffect(won) {
+        if (won) confettiProgress.animateTo(1f, tween(durationMillis = 1_600, easing = LinearEasing))
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val c1 = Offset(size.width * 0.5f, size.height * 0.16f)
+                val r1 = size.minDimension * 0.78f
+                val b1 = Brush.radialGradient(listOf(glowPrimary, Color.Transparent), center = c1, radius = r1)
+                val c2 = Offset(size.width * 0.85f, size.height * 0.06f)
+                val r2 = size.minDimension * 0.55f
+                val b2 = Brush.radialGradient(listOf(glowSecondary, Color.Transparent), center = c2, radius = r2)
+                onDrawBehind {
+                    drawCircle(brush = b1, radius = r1, center = c1)
+                    drawCircle(brush = b2, radius = r2, center = c2)
+                    val t = confettiProgress.value
+                    if (t < 1f) {
+                        val sz = Size(7.dp.toPx(), 11.dp.toPx())
+                        confettiPieces.forEachIndexed { i, (origin, vel, color) ->
+                            val x = (origin.x + vel.first * t) * size.width
+                            val y = (origin.y + vel.second * t * 1.15f) * size.height
+                            rotate(degrees = (i * 47f + t * 360f), pivot = Offset(x, y)) {
+                                drawRect(color = color.copy(alpha = (1f - t) * 0.9f), topLeft = Offset(x, y), size = sz)
+                            }
+                        }
+                    }
+                }
+            },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -91,14 +160,22 @@ fun DuoResultScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(16.dp))
-            Image(
-                painter = painterResource(
-                    if (finished.result == MatchOutcome.LOSE) R.drawable.mascot_sad else R.drawable.mascot,
-                ),
-                contentDescription = null,
-                modifier = Modifier.size(120.dp),
-            )
-            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(136.dp)
+                    .background(glowPrimary.copy(alpha = 0.22f), CircleShape)
+                    .border(2.dp, glowPrimary.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(
+                        if (finished.result == MatchOutcome.LOSE) R.drawable.slime_grad_sad else R.drawable.slime_grad_happy,
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(110.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = finished.title(),
                 fontSize = 34.sp,
@@ -109,7 +186,7 @@ fun DuoResultScreen(
                 Text(
                     text = note,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -201,7 +278,8 @@ private fun HealthBoard(finished: MatchFinishedDto) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -211,10 +289,10 @@ private fun HealthBoard(finished: MatchFinishedDto) {
 }
 
 @Composable
-private fun HealthRow(label: String, hp: Int, fraction: Float, color: androidx.compose.ui.graphics.Color) {
+private fun HealthRow(label: String, hp: Int, fraction: Float, color: Color) {
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge, color = Neutral500)
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 text = "$hp",
                 style = MaterialTheme.typography.titleMedium,
@@ -233,7 +311,8 @@ private fun ScoreBoard(finished: MatchFinishedDto) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
             .padding(20.dp),
     ) {
         ScoreRow("Điểm", "${finished.yourScore}", "${finished.opponentScore}")
@@ -253,10 +332,10 @@ private fun ScoreBoard(finished: MatchFinishedDto) {
 @Composable
 private fun ScoreRow(label: String, mine: String, theirs: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = Neutral500, modifier = Modifier.weight(1f))
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         Text(text = mine, style = MaterialTheme.typography.titleMedium, color = Green500, fontWeight = FontWeight.Bold)
         if (theirs.isNotEmpty()) {
-            Text(text = "  vs  ", style = MaterialTheme.typography.bodyMedium, color = Neutral500)
+            Text(text = "  vs  ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(text = theirs, style = MaterialTheme.typography.titleMedium, color = Sky500, fontWeight = FontWeight.Bold)
         }
     }
@@ -271,24 +350,25 @@ private fun RatingPanel(finished: MatchFinishedDto) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Neutral050)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = "Điểm xếp hạng", style = MaterialTheme.typography.bodyLarge, color = Neutral500)
+        Text(text = "Điểm xếp hạng", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "${finished.rating.before}",
                 style = MaterialTheme.typography.titleLarge,
-                color = Neutral500,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(text = "→", style = MaterialTheme.typography.titleLarge, color = Neutral500)
+            Text(text = "→", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 text = "$animatedRating",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral700,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             RatingDeltaBadge(finished.rating.delta)
         }
@@ -308,10 +388,11 @@ private fun MatchFinishedDto.title(): String = when {
     else -> "Hoà"
 }
 
-private fun MatchOutcome.color() = when (this) {
+@Composable
+private fun MatchOutcome.color(): Color = when (this) {
     MatchOutcome.WIN -> Green500
     MatchOutcome.LOSE -> Rose500
-    MatchOutcome.DRAW -> Neutral700
+    MatchOutcome.DRAW -> MaterialTheme.colorScheme.onSurface
 }
 
 /**
