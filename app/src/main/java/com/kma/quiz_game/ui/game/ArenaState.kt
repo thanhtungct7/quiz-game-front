@@ -1,6 +1,7 @@
 package com.kma.quiz_game.ui.game
 
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -89,6 +90,8 @@ sealed interface ArenaEvent {
 class ArenaBridge {
     private val current = AtomicReference(ArenaState())
     private val events = ConcurrentLinkedQueue<ArenaEvent>()
+    /** Đặt true bởi GLThread sau khi render xong frame thứ 2; Compose chờ cờ này để hé màn phủ. */
+    val firstFrameReady = AtomicBoolean(false)
 
     fun publish(state: ArenaState) {
         current.set(state)

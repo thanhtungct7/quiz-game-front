@@ -87,6 +87,11 @@ class BattleSprites private constructor(
         return frames.getOrNull(art.clip(clip).frameAt(elapsed))
     }
 
+    /** Nạp sẵn trang hình anh hùng ngay trong `create()` để frame đầu không bị khựng vì giải mã texture. */
+    fun preloadHero(art: HeroArt) {
+        heroPages.getOrPut(art.page) { loadHeroPage(art) }
+    }
+
     private fun loadHeroPage(art: HeroArt): HeroPage? = try {
         val texture = Texture(Gdx.files.internal(art.page)).apply {
             setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
