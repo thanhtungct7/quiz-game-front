@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kma.quiz_game.ui.components.TactileIconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -363,7 +364,7 @@ private fun ExamHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            IconButton(onClick = onExitClick) {
+            TactileIconButton(onClick = onExitClick) {
                 Icon(Icons.Filled.Close, contentDescription = "Thoát bài thi")
             }
             LinearProgressIndicator(

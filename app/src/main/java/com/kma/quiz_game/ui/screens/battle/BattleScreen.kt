@@ -1,8 +1,20 @@
 package com.kma.quiz_game.ui.screens.battle
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -56,6 +73,9 @@ import com.kma.quiz_game.data.repository.BattleRepository
 import com.kma.quiz_game.data.repository.BattleSession
 import com.kma.quiz_game.data.repository.ConnectionState
 import com.kma.quiz_game.ui.components.ChallengeOptionState
+import com.kma.quiz_game.ui.components.MotionDuration
+import com.kma.quiz_game.ui.components.bounceOnTrigger
+import com.kma.quiz_game.ui.components.pressScale
 import com.kma.quiz_game.ui.components.rememberOptionAudioPlayer
 import com.kma.quiz_game.ui.components.battle.LeaveBattleDialog
 import com.kma.quiz_game.ui.game.ArenaSurface
@@ -150,7 +170,11 @@ fun BattleScreen(
                     .background(BattleTheme.Night)
                     .border(1.dp, BattleTheme.Edge, RoundedCornerShape(18.dp)),
             ) {
-                ArenaSurface(bridge = viewModel.arena, modifier = Modifier.fillMaxSize())
+                ArenaSurface(
+                    bridge = viewModel.arena,
+                    overlayColor = BattleTheme.Night,
+                    modifier = Modifier.fillMaxSize(),
+                )
                 MonsterOverlayBar(
                     session = session,
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -167,14 +191,49 @@ fun BattleScreen(
                     .fillMaxWidth()
                     .clip(BattleTheme.PanelShape)
                     .background(BattleTheme.panelBrush)
+                    .drawWithCache {
+                        val center = Offset(size.width * 0.5f, size.height * 0.28f)
+                        val radius = size.minDimension * 0.72f
+                        val glow = Brush.radialGradient(
+                            colors = listOf(BattleTheme.Mana.copy(alpha = 0.08f), Color.Transparent),
+                            center = center,
+                            radius = radius,
+                        )
+                        onDrawBehind { drawCircle(brush = glow, radius = radius, center = center) }
+                    }
                     .border(1.dp, BattleTheme.Edge, BattleTheme.PanelShape),
             ) {
                 PlayerBar(session = session)
                 StatusBanners(session = session)
 
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val lastTokenHolder = remember { object { var value: String? = null } }
+                val activeQuestion = session.question
+                val liveToken = session.questionToken
+                if (liveToken != null) {
+                    lastTokenHolder.value = liveToken
+                }
+                // Khoá ổn định qua pha chấm điểm: khi answer.result về, questionToken chuyển null
+                // nhưng answerResult.token (hoặc lastTokenHolder) vẫn trùng đúng token câu đang hiện
+                // nên không trượt mất đáp án xanh/đỏ đang nảy/rung.
+                val contentKey: Any = if (activeQuestion == null) {
+                    "between"
+                } else {
+                    liveToken ?: session.answerResult?.token ?: lastTokenHolder.value ?: activeQuestion.id
+                }
+                AnimatedContent(
+                    targetState = contentKey,
+                    transitionSpec = {
+                        val easing = MotionDuration.EmphasizedDecelerate
+                        (fadeIn(tween(130, easing = easing)) +
+                            slideInHorizontally(tween(130, easing = easing)) { it / 12 })
+                            .togetherWith(fadeOut(tween(70, easing = easing)))
+                            .using(null)
+                    },
+                    label = "battleQuestionSwap",
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) { key ->
                     val question = session.question
-                    if (question == null) {
+                    if (key == "between" || question == null) {
                         BetweenQuestions(session = session)
                     } else {
                         QuestionBody(
@@ -247,7 +306,17 @@ private fun TopBar(session: BattleSession, onExit: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onExit) {
+        val haptics = LocalHapticFeedback.current
+        val closeIx = remember { MutableInteractionSource() }
+        val closePressed by closeIx.collectIsPressedAsState()
+        IconButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onExit()
+            },
+            interactionSource = closeIx,
+            modifier = Modifier.pressScale(closePressed, targetScale = 0.90f),
+        ) {
             Icon(Icons.Filled.Close, contentDescription = "Thoát trận", tint = BattleTheme.ParchmentDim)
         }
         Text(
@@ -316,12 +385,30 @@ private fun SwingWarning(session: BattleSession, modifier: Modifier = Modifier) 
     val raw = BattleRepository.swingText(session)
     if (raw.isEmpty() || !session.isFighting) return
     val text = raw.replace(Regex("^Đòn tới ăn (\\d+)$"), "Quái sắp đánh: -$1 HP")
+    // Chỉ khởi tạo rememberInfiniteTransition khi quái thực sự nổi giận; đọc alpha trong graphicsLayer.
+    val pulseAlpha = if (session.enragedNext) {
+        rememberInfiniteTransition(label = "enragedWarning").animateFloat(
+            initialValue = 0.72f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 520), RepeatMode.Reverse),
+            label = "enragedAlpha",
+        )
+    } else {
+        null
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
         color = if (session.enragedNext) BattleTheme.Blood else BattleTheme.Ember,
         fontWeight = FontWeight.Bold,
         modifier = modifier
+            .then(
+                if (pulseAlpha != null) {
+                    Modifier.graphicsLayer { alpha = pulseAlpha.value }
+                } else {
+                    Modifier
+                },
+            )
             .clip(BattleTheme.TileShape)
             .background(BattleTheme.Night.copy(alpha = 0.86f))
             .border(1.dp, BattleTheme.Edge, BattleTheme.TileShape)
@@ -342,7 +429,13 @@ private fun PlayerBar(session: BattleSession) {
                 style = MaterialTheme.typography.labelMedium,
                 color = BattleTheme.Gold,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceOnTrigger(
+                        trigger = session.combo >= 2,
+                        resetKey = session.combo,
+                        peakScale = 1.16f,
+                    ),
                 textAlign = TextAlign.Center,
             )
         }
@@ -466,8 +559,11 @@ private fun QuestionBody(
     onCheck: () -> Unit,
 ) {
     val enabled = session.hasQuestion && !session.hasAnswered
-    // Một skill REMOVE_OPTIONS ẩn các option sai khỏi mắt người niệm, chỉ cho câu hỏi này.
-    val options = question.options.filter { it.id !in session.removedOptionIds }
+    // Giữ nguyên mọi đáp án (cả chữ lẫn ảnh) đúng vị trí A/B/C/D hoặc lưới 2×2 như DuoMatchScreen;
+    // ô bị phao REMOVE_OPTIONS loại sẽ biến mất hẳn (alpha = 0f, giữ nguyên khoảng trống) để các ô
+    // còn lại đứng yên đúng chỗ và không phóng to.
+    val hasImages = question.options.any { it.imageSrc != null }
+    val options = question.options
 
     // Dựng một câu thì cần phần đề, các dòng kẻ để trả lời, cái kho và nút kiểm tra cùng lúc trên
     // màn hình -- cuộn qua lại giữa chúng giữa lúc trả lời là mất phần đề -- nên cái đó chạy sát nhau.
@@ -513,6 +609,9 @@ private fun QuestionBody(
         Spacer(Modifier.height(if (ordering) 10.dp else 16.dp))
 
         val audio = rememberOptionAudioPlayer(question.options.any { it.audioSrc != null })
+        // Giữ khoá ổn định khi answer.result về (questionToken chuyển null) để BattleOptionCard
+        // không bị reset animation flash/bounce/shake giữa lúc chuyển từ vàng -> xanh/đỏ.
+        val stableKeyToken = session.questionToken ?: session.answerResult?.token ?: question.id
 
         if (ordering) {
             // Cái câu chính là câu trả lời, nên cả cái kho từ là cái mặt trả lời -- không có lưới
@@ -527,7 +626,7 @@ private fun QuestionBody(
                 enabled = enabled,
             )
         } else if (question.type == ChallengeTypeDto.ASSIST ||
-            options.size == 3 ||
+            (!hasImages && question.options.size == 3) ||
             options.any { it.text.length > 16 && it.imageSrc == null }
         ) {
             // Bỏ staggerEnter ở màn Battle tốc độ cao để đáp án luôn hiện tức thì, không nhấp nháy.
@@ -538,10 +637,10 @@ private fun QuestionBody(
                         text = option.text,
                         state = optionState(option.id, session),
                         onClick = { onSelect(option.id) },
-                        enabled = enabled,
+                        enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
-                        animationKey = "${session.questionToken}:${option.id}",
+                        animationKey = "$stableKeyToken:${option.id}",
                         choiceLabel = if (option.imageSrc == null) letter else null,
                     )
                 }
@@ -553,15 +652,15 @@ private fun QuestionBody(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.heightIn(max = 400.dp),
             ) {
-                itemsIndexed(options, key = { _, option -> "${session.questionToken}:${option.id}" }) { _, option ->
+                itemsIndexed(options, key = { _, option -> "$stableKeyToken:${option.id}" }) { _, option ->
                     BattleOptionCard(
                         text = option.text,
                         state = optionState(option.id, session),
                         onClick = { onSelect(option.id) },
-                        enabled = enabled,
+                        enabled = enabled && option.id !in session.removedOptionIds,
                         imagePath = option.imageSrc,
                         onPlayAudio = option.audioSrc?.let { src -> { audio.play(option.text, src) } },
-                        animationKey = "${session.questionToken}:${option.id}",
+                        animationKey = "$stableKeyToken:${option.id}",
                     )
                 }
             }
@@ -677,8 +776,11 @@ private fun sentenceState(session: BattleSession): ChallengeOptionState {
 private fun optionState(optionId: String, session: BattleSession): ChallengeOptionState {
     val result = session.answerResult
     if (result == null || session.hasQuestion) {
-        return if (optionId in session.myOptionIds) ChallengeOptionState.SELECTED
-        else ChallengeOptionState.NONE
+        return when {
+            optionId in session.removedOptionIds -> ChallengeOptionState.REMOVED
+            optionId in session.myOptionIds -> ChallengeOptionState.SELECTED
+            else -> ChallengeOptionState.NONE
+        }
     }
     return when {
         optionId in result.correctOptionIds -> ChallengeOptionState.CORRECT
